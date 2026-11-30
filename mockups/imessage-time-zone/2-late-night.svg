@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif">
+<g id="2-late-night">
+<rect id="screen" x="0" y="0" width="393" height="852" rx="47" fill="#FFF"/>
+<g id="header">
+<rect id="header-background" x="0" y="0" width="393" height="190" fill="#F7F7F7" fill-opacity="0.94"/>
+<rect id="header-hairline" x="0" y="189.5" width="393" height="0.5" fill="#C6C6C8"/>
+<path id="back-chevron" d="M22 84 L12 94 L22 104" stroke="#007AFF" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="unread-pill" x="28" y="85" width="22" height="18" rx="9" fill="#E9E9EB"/>
+<text x="39" y="98" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="600" fill="#007AFF" text-anchor="middle">3</text>
+<g id="facetime-icon"><rect x="351" y="86" width="20" height="15" rx="4" fill="none" stroke="#007AFF" stroke-width="2"/><path d="M371 90 L380 85 L380 102 L371 97 Z" fill="none" stroke="#007AFF" stroke-width="2" stroke-linejoin="round"/></g>
+<defs><linearGradient id="avatar-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9AEB8"/><stop offset="1" stop-color="#8A8F99"/></linearGradient></defs>
+<circle id="avatar" cx="196.5" cy="94" r="25" fill="url(#avatar-gradient)"/>
+<text id="avatar-initial" x="196.5" y="103" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="500" fill="#FFF" text-anchor="middle">A</text>
+<text id="contact-name" x="194" y="140" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="500" fill="#000" text-anchor="middle">Amara</text>
+<path id="name-chevron" d="M226 134 L230 138 L226 142" stroke="#8E8E93" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="location-line" x="196.5" y="160" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="13" fill="#8E8E93" text-anchor="middle">Nairobi, Kenya</text>
+<text id="time-line" x="196.5" y="177" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="13" fill="#8E8E93" text-anchor="middle">11:58 PM · 11 hours ahead · It's late for Amara</text>
+</g>
+<g id="status-bar">
+<rect id="dynamic-island" x="133.5" y="11" width="126" height="37" rx="18.5" fill="#000"/>
+<text id="status-time" x="54" y="36" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#000" text-anchor="middle">9:41</text>
+<rect x="294" y="31" width="3.5" height="4" rx="1" fill="#000"/>
+<rect x="299" y="29" width="3.5" height="6" rx="1" fill="#000"/>
+<rect x="304" y="27" width="3.5" height="8" rx="1" fill="#000"/>
+<rect x="309" y="25" width="3.5" height="10" rx="1" fill="#000"/>
+<path d="M318 29 a7 7 0 0 1 10 0" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M315 26 a11.5 11.5 0 0 1 16 0" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<circle cx="323" cy="33" r="1.8" fill="#000"/>
+<rect x="340" y="23" width="25" height="12.5" rx="4" stroke="#000" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<rect x="341.5" y="24.5" width="22" height="9.5" rx="2.5" fill="#000"/>
+<rect x="366" y="27" width="1.5" height="4.5" rx="0.75" fill="#000" fill-opacity="0.4"/>
+</g>
+<g id="messages">
+<text id="timestamp" x="196.5" y="210" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#8E8E93" text-anchor="middle"><tspan font-weight="600">Today</tspan> 7:38 AM</text>
+<g id="bubble-1-recv">
+<rect x="16.0" y="222" width="278.0" height="58" rx="18" fill="#E9E9EB"/>
+<path d="M29.0 269 Q26.0 280 14.0 280 Q23.0 278 29.0 269 Z" fill="#E9E9EB"/>
+<text x="29.0" y="246" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#000">Can we talk through the handover</text>
+<text x="29.0" y="268" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#000">doc today?</text>
+</g>
+<g id="bubble-2-sent">
+<rect x="178.6" y="288" width="198.4" height="36" rx="18" fill="#007AFF"/>
+<path d="M364.0 313 Q367.0 324 379.0 324 Q370.0 322 364.0 313 Z" fill="#007AFF"/>
+<text x="191.6" y="312" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#FFF">Sure. Does 2 pm work?</text>
+</g>
+<g id="bubble-3-recv">
+<rect x="16.0" y="332" width="261.0" height="36" rx="18" fill="#E9E9EB"/>
+<path d="M29.0 357 Q26.0 368 14.0 368 Q23.0 366 29.0 357 Z" fill="#E9E9EB"/>
+<text x="29.0" y="356" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#000">2 pm your time is 1 am here 😅</text>
+</g>
+<g id="bubble-4-sent">
+<rect x="168.7" y="376" width="208.3" height="58" rx="18" fill="#007AFF"/>
+<path d="M364.0 423 Q367.0 434 379.0 434 Q370.0 432 364.0 423 Z" fill="#007AFF"/>
+<text x="181.7" y="400" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#FFF">Right, sorry. 7 am mine,</text>
+<text x="181.7" y="422" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#FFF">6 pm yours?</text>
+</g>
+<g id="bubble-5-recv">
+<rect x="16.0" y="442" width="192.4" height="36" rx="18" fill="#E9E9EB"/>
+<path d="M29.0 467 Q26.0 478 14.0 478 Q23.0 476 29.0 467 Z" fill="#E9E9EB"/>
+<text x="29.0" y="466" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#000">Perfect, call me then.</text>
+</g>
+</g>
+<g id="composer">
+<circle id="plus-button" cx="33" cy="796" r="17" fill="#E9E9EB"/>
+<path d="M33 789 V803 M26 796 H40" stroke="#5F5F63" stroke-width="2" stroke-linecap="round"/>
+<rect id="input-field" x="58" y="778" width="319" height="36" rx="18" fill="#FFF" stroke="#C7C7CC" stroke-width="1"/>
+<text id="draft-text" x="72" y="802" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" fill="#000">Quick question about the</text>
+<rect id="cursor" x="262.5" y="786" width="2" height="21" rx="1" fill="#007AFF"/>
+<circle id="send-button" cx="358" cy="796" r="14" fill="#007AFF"/>
+<path d="M358 803 V790 M352 796 L358 790 L364 796" stroke="#FFF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<rect id="home-indicator" x="127.0" y="841" width="139" height="5" rx="2.5" fill="#000"/>
+</g>
+</svg>
