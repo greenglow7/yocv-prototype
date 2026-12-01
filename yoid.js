@@ -225,7 +225,9 @@ const drawerHTML=d=>d.id==='menu-drawer'?menuDrawerHTML():userDrawerHTML();
 function openDrawer(id){const d=$(id);if(!d)return;d.innerHTML=drawerHTML(d);if(!d.open)d.showModal();}
 function closeDrawers(){for(const d of document.querySelectorAll('dialog.drawer[open]'))d.close();}
 /* Dialog plumbing: the confirm dialog, the toast, the close buttons and the backdrop click. */
-function confirm(title,text,label,fn){pendingAction=fn;$('#confirm-title').textContent=title;$('#confirm-copy').textContent=text;$('#confirm-action').textContent=label;$('#confirm-dialog').showModal();}
+/* cancelLabel names the cancel button for one confirm (Revoke reads Keep my QR); without it the page's own label is put back. */
+let keepLabel=null;
+function confirm(title,text,label,fn,cancelLabel){pendingAction=fn;const keep=$('#confirm-cancel');if(keep){keepLabel??=keep.textContent;keep.textContent=cancelLabel||keepLabel;}$('#confirm-title').textContent=title;$('#confirm-copy').textContent=text;$('#confirm-action').textContent=label;$('#confirm-dialog').showModal();}
 function notify(text){const el=$('#toast');el.textContent=text;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),3200);}
 function modeLabel(){const m=S.cfg?.mode||{};return S.offline?copy.modeOffline:m.mode==='live'?fill(copy.modeLive,{model:m.model||m.provider}):copy.modeSample;}
 /* Rendering. The whole shell on a route or person change; the draft bits alone on a CV state change. The greeting
@@ -286,6 +288,19 @@ function focusQr(){
  const t=$('#tab-view'),b=t?.querySelector('[data-action="show-qr"]')||t?.querySelector('[data-action="make-qr"]');
  (b||$('#avatar-button'))?.focus();
 }
+/* A session ends after 30 minutes idle or a server restart. On session_expired the record is opened again once for a
+   new session id (S.record and the CV app are left alone) and the call is retried once with it; retry is true then.
+   A sign-in or sign-out while the record is reopening wins: the new id is not kept and the call is not retried. */
+async function retryEnded(call){
+ try{return await call(S.sessionId,false);}
+ catch(e){
+  if(e.code!=='session_expired')throw e;
+  const gen=qrGen,{sessionId}=await post('/api/cv/record',S.selector);
+  if(gen!==qrGen)throw e;
+  S.sessionId=sessionId;
+  return call(sessionId,true);
+ }
+}
 async function makeQr(){
  if(S.busyQr||!who())return;
  closeDrawers();
@@ -293,7 +308,8 @@ async function makeQr(){
  const cvLines=window.YoCVApp?.checkCv?.()??null;
  S.busyQr=true;render();
  try{
-  const r=await post('/api/yoid/qr',{sessionId:S.sessionId,...(cvLines?{cv:cvLines}:{})});
+  // The retry sends no CV lines: the new session has no review to check them against.
+  const r=await retryEnded((sessionId,retry)=>post('/api/yoid/qr',{sessionId,...(cvLines&&!retry?{cv:cvLines}:{})}));
   if(gen!==qrGen)return;
   S.qr={personId,checkId:r.checkId,code:r.code,url:r.url,qrSvg:r.qrSvg,expiresAt:r.expiresAt};
   qrSecret=r.withdrawSecret||null;
@@ -314,19 +330,23 @@ function revokeQr(){
  confirm(copy.yoidRevokeTitle,copy.yoidRevokeCopy,copy.yoidQrRevoke,async()=>{
   const qr=S.qr;if(!qr)return;
   const gen=qrGen,stale=()=>gen!==qrGen||S.qr?.checkId!==qr.checkId;
-  const done=()=>{dropQr();$('#yoid-qr-dialog').close();render();notify(copy.yoidRevokeDone);focusQr();};
+  const done=(text=copy.yoidRevokeDone)=>{dropQr();$('#yoid-qr-dialog').close();render();notify(text);focusQr();};
+  const path='/api/yoid/qr/'+encodeURIComponent(qr.checkId)+'/withdraw',secret=qrSecret;
   try{
-   await post('/api/yoid/qr/'+encodeURIComponent(qr.checkId)+'/withdraw',qrSecret?{withdrawSecret:qrSecret}:{sessionId:S.sessionId});
+   await (secret?post(path,{withdrawSecret:secret}):retryEnded(sessionId=>post(path,{sessionId})));
    if(stale())return;
    done();
   }catch(e){
    if(stale())return;
    // The server no longer holds the check, or it is already withdrawn: nothing behind the QR to revoke.
    if(e.code==='not_found'||e.code==='withdrawn'){done();return;}
+   // Without the secret the server answers forbidden for a QR made before it restarted: it cannot be revoked from
+   // here and runs to its date, so the card stops offering Revoke and offers a new QR.
+   if(!secret&&e.code==='forbidden'){done(fill(copy.yoidQrOrphan,{date:longDate(qr.expiresAt)}));return;}
    if(e.network)S.offline=true;
    notify(e.message||copy.errWithdraw);
   }
- });
+ },copy.yoidRevokeKeep);
 }
 /* A stored QR is kept only for the person it was made for (Review Focus 4); any other is removed. */
 function adoptQr(){

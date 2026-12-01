@@ -436,7 +436,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     if(!got)return;
     const {body,s}=got;
     const checkId=random(8).toString('hex'),nowMs=now();
-    const out=buildYoidCheck({session:s,cv:body.cv??null,vouches:vouchesOf(s),role:yoidRole(s),checkBullet,copy:COPY,checkId,nowMs,monthsOf:yoidMonthsOf});
+    const out=buildYoidCheck({session:s,cv:body.cv??null,vouches:vouchesOf(s),role:yoidRole(s),checkBullet,copy:COPY,checkId,nowMs,monthsOf:yoidMonthsOf,hasContact:text=>core.contactsIn(text).length>0});
     if(!out.record)return sendError(res,out.status,out.code,out.message,false,{fields:out.fields});
     const key=personKey(s),prev=liveYoid.get(key);
     if(prev)yoidStore.withdraw(prev.checkId,prev.withdrawSecret,new Date(nowMs).toISOString());
@@ -476,7 +476,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     const jwt=CHECK_ID.test(id)?yoidStore.get(id):null,json=Boolean(m?.[2]);
     const payload=jwt?verifyJwt(signKey,jwt):null,record=payload?.record;
     const withdrawnAt=jwt?yoidStore.withdrawnAt(id):null;
-    const state=!jwt?'missing':!payload||payload.sub!==id||record?.checkId!==id?'bad':withdrawnAt?'withdrawn':!(now()<Date.parse(record.expiresAt))?'expired':'ok';
+    const state=!jwt?'missing':!payload||payload.sub!==id||record?.kind!=='yoid'||record?.checkId!==id?'bad':withdrawnAt?'withdrawn':!(now()<Date.parse(record.expiresAt))?'expired':'ok';
     if(json){
       if(state==='ok')return sendJSON(res,200,{jwt,jwksUrl:'/.well-known/jwks.json'});
       if(state==='withdrawn')return sendError(res,410,'withdrawn',COPY.yoidQrRevoked.replace('{date}',withdrawnAt.slice(0,10)),false);

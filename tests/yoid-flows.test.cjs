@@ -72,7 +72,7 @@ function stubApp(){
    back (net.hold) and released later (net.release()). */
 async function boot({online=true,hash='',app='real',storage:seed=[]}={}){
   const dom=makeDom(),storage=new Map(seed),history=[],fetches=[];
-  const net={online,hold:false,release:null,holdQr:false,releaseQr:null,holdWithdraw:false,releaseWithdraw:null};
+  const net={online,hold:false,release:null,holdQr:false,releaseQr:null,holdWithdraw:false,releaseWithdraw:null,answers:{}};
   const cfg={copy,rules,roles:[],accounts:{source:'sample',personas},mode:{mode:'sample',provider:'local',model:null}};
   const ctx={
     document:dom.document,
@@ -82,6 +82,9 @@ async function boot({online=true,hash='',app='real',storage:seed=[]}={}){
     fetch:async(url,opts={})=>{
       fetches.push({url,opts});
       if(!net.online)throw new TypeError('Failed to fetch');
+      // A scripted answer for this URL, first in first out: {status, body}.
+      const next=net.answers[url]?.shift();
+      if(next)return {ok:next.status<400,status:next.status,json:async()=>next.body};
       if(url.startsWith('/api/cv/config'))return {ok:true,status:200,json:async()=>cfg};
       if(url.startsWith('/api/cv/menu'))return {ok:true,status:200,json:async()=>({menu:[],source:'none'})};
       if(url==='/api/cv/record'){
@@ -383,4 +386,73 @@ test('Yo-ID QR: focus returns to the card after the dialog closes and after Revo
   s.YoID.render();s.dom.click(button({action:'show-qr'}));
   s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
   assert.ok(s.dom.activeElement?.tag?.includes('data-action="make-qr"'),'Make my QR, got '+s.dom.activeElement?.tag);
+});
+
+/* The final review's fix wave: a stranded QR after a restart, an ended session, and the Revoke dialog's cancel label. */
+const ENDED={status:410,body:{error:{code:'session_expired',message:'Your session ended. Open your Yoma record again.'}}};
+const WITHDRAW='/api/yoid/qr/0123456789abcdef/withdraw';
+test('Yo-ID QR: after a restart Revoke on an older QR answers forbidden; the QR is dropped and the person is told why',async()=>{
+  const s=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  s.net.answers[WITHDRAW]=[{status:403,body:{error:{code:'forbidden',message:'x'}}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,WITHDRAW),[{sessionId:'session-halima'}]);
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.YoID.qr(),null);
+  assert.ok(s.tabView().includes('data-action="make-qr"'));
+  assert.equal(s.el('toast').textContent,copy.yoidQrOrphan.replace('{date}','1 March 2027'));
+});
+test('Yo-ID QR: with the secret in memory a forbidden answer keeps the QR',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.net.answers[WITHDRAW]=[{status:403,body:{error:{code:'forbidden',message:'x'}}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.ok(s.storage.has('yoid.qr'));assert.equal(s.el('toast').textContent,'x');
+});
+test('Yo-ID QR: an ended session re-opens the record once and makes the QR without the CV lines',async()=>{
+  const s=await boot({app:'stub'});
+  s.ctx.YoCVApp.checkCv=()=>({experience:[{title:'t',bullets:['b']}]});
+  const uses=s.stub.calls.filter(c=>c[0]==='useRecord').length;
+  s.net.answers['/api/yoid/qr']=[ENDED];
+  s.net.answers['/api/cv/record']=[{status:200,body:{sessionId:'session-new',record:records.halima}}];
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.deepEqual(posts(s,'/api/yoid/qr'),[{sessionId:'session-halima',cv:{experience:[{title:'t',bullets:['b']}]}},{sessionId:'session-new'}]);
+  assert.deepEqual(posts(s,'/api/cv/record'),[{persona:'halima'},{persona:'halima'}],'the record was opened again');
+  assert.equal(s.YoID.qr().code,'0123-4567');assert.equal(s.el('toast').textContent,copy.yoidQrDone);
+  assert.equal(s.stub.calls.filter(c=>c[0]==='useRecord').length,uses,'the CV app is left alone');
+  assert.equal(s.YoID.record(),records.halima);
+  s.net.answers['/api/yoid/qr']=[ENDED,ENDED];
+  s.YoID.signIn('sipho');await settle();
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.equal(posts(s,'/api/yoid/qr').length,4,'one retry only');
+  assert.equal(s.YoID.qr(),null);assert.equal(s.el('toast').textContent,ENDED.body.error.message);
+});
+test('Yo-ID QR: an ended session on the session-path Revoke re-opens the record and retries once',async()=>{
+  const s=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  s.net.answers[WITHDRAW]=[ENDED];
+  s.net.answers['/api/cv/record']=[{status:200,body:{sessionId:'session-new',record:records.halima}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,WITHDRAW),[{sessionId:'session-halima'},{sessionId:'session-new'}]);
+  assert.equal(posts(s,'/api/cv/record').length,2);
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.el('toast').textContent,copy.yoidRevokeDone);
+});
+test('Yo-ID QR: a QR answer after a retry that a switch overtook is dropped',async()=>{
+  const s=await boot({app:'stub'});
+  s.net.answers['/api/yoid/qr']=[ENDED];
+  s.net.hold=true;
+  s.dom.click(button({action:'make-qr'}));await settle();
+  const release=s.net.release;assert.ok(release,'the record re-open is pending');
+  s.net.hold=false;
+  s.YoID.chooseAccount('sipho');await settle();
+  release();await settle();
+  assert.equal(s.YoID.person().id,'sipho');assert.equal(s.YoID.qr(),null);assert.equal(s.storage.has('yoid.qr'),false);
+});
+test('Yo-ID QR: the Revoke confirm reads Keep my QR, and the other confirms keep their own cancel label',async()=>{
+  const s=await boot({app:'stub'});
+  const cancel=s.el('confirm-cancel');cancel.textContent='Keep my draft';
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.dom.click(button({action:'revoke-qr'}));
+  assert.equal(cancel.textContent,copy.yoidRevokeKeep);
+  s.el('confirm-dialog').close();
+  s.stub.draft.step=1;s.stub.draft.dirty=true;
+  s.YoID.chooseAccount('sipho');
+  assert.equal(cancel.textContent,'Keep my draft');
 });

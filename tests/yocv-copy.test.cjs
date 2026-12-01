@@ -71,7 +71,8 @@ test('the Yo-ID QR copy matches spec 2026-12-01 section 8',()=>{
     yoidQrPoint:'Point your camera at this code',yoidRevokeTitle:'Revoke your Yo-ID QR?',yoidRevokeDone:'QR revoked. The page behind it now says so.',
     yoidCheckTitle:'Yo-ID check',yoidSelfNote:"From {first}'s own account, not checked",
     yoidCheckNotice:'Not operated by Yoma or UNICEF. Yoma recorded these items; this page shows what Yoma holds, it does not vouch for the person.',
-    yoidCheckAgain:'Check again',yoidQrRevoked:'The person revoked this QR on {date}. Do not rely on it.',yoidCheckExpired:'This Yo-ID QR has expired. Ask the person for a new one.',yoidCheckMissing:'There is no Yo-ID check with this code.'};
+    yoidCheckAgain:'Check again',yoidQrRevoked:'The person revoked this QR on {date}. Do not rely on it.',yoidCheckExpired:'This Yo-ID QR has expired. Ask the person for a new one.',yoidCheckMissing:'There is no Yo-ID check with this code.',
+    yoidQrOrphan:'This QR was made before the server restarted. It cannot be revoked from here and ends on {date}. You can make a new one.',yoidRevokeKeep:'Keep my QR'};
   for(const [k,v] of Object.entries(want))assert.equal(c[k],v,k);
   for(const k of ['yoidQrNote','yoidQrMaking','yoidQrDone','yoidQrAlt','yoidRevokeCopy','errYoidQr','yoidCheckLead','yoidCheckRead','yoidVouchLine'])assert.equal(typeof c[k],'string',k);
   const text=Object.entries(c).filter(([k])=>/^(yoid(Qr|Revoke|Check|Self|Vouch)|errYoidQr)/.test(k)).map(([,v])=>v).join('\n');

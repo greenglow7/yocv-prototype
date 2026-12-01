@@ -108,7 +108,7 @@ The person is **Thandi Mokoena**, a hairdresser. She is a fictional sample perso
 
 **Do:** scan the QR with the phone. Read the three blocks aloud, in order.
 
-**Say:** "Confirmed from Yoma: Yoma recorded these courses and credentials. Vouched for by other people: her customers confirmed these skills, Yoma did not. Self-declared: her own words, checked by nobody."
+**Say:** "Confirmed from Yoma: Yoma recorded these courses and credentials. Vouched for by other people: her customers confirmed these skills, Yoma did not. Self-declared reads Nothing in this group: she has not reviewed her work on the CV tab yet. Once she has, her own words go there, checked by nobody."
 
 ## 1:20 to 1:40: What the page does not claim
 

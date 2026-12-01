@@ -4,7 +4,7 @@
    (a credential replaces its linked completion, as the CV paper prints it) and the skills Yoma lists on them, the
    distinct vouch sources with no count, and the person's own lines. Lines from a CV must pass checkBullet against a
    session entry again (AGENTS rule 5, through checkedExperience); without a CV each reviewed entry gives its own
-   "what" answer. Only the first name is copied from the user: no phone, email, town, place or other field.
+   "what" answer, left out when it holds a contact or a word of the entry's place or the person's town. Only the first name is copied from the user: no phone, email, town, place or other field.
    yoidCheckPage renders the employer's page in Yoma's look, phone first, server-rendered and with no script. */
 const {checkedExperience,confirmedLearning}=require('./verify.js');
 const {escapeHtml:E,STRINGS}=require('../card/render.js');
@@ -26,8 +26,13 @@ function yomaSkills(record){
   return out;
 }
 
+// The words of three or more letters in a place name, lower case: "Khayelitsha, Cape Town" gives three.
+const placeWords=v=>str(v).toLowerCase().split(/[^\p{L}]+/u).filter(w=>w.length>=3);
+// True when an own-words answer names one of the words as a whole word, ignoring case.
+const namesAny=(text,words)=>{const own=new Set(str(text).toLowerCase().split(/[^\p{L}]+/u));return words.some(w=>own.has(w));};
+
 // Returns {record} or {status, code, fields, message} for the first thing the server will not stand behind.
-function buildYoidCheck({session,cv,vouches,role,checkBullet,copy,checkId,nowMs,monthsOf}){
+function buildYoidCheck({session,cv,vouches,role,checkBullet,copy,checkId,nowMs,monthsOf,hasContact=()=>false}){
   const record=session.record;
   let experience=[];
   if(cv!=null){
@@ -37,7 +42,9 @@ function buildYoidCheck({session,cv,vouches,role,checkBullet,copy,checkId,nowMs,
     if(!checked.experience)return checked;
     experience=checked.experience;
   }else{
-    experience=list(session.entries).filter(e=>trim(e?.title)&&trim(e?.what))
+    // The own words never passed a contact or town check, so an answer that holds either is left out whole.
+    const town=placeWords(record?.user?.city);
+    experience=list(session.entries).filter(e=>trim(e?.title)&&trim(e?.what)&&!hasContact(e.what)&&!namesAny(e.what,[...placeWords(e.place),...town]))
       .map(e=>({title:trim(e.title),months:monthsOf(e.months),bullets:[trim(e.what)]}));
   }
   const vouched=[];

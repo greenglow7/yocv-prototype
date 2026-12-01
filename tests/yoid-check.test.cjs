@@ -47,3 +47,22 @@ test('yoidCheckPage renders the three blocks in order, the notice, Check again a
   for(const [state,text] of [['expired',copy.yoidCheckExpired],['missing',copy.yoidCheckMissing],['bad',copy.checkBad]]){const h=yoidCheckPage({state,record:null,copy});assert.ok(h.includes(text)&&!h.includes(copy.checkConfirmed),state);}
   const w=yoidCheckPage({state:'withdrawn',record:null,copy,withdrawnAt:'2026-11-20T10:00:00Z'});assert.ok(w.includes('20 November 2026')&&!w.includes(copy.checkConfirmed));
 });
+test('the own-words fallback drops an entry whose answer holds a contact or the town, and keeps a clean one',()=>{
+  const hasContact=text=>require('../core.js').contactsIn(text).length>0;
+  const base=session.entries[0];
+  const entries=[
+    {...base,title:'Phone line',what:'Call me on 073 555 0147 to book a braid.'},
+    {...base,title:'Town line',what:'I braid hair for women in khayelitsha every week.'},
+    {...base,title:'Place line',place:'Gugulethu',what:'Most of my customers live in Gugulethu.'},
+    {...base,title:'Clean line',what:'I braid hair at home for women in my street.'}
+  ];
+  const out=buildYoidCheck({session:{...session,entries},cv:null,vouches:[],role:'',checkBullet,copy,checkId:'0123456789abcdef',nowMs:NOW,monthsOf,hasContact});
+  assert.deepEqual(out.record.self.experience.map(e=>e.title),['Clean line']);
+  const json=JSON.stringify(out.record);
+  for(const s of ['555 0147','hayelitsha','Gugulethu'])assert.ok(!json.includes(s),'leaks '+s);
+  // A short word of the town (two letters) does not drop a line: "in" is not a town word.
+  const cape={...session,record:{...session.record,user:{...session.record.user,city:'Cape Town'}},entries:[{...base,place:'',what:'I work in town and at the cape.'}]};
+  assert.equal(buildYoidCheck({session:cape,cv:null,vouches:[],role:'',checkBullet,copy,checkId:'0123456789abcdef',nowMs:NOW,monthsOf,hasContact}).record.self.experience.length,0,'whole-word town match');
+  const clean={...session,record:{...session.record,user:{...session.record.user,city:'Cape Town'}},entries:[{...base,place:'',what:'I work from my home.'}]};
+  assert.equal(buildYoidCheck({session:clean,cv:null,vouches:[],role:'',checkBullet,copy,checkId:'0123456789abcdef',nowMs:NOW,monthsOf,hasContact}).record.self.experience.length,1);
+});

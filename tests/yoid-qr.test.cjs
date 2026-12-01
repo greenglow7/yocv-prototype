@@ -214,3 +214,21 @@ test('the page is phone-first Yoma: one document under 40 KB, no script, Nunito 
   assertHonestPage(html,{fonts:true});
   assert.ok(!/verified by Yoma/i.test(html));
 });
+
+test('the own-words fallback leaves out an answer holding a phone number or the town',async()=>{
+  const {base}=await booted();
+  const sessionId=await open(base,'thandi');
+  const leaky={...entry,what:'I braid hair at home in Khayelitsha, call me on 073 555 0147 to book.'};
+  await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[leaky]}));
+  const q=await ok(await makeQr(base,{sessionId}));
+  const {html}=await pageOf(base,q.checkId);
+  assert.ok(section(html,copy.checkSelf).includes(copy.checkNone),'Self-declared reads Nothing in this group.');
+  const j=await ok(await fetch(base+'/yoid-check/'+q.checkId+'.json'));
+  const decoded=Buffer.from(j.jwt.split('.')[1],'base64url').toString('utf8');
+  for(const s of ['073 555 0147','Khayelitsha']){assert.ok(!html.includes(s),'page leaks '+s);assert.ok(!decoded.includes(s),'JWT leaks '+s);}
+  // A phone number alone, with no town word, is left out too.
+  await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[{...entry,what:'I braid hair at home, call me on 073 555 0147 to book.'}]}));
+  const phone=await ok(await makeQr(base,{sessionId}));
+  const p2=(await pageOf(base,phone.checkId)).html;
+  assert.ok(section(p2,copy.checkSelf).includes(copy.checkNone)&&!p2.includes('555 0147'),'the phone-only answer is left out');
+});
