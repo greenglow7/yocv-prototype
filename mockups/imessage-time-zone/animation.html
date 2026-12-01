@@ -29,7 +29,7 @@
   #name-row { position: absolute; left: 0; top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
   #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
   #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
-  #diff { color: rgba(255,255,255,.82); display: inline-block; opacity: 0; }
+  #diff { color: rgba(255,255,255,.82); display: inline-block; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: top; }
   #touch { position: absolute; left: 164.5px; top: 106px; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16); box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
   #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
   /* hold popover */
@@ -148,7 +148,7 @@ const T_DOWN = 10.5, T_POP = 10.9, T_UP = 13.5; // finger down, popover, finger 
 const T_DELETE = 14.1, DELETE_DUR = 0.7;      // the draft is deleted
 const DRAFT = "You up? Quick question";
 // capsule geometry, measured from the rendered text at load
-const cityW = $("city").offsetWidth, diffW = $("diff").offsetWidth;
+const cityW = $("city").offsetWidth, diffW = $("diff").offsetWidth;   // measured before any width is set
 const W_CITY = cityW + 32, W_FULL = cityW + diffW + 32;
 
 function seek(t) {
@@ -173,6 +173,7 @@ function seek(t) {
   const g2 = inOut(P(t, T_DIFF, 0.5));
   const w = lerp(W_CITY, W_FULL, g2);
   const cap = $("capsule"); cap.style.width = w + "px"; cap.style.left = (196.5 - w / 2) + "px";
+  $("diff").style.width = (diffW * g2) + "px";   // the span takes up room only as the capsule widens, so the city stays centred
   const diffIn = outCubic(P(t, T_DIFF + 0.15, 0.4));
   $("diff").style.opacity = diffIn; $("diff").style.transform = `translateX(${(1 - diffIn) * -6}px)`;
   // hold: finger down, capsule presses, popover springs in, messages dim; finger up reverses it
