@@ -154,7 +154,8 @@ function oppsHTML(){
 }
 function cvStep(){
  if(!C.readyForCv(state))return head(4,copy.stepCv)+`<div class="notice">${E(copy.cvNotReady)}</div>`+footer(true);
- if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+footer(true);
+ // errorHTML carries a refused photo (readPhoto -> showError), as on Step 2.
+ if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+errorHTML()+footer(true);
  const paper=C.renderCvHtml(C.buildCv(state,copy),copy,{headingLevel:2});
  return head(4,copy.stepCv,copy.cvLead)+paper
   +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
@@ -166,7 +167,7 @@ function startCvEdit(){
  const c=state.contact,o=state.optional,bullets={};
  for(const p of C.printedEntries(state))for(const l of p.lines)bullets[l.key]=l.text;
  const profile=C.buildCv(state,copy).profile;
- ui.cvEdit={contact:{name:c.name,phone:c.phone,email:c.email,town:c.town},education:c.education,optional:{dateOfBirth:o.dateOfBirth,idNumber:o.idNumber,stateOfOrigin:o.stateOfOrigin},
+ ui.error='';ui.cvEdit={contact:{name:c.name,phone:c.phone,email:c.email,town:c.town},education:c.education,optional:{dateOfBirth:o.dateOfBirth,idNumber:o.idNumber,stateOfOrigin:o.stateOfOrigin},
   profile:(state.profile||profile)?(profile??''):null,original:{profile:profile??'',bullets:{...bullets}},bullets,leftOut:new Set(),errors:{},formError:''};
 }
 const fieldError=(ed,key,id)=>ed.errors[key]?`<div class="error-message" role="alert" id="${id}-error">${E(ed.errors[key])}</div>`:'';
@@ -417,7 +418,7 @@ async function saveCv(){
  const {state:next,error}=C.applyCvEdits(state,{contact:{...ed.contact},education:ed.education,optional:{...ed.optional},profile:ed.profile??undefined,
   bullets:Object.fromEntries(Object.entries(ed.bullets).map(([k,t])=>[k,ed.leftOut.has(k)?null:t.trim()]))});
  if(error==='keep_one_line'){ed.formError=copy.keepOneLine;rerender();document.querySelector('#ce-form-error')?.focus();return;}
- state=next;ui.cvEdit=null;rerender();notify(copy.editApplied);
+ state=next;ui.cvEdit=null;ui.error='';rerender();notify(copy.editApplied);
  view.querySelector('[data-action="edit-cv"]')?.focus();
 }
 async function addSkill(){
@@ -584,7 +585,7 @@ view.addEventListener('click',async event=>{
  if(action==='add-skill')await addSkill();
  if(action==='edit-cv'){startCvEdit();rerender();document.querySelector('#ce-name')?.focus();}
  if(action==='save-cv')await saveCv();
- if(action==='cancel-cv'){ui.cvEdit=null;rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
+ if(action==='cancel-cv'){ui.cvEdit=null;ui.error='';rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
  if(action==='print')window.print();
  if(action==='download-docx')await downloadDocx();
  if(action==='make-qr')await makeQr();

@@ -130,3 +130,11 @@ test('spec 2026-12-01 section 6: Edit CV on the final screen, with the same chec
   assert.equal(copy.keepOneLine,'Keep at least one line on the CV.');
   assert.equal(copy.editCvFixed,'Titles, places and dates are changed in Your work.');
 });
+test('Edit CV draws a refused photo error, and leaving the form clears it',()=>{
+  const s=read('app.js');
+  const edit=s.split('\n').find(l=>l.includes('if(ui.cvEdit)return head(4'));
+  assert.ok(edit&&edit.includes('editCvHTML()+errorHTML()'),'the edit branch of cvStep renders errorHTML');
+  assert.ok(s.includes('o-photo')&&s.includes("showError(copy.errPhoto,'o-photo')"),'the photo refusal goes through showError');
+  const start=s.slice(s.indexOf('function startCvEdit'));assert.ok(start.slice(0,start.indexOf('\n}')).includes("ui.error=''"),'opening the form drops an old error');
+  assert.ok(/action==='cancel-cv'\)\{[^}]*ui\.error=''/.test(s),'Cancel drops the error');
+});
