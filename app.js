@@ -446,6 +446,8 @@ function draftStatus(){
  return {step:state.step,accepted:Object.values(state.decisions).filter(d=>d.decision==='accepted'||d.decision==='edited').length,ready:C.readyForCv(state),
   dirty:state.step>0||state.entries.some(e=>e.title||e.what)};
 }
+// The CV lines the Yo-ID QR check carries: the experience of the built CV when it holds a line, else null.
+function checkCv(){const cv=C.buildCv(state,copy);return cv.experience.length?{experience:cv.experience}:null;}
 // The shell read step n from the hash: shown when the draft allows it, else Step 1 and the hash corrected.
 function showStep(n){
  const target=n<=state.maxStep?n:0;
@@ -518,5 +520,5 @@ view.addEventListener('click',async event=>{
  if(action==='remove-photo'){state.optional.photo='';render();}
 });
 }
-window.YoCVApp={mount,useRecord,clearDraft,draftStatus};
+window.YoCVApp={mount,useRecord,clearDraft,draftStatus,checkCv};
 })();

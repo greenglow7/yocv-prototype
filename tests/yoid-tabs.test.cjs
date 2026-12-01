@@ -128,3 +128,16 @@ test('the tab styles are in styles.css within the restyle rules',()=>{
   assert.ok(/\.type-chip\{[^}]*background:var\(--type-learning\)/.test(css));
   assert.ok(/\.cred-band\{[^}]*color-mix\(in srgb,var\(--type-learning\) 10%,var\(--panel\)\)/.test(css));
 });
+test('the My Yo-ID QR card: Make my QR with a grey square, then the code, the date, Show and Revoke in purple',()=>{
+  const copy=require('../cv-copy.js').en;
+  const none=views.qrCard(null);
+  assert.ok(none.includes('data-section="qr"')&&none.includes(copy.yoidQrTitle)&&none.includes(copy.yoidQrNote));
+  assert.ok(none.includes('icon-square grey')&&none.includes('data-action="make-qr"')&&!none.includes('revoke-qr'));
+  const busy=views.qrCard(null,true);
+  assert.ok(busy.includes(copy.yoidQrMaking)&&/data-action="make-qr"[^>]*disabled/.test(busy),'disabled while making');
+  const made=views.qrCard({code:'ABCD-EF01',expiresAt:'2027-03-01T00:00:00Z'});
+  assert.ok(made.includes('icon-square lilac')&&made.includes('Code ABCD-EF01')&&made.includes('1 March 2027'));
+  assert.ok(made.includes('data-action="show-qr"')&&made.includes('data-action="revoke-qr"')&&!made.includes('make-qr'));
+  const ov=views.overview(thandi,{step:0,accepted:0,ready:false},{},null);
+  assert.ok(ov.includes('data-section="qr"')&&ov.indexOf('data-section="qr"')<ov.indexOf('cv-card'),'before the CV card');
+});

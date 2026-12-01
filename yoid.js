@@ -1,7 +1,8 @@
 /* The Yo-ID shell (docs/superpowers/specs/2026-11-22-yoid-shell-design.md). It owns the signed-in person, the record,
    the hash route, the bar, the two drawers, the hero, the tab pages and the footer. app.js owns the CV steps and is
    mounted into the CV tab's container with the record handed to it. Routes: #/, #/wallet, #/passport,
-   #/opportunities, #/skills, #/cv and #/cv/2 to #/cv/4. Only the chosen person's id is kept in sessionStorage. */
+   #/opportunities, #/skills, #/cv and #/cv/2 to #/cv/4. sessionStorage holds two keys: the chosen person's id and
+   the person's Yo-ID QR (docs/superpowers/specs/2026-12-01-yoid-qr-design.md), both dropped on sign out. */
 (()=>{
 'use strict';
 const C=window.YoCV,E=C.escapeHTML;
@@ -10,12 +11,17 @@ const $=s=>document.querySelector(s);
 const ROUTES=['#/','#/wallet','#/passport','#/opportunities','#/skills','#/cv'],DEADLINE_MS=30000;
 let copy=window.YoCVCopy.en;
 // person: {id, displayName, firstName, town, trade}. signedOut keeps the token account for Log in while hiding it.
-const S={cfg:null,person:null,record:null,selector:null,tab:null,step:0,offline:false,signedOut:false,busy:false,list:false,open:{},filter:'all',sub:'completed'};
-let cv=null,pendingAction=null,toastTimer;
+const S={cfg:null,person:null,record:null,selector:null,sessionId:null,qr:null,busyQr:false,tab:null,step:0,offline:false,signedOut:false,busy:false,list:false,open:{},filter:'all',sub:'completed'};
+// The withdraw secret of the QR made in this page lives here only, never in sessionStorage.
+let cv=null,pendingAction=null,toastTimer,qrSecret=null;
 const sample=()=>S.cfg?.accounts?.source==='sample';
 const who=()=>S.signedOut?null:S.person;
 const stored=()=>{try{return sessionStorage.getItem('yoid.person');}catch{return null;}};
 function store(id){try{if(id)sessionStorage.setItem('yoid.person',id);else sessionStorage.removeItem('yoid.person');}catch{}}
+/* The Yo-ID QR key: {personId, checkId, code, url, qrSvg, expiresAt}, never the withdraw secret. */
+const storedQr=()=>{try{const q=JSON.parse(sessionStorage.getItem('yoid.qr')||'null');return q&&typeof q==='object'?q:null;}catch{return null;}};
+function storeQr(q){try{if(q)sessionStorage.setItem('yoid.qr',JSON.stringify({personId:q.personId,checkId:q.checkId,code:q.code,url:q.url,qrSvg:q.qrSvg,expiresAt:q.expiresAt}));else sessionStorage.removeItem('yoid.qr');}catch{}}
+const longDate=iso=>{const d=new Date(iso);return isNaN(d)?'':new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);};
 const tabOf=route=>copy.tabs.find(t=>t.route===route)||copy.tabs[0];
 const draft=()=>window.YoCVApp?.draftStatus?.()||{step:0,accepted:0,ready:false,dirty:false};
 const tradeLabel=id=>S.cfg?.roles?.find(r=>r.tradeId&&r.tradeId===id)?.name||'';
@@ -47,7 +53,8 @@ const PATHS={
  check:'<path d="M5 12l4 4L19 6"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
- globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM19 14h1M14 19h1M17 19h3v1"/>'
 };
 const icon=(name,size)=>svg(PATHS[name],size);
 const initials=name=>String(name??'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -115,6 +122,20 @@ function cvCard(d){
  const note=ready?copy.cvTileReady:drafting?fill(copy.cvTileDraft,{n:d.step+1,k:d.accepted||0}):copy.cvTileNote,label=drafting?copy.continueCvTile:copy.openCv;
  return `<div class="section-card cv-card span-2" open><div class="section-head static"><span class="icon-square ${ready||drafting?'lilac':'grey'}">${icon('doc')}</span><span class="section-text"><span class="section-title">${E(copy.cvTileTitle)}</span><span class="section-preview">${E(note)}</span></span>${openLink('#/cv',label)}</div></div>`;
 }
+/* The My Yo-ID QR card: Make my QR on a grey square, then the code, the date, Show my QR and Revoke on purple. */
+function qrCard(qr,busy=false){
+ const actions=qr?`<button class="pill" data-action="show-qr">${E(copy.yoidQrShow)}</button><button class="pill" data-action="revoke-qr">${E(copy.yoidQrRevoke)}</button>`
+  :`<button class="pill" data-action="make-qr"${busy?' disabled':''}>${E(busy?copy.yoidQrMaking:copy.yoidQrMake)}</button>`;
+ const note=qr?fill(copy.yoidQrMade,{code:qr.code,date:longDate(qr.expiresAt)}):copy.yoidQrNote;
+ return `<div class="section-card qr-card span-2" data-section="qr" open><div class="section-head static"><span class="icon-square ${qr?'lilac':'grey'}">${icon('qr')}</span><span class="section-text"><span class="section-title">${E(copy.yoidQrTitle)}</span><span class="section-preview">${E(note)}</span></span><div class="qr-actions">${actions}</div></div></div>`;
+}
+/* The dialog body: the server's QR as an image (never drawn here), the code, who can see it, the date and Revoke. */
+function qrDialogHTML(qr){
+ return `<img class="show-qr-img" src="${E('data:image/svg+xml;utf8,'+encodeURIComponent(String(qr.qrSvg||'')))}" alt="${E(copy.yoidQrAlt)}" width="288" height="288">`
+  +`<p class="verify-code show-qr-code">${E(fill(copy.verifyCode,{code:qr.code}))}</p><p>${E(copy.yoidQrPoint)}</p>`
+  +`<p class="fine-print">${E(copy.showWho)}</p><p class="fine-print">${E(fill(copy.verifyUntil,{date:longDate(qr.expiresAt)}))}</p>`
+  +`<div class="dialog-actions"><button class="secondary" data-action="revoke-qr">${E(copy.yoidQrRevoke)}</button></div>`;
+}
 const yomaOpp=id=>`https://yoma.world/opportunities/${encodeURIComponent(id)}`;
 /* The pill rows of the Passport filter and the Opportunities sub-tabs: buttons with aria-pressed. */
 const pillRow=(label,items)=>`<div class="pill-row" role="group" aria-label="${E(label)}">${items.map(i=>`<button class="pill${i.on?' current':''}" aria-pressed="${i.on}" ${i.data}>${i.dot?'<span class="dot learning" aria-hidden="true"></span>':''}${E(i.label)} ${i.n}</button>`).join('')}</div>`;
@@ -132,8 +153,8 @@ function oppCard(c){
   +(c.opportunityId?`<a class="cred-button" href="${E(yomaOpp(c.opportunityId))}" rel="noopener">${E(copy.viewOpportunity)}</a>`:'')+`</div></div>`;
 }
 const views={
- skillsOf,
- overview:(record,d,open={})=>`<div class="grid-2">${Object.keys(SECTIONS).map(k=>sectionCard(k,record,open[k])).join('')}${cvCard(d)}</div>`,
+ skillsOf,qrCard,
+ overview:(record,d,open={},qr=null,busy=false)=>`<div class="grid-2">${Object.keys(SECTIONS).map(k=>sectionCard(k,record,open[k])).join('')}${qrCard(qr,busy)}${cvCard(d)}</div>`,
  wallet:()=>crumb(copy.tabs[1].label)+`<div class="grid-2"><div class="card"><h2 class="card-title">${E(copy.walletMine)}</h2><p class="muted">${E(copy.walletMineNote)}</p><div class="wallet-pending"><span class="icon-square gold">${icon('wallet')}</span><div><p class="empty-title">${E(copy.walletSetup)}</p><p class="muted">${E(copy.walletSetupBody)}</p></div></div></div>`
   +`<div class="card"><h2 class="card-title">${E(copy.walletHow)}</h2><p class="muted">${E(copy.walletHowNote)}</p><ul class="bullets">${copy.walletHowBullets.map(b=>`<li>${icon('check',18)}<span>${E(b)}</span></li>`).join('')}</ul></div></div>`,
  passport:(r,filter='all')=>{const creds=list(r.credentials),n=creds.length;
@@ -169,7 +190,7 @@ function tabViewHTML(tab){
   case '#/passport':return views.passport(S.record,S.filter);
   case '#/opportunities':return views.opportunities(S.record,S.sub);
   case '#/skills':return views.skills(S.record);
-  default:return views.overview(S.record,draft(),S.open);
+  default:return views.overview(S.record,draft(),S.open,S.qr,S.busyQr);
  }
 }
 /* Drawers */
@@ -194,7 +215,7 @@ function accountListHTML(){
 function userDrawerHTML(){
  const p=who(),canSwitch=accounts().length>0&&!(S.offline&&!S.record);
  const band=`<div class="drawer-band"><button class="icon-button close-dialog" aria-label="${E(copy.closeMenu)}">${icon('close')}</button>${avatarHTML(p,80)}<p class="drawer-name">${E(p?p.displayName:copy.drawerAccount)}</p>${p?.town?`<p class="drawer-town">${E(p.town)}</p>`:''}`
-  +`<div class="drawer-pills">${canSwitch&&p?`<button class="pill" data-action="switch" aria-expanded="${S.list}">${E(copy.switchAccount)}</button>`:''}<button class="pill" data-action="about">${E(copy.aboutPrototype)}</button></div></div>`;
+  +`<div class="drawer-pills">${canSwitch&&p?`<button class="pill" data-action="switch" aria-expanded="${S.list}">${E(copy.switchAccount)}</button>`:''}${p&&S.record?`<button class="pill" data-action="show-qr">${E(copy.yoidQrTitle)}</button>`:''}<button class="pill" data-action="about">${E(copy.aboutPrototype)}</button></div></div>`;
  const body=S.list||!p?(canSwitch?accountListHTML():`<p class="drawer-note">${E(copy.recordOffline)}</p>`)
   :S.record?`<div class="drawer-cards">${Object.keys(SECTIONS).map(k=>sectionCard(k,S.record,S.open['d-'+k],'d')).join('')}</div>`:`<p class="drawer-note">${E(copy.recordOffline)}</p>`;
  return band+body+(p?`<div class="drawer-pad"><button class="secondary small wide" data-action="signout">${E(copy.signOut)}</button></div>`:'');
@@ -252,16 +273,66 @@ async function post(path,body){
  if(!res.ok)throw Object.assign(new Error(data.error?.message||copy.errServer),{code:data.error?.code||''});
  return data;
 }
+/* The Yo-ID QR: make, show, revoke (spec 2026-12-01-yoid-qr, section 5). */
+function showQr(){
+ if(!S.qr){makeQr();return;}
+ closeDrawers();
+ $('#yoid-qr-body').innerHTML=qrDialogHTML(S.qr);
+ const d=$('#yoid-qr-dialog');if(!d.open)d.showModal();
+}
+async function makeQr(){
+ if(S.busyQr||!who())return;
+ closeDrawers();
+ const cvLines=window.YoCVApp?.checkCv?.()??null;
+ S.busyQr=true;render();
+ try{
+  const r=await post('/api/yoid/qr',{sessionId:S.sessionId,...(cvLines?{cv:cvLines}:{})});
+  S.qr={personId:who().id,checkId:r.checkId,code:r.code,url:r.url,qrSvg:r.qrSvg,expiresAt:r.expiresAt};
+  qrSecret=r.withdrawSecret||null;
+  storeQr(S.qr);
+  S.busyQr=false;render();
+  notify(copy.yoidQrDone);
+  showQr();
+ }catch(e){
+  if(e.network)S.offline=true;
+  S.busyQr=false;render();
+  notify(e.message||copy.errYoidQr);
+ }
+}
+function dropQr(){S.qr=null;qrSecret=null;storeQr(null);}
+function revokeQr(){
+ if(!S.qr)return;
+ confirm(copy.yoidRevokeTitle,copy.yoidRevokeCopy,copy.yoidQrRevoke,async()=>{
+  const qr=S.qr;if(!qr)return;
+  const done=()=>{dropQr();$('#yoid-qr-dialog').close();render();notify(copy.yoidRevokeDone);};
+  try{
+   await post('/api/yoid/qr/'+encodeURIComponent(qr.checkId)+'/withdraw',qrSecret?{withdrawSecret:qrSecret}:{sessionId:S.sessionId});
+   done();
+  }catch(e){
+   // The server no longer holds the check, or it is already withdrawn: nothing behind the QR to revoke.
+   if(e.code==='not_found'||e.code==='withdrawn'){done();return;}
+   if(e.network)S.offline=true;
+   notify(e.message||copy.errWithdraw);
+  }
+ });
+}
+/* A stored QR is kept only for the person it was made for (Review Focus 4); any other is removed. */
+function adoptQr(){
+ const q=storedQr(),id=who()?.id;
+ if(q&&id&&q.personId===id)S.qr=q;else{S.qr=null;storeQr(null);}
+}
 const personOf=p=>({id:p.id,displayName:p.displayName||'',firstName:p.firstName||'',town:p.city||'',trade:tradeLabel(p.trade)});
 const personOfUser=u=>({id:'token',displayName:u?.displayName||'',firstName:u?.firstName||'',town:u?.city||'',trade:''});
 /* Sign in: sample mode reads the persona by id (the first one when the id is unknown) and stores the id; token mode
-   posts an empty selector, stores nothing and names the account from the record. The CV draft is cleared first. */
+   posts an empty selector, stores nothing and names the account from the record. The CV draft is cleared first. A QR
+   held for the previous person leaves before anything renders; the stored one is kept only for the new person. */
 async function signIn(id){
  const personas=S.cfg.accounts.personas||[],persona=sample()?(personas.find(p=>p.id===id)||personas[0]||null):null;
  if(sample()&&!persona){S.person=null;render();return;}
  const selector=sample()?{persona:persona.id}:{};
- Object.assign(S,{signedOut:false,busy:true,record:null,selector,list:false,open:{},filter:'all',sub:'completed'});
- if(persona){S.person=personOf(persona);store(persona.id);}
+ Object.assign(S,{signedOut:false,busy:true,record:null,selector,sessionId:null,qr:null,list:false,open:{},filter:'all',sub:'completed'});
+ qrSecret=null;
+ if(persona){S.person=personOf(persona);store(persona.id);adoptQr();}
  // The record goes first, then the draft: clearDraft re-applies whatever record app.js holds, so clearing the
  // draft alone would leave the previous person's ticks, role and contact name under the new name until the new
  // record arrives, or for good when the read fails.
@@ -270,8 +341,8 @@ async function signIn(id){
  render();
  try{
   const {sessionId,record}=await post('/api/cv/record',selector);
-  S.record=record;S.offline=false;
-  if(!persona)S.person=personOfUser(record.user);
+  S.record=record;S.sessionId=sessionId;S.offline=false;
+  if(!persona){S.person=personOfUser(record.user);adoptQr();}
   window.YoCVApp.useRecord(record,selector,sessionId);
  }catch(e){
   if(e.network){S.offline=true;cv?.goOffline();}
@@ -281,9 +352,9 @@ async function signIn(id){
 }
 function signOut(){
  closeDrawers();
- Object.assign(S,{signedOut:true,record:null,selector:null,list:false,open:{}});
+ Object.assign(S,{signedOut:true,record:null,selector:null,sessionId:null,list:false,open:{}});
  if(sample())S.person=null;
- store(null);
+ store(null);dropQr();
  window.YoCVApp.useRecord(null,null,null);
  window.YoCVApp.clearDraft();
  render();
@@ -332,6 +403,9 @@ function bind(){
    // account row when the list opens and back to the Switch account pill when it closes, so the keyboard stays in the dialog.
    case 'switch':{S.list=!S.list;openDrawer('#user-drawer');const dr=$('#user-drawer');(S.list?dr.querySelector('.account-row.current')||dr.querySelector('.account-row'):dr.querySelector('[data-action="switch"]'))?.focus();break;}
    case 'about':closeDrawers();$('#about-dialog').showModal();break;
+   case 'make-qr':makeQr();break;
+   case 'show-qr':showQr();break;
+   case 'revoke-qr':revokeQr();break;
   }
  });
 }
@@ -353,6 +427,6 @@ async function boot(){
  if(sample()&&!id){render();return;}
  await signIn(id);
 }
-window.YoID={signIn,signOut,chooseAccount,openTab:r=>{location.hash=r;},render,person:()=>who(),record:()=>S.record,views};
+window.YoID={signIn,signOut,chooseAccount,openTab:r=>{location.hash=r;},render,person:()=>who(),record:()=>S.record,qr:()=>S.qr,views};
 boot();
 })();
