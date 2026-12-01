@@ -6,7 +6,7 @@ This is a standalone concept mock-up of an Apple Messages feature. It is not par
 
 ## The idea in one paragraph
 
-iOS 26 Messages already shows a shared location under the person's name: the conversation header is a floating glass capsule with the name on the first line and their city on the second. That capsule should also say how far ahead or behind you they are, right next to the city. Holding the capsule shows their local time, their time zone, and a note when it is late there. Then you never text or call someone at three in the morning their time by accident. It is an ease-of-use feature, not a new kind of sharing: the person already chose to share their location, and the time zone follows from it.
+iOS 26 Messages already shows a shared location under the person's name: the conversation header is a floating glass capsule with the name on the first line and their city on the second. That capsule should also say how far ahead or behind you they are, right next to the city. Holding the capsule shows their local time, their time zone, the weather where they are, and a note when it is late there. Then you never text or call someone at three in the morning their time by accident. It is an ease-of-use feature, not a new kind of sharing: the person already chose to share their location, and the time zone follows from it.
 
 ## The problem
 
@@ -17,13 +17,13 @@ iOS 26 Messages already shows a shared location under the person's name: the con
 
 ## What the mock-up shows
 
-A single iPhone conversation screen in iOS 26 Messages, dark mode, in three states. The viewer is in Berkeley, California. The contact, Thandi, has shared her location and is in Cape Town, South Africa, ten hours ahead. Each state is one SVG and one PNG.
+A single iPhone conversation screen in iOS 26 Messages, dark mode, in three states. The viewer is in Berkeley, California. The contact, Nathan, has shared their location and is in Cape Town, South Africa, ten hours ahead. The shared city is on screen in every state, because a shared location stays shared; nothing in the mock-up shows it arriving. Each state is one SVG and one PNG.
 
 ### State 1: today
 
 What iOS 26 does now. The header is three floating glass elements over the scrolling conversation: a round back button on the left, a FaceTime pill on the right, and in the middle the avatar sitting on a capsule that reads:
 
-- **Thandi** with the small chevron that opens contact details
+- **Nathan** with the small chevron that opens contact details
 - `Cape Town, South Africa` in secondary gray
 
 This state is the baseline. Nothing in it is new.
@@ -40,9 +40,8 @@ The city stays gray; `+10 hrs` is near-white so the eye lands on it. The capsule
 
 The viewer presses and holds the capsule. The capsule grows by four percent and lightens, a soft touch highlight shows under the finger, the conversation behind dims and blurs, and a card drops down under the capsule:
 
-- `11:47 PM` large
-- `Cape Town · South Africa Standard Time`
-- `10 hours ahead of you`
+- Left: `11:47 PM` large, then `South Africa Standard Time` and `10 hours ahead of you`
+- Right: a night icon and `63°` large, then `Clear` and `H:77° L:59°`, the weather where they are
 - a hairline, then a small moon and `It's late there`
 
 Release, and the card goes away. Nothing is sent, nothing changes.
@@ -57,6 +56,7 @@ Release, and the card goes away. Nothing is sent, nothing changes.
 | Zone name in the card | Full name, never only the abbreviation (CST is three zones): `South Africa Standard Time`. |
 | Offset wording in the card | `10 hours ahead of you`, `3 hours behind you`, `Same time as you`. |
 | Late note | Shown between 10:00 PM and 7:00 AM their time: `It's late there` until midnight, `It's early there` after. Assumption: a real feature would use their shared Sleep Focus hours when available. |
+| Weather in the card | Current temperature in the viewer's units, the condition, and the day's high and low, for the shared city, as the Weather app shows a saved city. The mock-up uses `63°`, `Clear`, `H:77° L:59°`: a plausible December night in Cape Town, not live data. |
 | Separator | A middle dot with spaces, as iOS uses in Music and Podcasts metadata lines. |
 
 ## Behaviour rules
@@ -65,7 +65,8 @@ Release, and the card goes away. Nothing is sent, nothing changes.
 - The time zone is derived from the shared location, not read from their device. No new permission or data.
 - If they stop sharing, the city line disappears as it does today and the difference goes with it.
 - Group chats are out of scope. The obvious extension is a `3 time zones` line that opens a list.
-- Nothing is ever shown to the other person. Thandi does not see that you can see her time.
+- The weather comes from the shared city, the same source the Weather app uses for a saved city. No extra location is read.
+- Nothing is ever shown to the other person. Nathan does not see that you can see their time or weather.
 
 ## Visual spec
 
@@ -78,13 +79,13 @@ Matches iOS 26 Messages in dark mode closely enough that a viewer accepts the sc
 | Floating header | Back button: 43 pt circle at (37, 81). FaceTime: 45 × 36 pt pill at the right, same height. Avatar: 50 pt circle centred at (196.5, 92), drawn over the capsule. Capsule: top 112, height 52 with the city line (38 with the name alone), corner radius 22, fill `#2A2A2D` at 92 % with a 1 pt inner highlight at 8 % white, width fitted to its text plus 16 pt each side. |
 | Capsule text | Name 17 pt semibold white with a 6 × 10 pt gray chevron. City line 14 pt `#8E8E93`. The difference in white at 82 %. |
 | Scrolled content | Earlier messages scroll behind the header and fade; the mock-up suggests this with one sent bubble at 20 % opacity under the header. |
-| Hold card | 272 × 150 pt at top 178, radius 22, fill `#1E1E21` at 97 %. Time 30 pt semibold, lines 13 pt gray, late note 15 pt white with a yellow moon. The conversation behind drops to 35 % opacity. |
+| Hold card | 316 × 160 pt at top 178, radius 22, fill `#1E1E21` at 97 %. Two columns: time on the left, temperature on the right, both 30 pt semibold; their detail lines 13 pt gray; a hairline; the late note 15 pt white with a yellow moon. The conversation behind drops to 35 % opacity and blurs. |
 | Bubbles | Received `#262628`, sent `#1E8CFF`, white text 17 pt, 9 pt vertical padding, radius 20, tails on the last bubble of each run, `Delivered` in 11 pt gray under the last sent bubble. |
 | Composer | 38 pt `+` button in `#1C1C1E`, 43 pt tall field with a `#3A3A3C` hairline, `iMessage` placeholder in `#6E6E73`, mic icon, white home indicator. |
 
 ## How it is built
 
-The mock-up is three plain SVG files, one per state, in `mockups/imessage-time-zone/`. They were produced by a small throwaway script; the SVGs themselves are the source now and can be edited by hand or in Figma.
+The mock-up is three plain SVG files, one per state, in `mockups/imessage-time-zone/`. They were produced by a small throwaway script that reads every string's rendered width from headless Chrome first, so the capsule, the name row and the card are centred on real text widths rather than estimates. The SVGs themselves are the source now and can be edited by hand or in Figma.
 
 - Plain shapes and text only: `rect`, `circle`, `path`, `text`, one linear gradient for the avatar. No CSS classes, filters or `foreignObject`, so Figma imports every element as an editable layer and every string as live text. Layer names come from the `id` attributes (`name-capsule`, `location-line`, `time-diff`, `hold-popover`, `bubble-3-recv`, `composer` and so on).
 - Figma: drag an SVG onto the canvas, or File, Place image. It lands as a frame at 393 × 852. Fonts resolve to SF Pro where it is installed; otherwise Figma asks for a replacement.
@@ -93,19 +94,19 @@ The mock-up is three plain SVG files, one per state, in `mockups/imessage-time-z
 
 ## The concept video
 
-`presentation/video/imessage-time-zone.mp4` is a 16.5 second vertical clip, 1080 × 1920 at 30 frames a second, in the style of the animated feature concepts posted on X: a phone on a dark gradient, a caption on top, iOS-style spring motion, a slow push-in, and a clean fade for looping.
+`presentation/video/imessage-time-zone.mp4` is a 16.5 second vertical clip, 2160 × 3840 at 30 frames a second (rendered at a device scale of 2 so the 13 and 14 pt text stays crisp), in the style of the animated feature concepts posted on X: a phone on a dark gradient, a caption on top, iOS-style spring motion, a slow push-in, and a clean fade for looping.
 
 The beats, in seconds:
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The capsule holds the name alone. | Texting a friend ten hours away. |
+| 0.0 | The phone rises in. The capsule already reads Nathan and `Cape Town, South Africa`, as iOS shows it today. | Texting a friend ten hours away. |
 | 1.3 to 3.7 | Three bubbles spring in, then `Delivered`. | |
-| 5.2 | The gray system line says Thandi started sharing her location. The capsule grows to two lines and `Cape Town, South Africa` fades in. This is what iOS does today. | Messages already shows where they are. |
+| 5.3 | The city line brightens to white and back once, to point at it. | Messages already shows where they are. |
 | 7.9 | The capsule widens and `· +10 hrs` slides in after the city. | Add how far ahead they are. |
 | 8.4 to 9.9 | The viewer types `You up? Quick question`. | |
-| 10.5 | A finger lands on the capsule. It presses and lightens. | Hold to see their time. |
-| 10.9 | The card springs down: `11:47 PM`, the zone, `10 hours ahead of you`, `It's late there`. The conversation dims and blurs. | |
+| 10.5 | A finger lands on the capsule. It presses and lightens. | Hold for their time and their weather. |
+| 10.9 | The card springs down: `11:47 PM`, the zone, `10 hours ahead of you`, `63°` Clear, `It's late there`. The conversation dims and blurs. | |
 | 13.5 | The finger lifts. The card goes away. | |
 | 14.1 | The draft is deleted letter by letter. The cursor blinks over the empty field. | So you wait until morning. |
 | 16.0 | Fade to black, ready to loop. | |
@@ -130,7 +131,7 @@ mockups/imessage-time-zone/3-hold-for-time.svg          State 3, hold the capsul
 mockups/imessage-time-zone/animation.html               the concept animation, seek(t) driven
 scripts/render-imessage-video.js                        renders the animation to MP4
 presentation/screenshots/imessage-time-zone/*.png       3x exports, one per state
-presentation/video/imessage-time-zone.mp4               the concept video, 16.5 s, 1080 × 1920
+presentation/video/imessage-time-zone.mp4               the concept video, 16.5 s, 2160 × 3840
 ```
 
 ## Done when
@@ -163,4 +164,5 @@ presentation/video/imessage-time-zone.mp4               the concept video, 16.5 
 - **Inline shows the offset, the card shows the time.** The second line is shared with the city, so it gets the shortest useful fact. Worth one alternative where the line shows the local time instead (`Cape Town, South Africa · 11:47 PM`).
 - **The late-night window is 10 PM to 7 AM.** Assumed. A real feature would use shared Sleep Focus hours when available.
 - **Hold, not tap.** A tap on the capsule already opens contact details, so the card lives on press-and-hold, like a context menu. A real implementation might put the same facts at the top of the contact details sheet too.
-- **Viewer location.** Berkeley, California (UTC−8 in December) and Cape Town (UTC+2), a 10-hour gap. The viewer's clock reads 1:47 PM, so it is 11:47 PM in Cape Town. In summer the gap is 9 hours; the copy would read `+9 hrs`.
+- **Viewer location.** Berkeley, California (UTC−8 in December) and Cape Town (UTC+2), a 10-hour gap, checked against the system time zone database on 2026-12-01 (13:49 PST was 23:49 SAST). The viewer's clock reads 1:47 PM, so it is 11:47 PM in Cape Town. South Africa has no daylight saving, so from March to November, when Berkeley is on PDT, the gap is 9 hours and the copy would read `+9 hrs`.
+- **The contact's name.** Nathan, at the author's request, as a credit. Everything else about the person, and every message, is fictional.

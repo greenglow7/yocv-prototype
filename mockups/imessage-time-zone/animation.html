@@ -25,22 +25,26 @@
   #back svg { position: absolute; left: 14px; top: 11px; }
   #facetime { left: 333px; top: 63px; width: 45px; height: 36px; border-radius: 18px; }
   #facetime svg { position: absolute; left: 11px; top: 10px; }
-  #capsule { top: 112px; height: 38px; border-radius: 22px; overflow: hidden; transform-origin: 50% 50%; }
+  #capsule { top: 112px; height: 52px; border-radius: 22px; overflow: hidden; transform-origin: 50% 50%; }
   #name-row { position: absolute; left: 0; top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
   #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
-  #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; opacity: 0; }
+  #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
   #diff { color: rgba(255,255,255,.82); display: inline-block; opacity: 0; }
   #touch { position: absolute; left: 164.5px; top: 106px; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16); box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
   #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
   /* hold popover */
-  #popover { position: absolute; left: 60.5px; top: 178px; width: 272px; height: 150px; white-space: nowrap; border-radius: 22px; background: rgba(30,30,33,.97);
+  #popover { position: absolute; left: 38.5px; top: 178px; width: 316px; height: 160px; white-space: nowrap; border-radius: 22px; background: rgba(30,30,33,.97);
     box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 18px 40px rgba(0,0,0,.5); transform-origin: 50% 0%; opacity: 0; }
   #popover .big { position: absolute; left: 18px; top: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.5px; color: #fff; line-height: 36px; }
   #popover .l1 { position: absolute; left: 18px; top: 54px; font-size: 13px; color: #8E8E93; line-height: 16px; }
   #popover .l2 { position: absolute; left: 18px; top: 74px; font-size: 13px; color: #8E8E93; line-height: 16px; }
-  #popover .rule { position: absolute; left: 18px; top: 100px; width: 236px; height: .5px; background: rgba(255,255,255,.12); }
-  #popover .late { position: absolute; left: 44px; top: 116px; font-size: 15px; color: #fff; line-height: 20px; }
-  #popover .moon { position: absolute; left: 18px; top: 116px; }
+  #popover .rule { position: absolute; left: 18px; top: 104px; width: 280px; height: .5px; background: rgba(255,255,255,.12); }
+  #popover .late { position: absolute; left: 44px; top: 120px; font-size: 15px; color: #fff; line-height: 20px; }
+  #popover .moon { position: absolute; left: 18px; top: 120px; }
+  #popover .temp { position: absolute; right: 18px; top: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.5px; color: #fff; line-height: 36px; }
+  #popover .wx { position: absolute; left: 0; top: 7px; }
+  #popover .r1 { position: absolute; right: 18px; top: 54px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #popover .r2 { position: absolute; right: 18px; top: 74px; font-size: 13px; color: #8E8E93; line-height: 16px; }
   /* messages */
   #messages { position: absolute; left: 0; top: 180px; width: 393px; }
   #timestamp { text-align: center; font-size: 11px; color: #8E8E93; line-height: 14px; margin-bottom: 7px; }
@@ -53,7 +57,6 @@
   .tail { position: absolute; bottom: 0; width: 16px; height: 12px; }
   .recv .tail { left: -2px; } .sent .tail { right: -2px; }
   #delivered { text-align: right; padding-right: 18px; font-size: 11px; color: #8E8E93; margin-top: 3px; opacity: 0; }
-  #system-line { text-align: center; font-size: 11px; line-height: 14px; color: #8E8E93; margin-top: 12px; opacity: 0; }
   /* composer */
   #plus { position: absolute; left: 16px; top: 788px; width: 38px; height: 38px; border-radius: 19px; background: #1C1C1E; }
   #field { position: absolute; left: 66px; top: 786px; width: 311px; height: 43px; border-radius: 21.5px; border: 1px solid #3A3A3C; box-sizing: border-box; background: #101012; }
@@ -70,7 +73,7 @@
   <div class="caption" id="cap1">Texting a friend<br>ten hours away.</div>
   <div class="caption" id="cap2">Messages already shows<br><span class="dim">where they are.</span></div>
   <div class="caption" id="cap3">Add how far<br><span class="dim">ahead they are.</span></div>
-  <div class="caption" id="cap4">Hold to see<br><span class="dim">their time.</span></div>
+  <div class="caption" id="cap4">Hold for their time<br><span class="dim">and their weather.</span></div>
   <div class="caption" id="cap5">So you wait<br><span class="dim">until morning.</span></div>
 
   <div id="phone">
@@ -83,7 +86,6 @@
         <div class="row sent"><div class="bubble" id="m2">Yesss. How's the flat?<svg class="tail" viewBox="0 0 16 12"><path d="M1 1 Q4 12 16 12 Q7 10 1 1 Z" fill="#1E8CFF"/></svg></div></div>
         <div class="row recv"><div class="bubble" id="m3">Tiny, but the mountain view is unreal<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#262628"/></svg></div></div>
         <div id="delivered">Delivered</div>
-        <div id="system-line">Thandi started sharing her location with you</div>
       </div>
 
       <div id="status-time">1:47</div>
@@ -97,14 +99,17 @@
       <div class="glass" id="facetime"><svg width="24" height="15" viewBox="0 0 24 15"><rect x="1" y="1" width="15" height="13" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M16 5 L23 1 L23 14 L16 10 Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
       <div id="touch"></div>
       <div class="glass" id="capsule">
-        <div id="name-row"><span id="name">Thandi</span><svg width="6" height="10" viewBox="0 0 6 10"><path d="M1 1 L5 5 L1 9" stroke="#8E8E93" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div id="name-row"><span id="name">Nathan</span><svg width="6" height="10" viewBox="0 0 6 10"><path d="M1 1 L5 5 L1 9" stroke="#8E8E93" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div id="sub"><span id="city">Cape Town, South Africa</span><span id="diff">&nbsp;· +10 hrs</span></div>
       </div>
-      <div id="avatar">T</div>
+      <div id="avatar">N</div>
       <div id="popover">
         <div class="big">11:47 PM</div>
-        <div class="l1">Cape Town · South Africa Standard Time</div>
+        <div class="l1">South Africa Standard Time</div>
         <div class="l2">10 hours ahead of you</div>
+        <div class="temp"><svg class="wx" width="22" height="22" viewBox="0 0 22 22" style="position:relative;left:-30px;top:-1px;display:inline-block;vertical-align:-3px"><path d="M12 2 a8 8 0 1 0 8 10 a7 7 0 0 1 -8 -10 Z" fill="#C9CDD6"/><circle cx="18" cy="4" r="1.3" fill="#fff"/><circle cx="20.5" cy="8.5" r="0.9" fill="#fff"/></svg>63°</div>
+        <div class="r1">Clear</div>
+        <div class="r2">H:77° L:59°</div>
         <div class="rule"></div>
         <svg class="moon" width="18" height="18" viewBox="0 0 18 18"><path d="M11 2 a7 7 0 1 0 6 9 a6 6 0 0 1 -6 -9 Z" fill="#FFD60A"/></svg>
         <div class="late">It's late there</div>
@@ -136,14 +141,15 @@ const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1;
 
 const CAPTIONS = [["cap1", 0.5, 4.8], ["cap2", 5.0, 7.4], ["cap3", 7.6, 10.0], ["cap4", 10.2, 13.6], ["cap5", 13.9, 16.3]];
 const BUBBLES = [["m1", 1.3], ["m2", 2.5], ["m3", 3.7]];
-const T_SHARE = 5.2, T_CITY = 5.5;            // location shared, capsule grows to two lines
+const T_PULSE = 5.3;                          // the city line brightens once, to point at it
 const T_DIFF = 7.9;                           // "· +10 hrs" joins the city
 const T_TYPE = 8.4, TYPE_DUR = 1.5;           // a draft is typed
 const T_DOWN = 10.5, T_POP = 10.9, T_UP = 13.5; // finger down, popover, finger up
 const T_DELETE = 14.1, DELETE_DUR = 0.7;      // the draft is deleted
 const DRAFT = "You up? Quick question";
-// capsule geometry, measured from the rendered text once
-const W_NAME = 110, W_CITY = 194, W_FULL = 258;
+// capsule geometry, measured from the rendered text at load
+const cityW = $("city").offsetWidth, diffW = $("diff").offsetWidth;
+const W_CITY = cityW + 32, W_FULL = cityW + diffW + 32;
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;
@@ -160,15 +166,13 @@ function seek(t) {
     el.style.opacity = Math.min(1, p * 3); el.style.transform = `scale(${0.55 + 0.45 * back(p)})`;
   }
   $("delivered").style.opacity = P(t, 3.0, 0.3);
-  const ps = outCubic(P(t, T_SHARE, 0.5));
-  $("system-line").style.opacity = ps; $("system-line").style.transform = `translateY(${(1 - ps) * 6}px)`;
-  // capsule grows: name only -> with city -> with difference
-  const g1 = inOut(P(t, T_CITY, 0.5)), g2 = inOut(P(t, T_DIFF, 0.5));
-  const w = lerp(lerp(W_NAME, W_CITY, g1), W_FULL, g2), h = lerp(38, 52, g1);
-  const cap = $("capsule"); cap.style.width = w + "px"; cap.style.height = h + "px"; cap.style.left = (196.5 - w / 2) + "px";
-  $("name-row").style.top = lerp(9, 10, g1) + "px";
-  const cityIn = outCubic(P(t, T_CITY + 0.2, 0.4));
-  $("sub").style.opacity = cityIn; $("sub").style.transform = `translateY(${(1 - cityIn) * 4}px)`;
+  // the city line brightens once while the caption points at it
+  const pulse = Math.sin(Math.PI * P(t, T_PULSE, 1.4));
+  $("city").style.color = `rgb(${Math.round(lerp(142, 255, pulse))},${Math.round(lerp(142, 255, pulse))},${Math.round(lerp(147, 255, pulse))})`;
+  // capsule widens for the difference
+  const g2 = inOut(P(t, T_DIFF, 0.5));
+  const w = lerp(W_CITY, W_FULL, g2);
+  const cap = $("capsule"); cap.style.width = w + "px"; cap.style.left = (196.5 - w / 2) + "px";
   const diffIn = outCubic(P(t, T_DIFF + 0.15, 0.4));
   $("diff").style.opacity = diffIn; $("diff").style.transform = `translateX(${(1 - diffIn) * -6}px)`;
   // hold: finger down, capsule presses, popover springs in, messages dim; finger up reverses it
