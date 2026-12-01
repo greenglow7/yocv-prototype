@@ -93,6 +93,14 @@ test('a 400-character description gives two checked bullets',()=>{
   assert.ok(out[0].text.includes('about 10')&&!out[1].text.includes('about 10'),'the number goes once');
   assert.ok(!/\w-$/.test(out[0].text),'no clause cut mid-word');
 });
+test('a clause cut at an Oxford comma or at a semicolon and does not open the next bullet with and',()=>{
+  for(const sep of [', and ','; and ']){
+    const what='I braided hair at home for women in my street in Khayelitsha and Mitchells Plain, mostly box braids and cornrows for school and church'+sep+'kept my tools clean between customers every day.';
+    const out=core.templateBullets({...base,what},RULES,{nowIso:NOW});
+    assert.ok(out.length>=1,sep);
+    for(const b of out){assert.ok(!/\bon and\b/i.test(b.text)&&!/^And /.test(b.text),b.text);assert.ok(core.checkCvText(b.text,{fields:{...base,what},role:'Hairdresser',kind:'bullet'},RULES).ok,b.text);}
+  }
+});
 test('Review Focus 2: the number part drops whole, the hedge is never separated',()=>{
   const tight={...base,what:'I '+'braided hair for clients with many different needs and styles, '.repeat(3).trim()+'.'};
   for(const b of core.templateBullets(tight,RULES,{nowIso:NOW}))assert.ok(!/\babout\b(?!\s+10)/.test(b.text)&&!/(?<!about )\b10\b/.test(b.text),b.text);

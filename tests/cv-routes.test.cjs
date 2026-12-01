@@ -59,6 +59,18 @@ test('sample mode keeps two template bullets for a 400-character description wit
   assert.ok(d.proposals[1].text.includes('WhatsApp'),'the name comes back after masking');
   for(const p of d.proposals)assert.equal(p.origin,'template');
 });
+test('sample mode matches offline when a name is longer than its placeholder near the 180 limit',async()=>{
+  const what='I braided hair for women from Khayelitsha and Khayelitsha friends in my street'+' x'.repeat(12)+', mostly box braids and cornrows for school and church, and kept my tools clean between customers every day.';
+  const e={...entry,what,outcome:'',frequency:'',forWhom:'customers',months:{start:'2025-09',end:'2026-10'},number:{value:10,unit:'customers a week',hedge:'about'}};
+  const core=require('../core.js'),{RULES}=require('../cv-rules.js');
+  const offline=core.offlineReview({...core.newCvState(),role,entries:[{...e,confirm:{kind:'none'},place:''}]},RULES,'2026-12-01T00:00:00Z').entries[0];
+  const {base,sessionId}=await thandiSession();
+  const d=(await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[e]}))).entries[0];
+  assert.equal(offline.proposals.length,2,JSON.stringify(offline));
+  assert.deepEqual(d.proposals.map(p=>p.text),offline.proposals.map(p=>p.text),JSON.stringify(d));
+  assert.ok(d.proposals[0].text.includes('about 10 customers a week'));
+  assert.deepEqual(d.rejected,[]);
+});
 test('Review Focus 3: months in the wrong order or in the future are refused with the field named',async()=>{
   const {base,sessionId}=await thandiSession();
   for(const months of [{start:'2026-04',end:'2025-03'},{start:'2025-03',end:'2027-01'},{start:'',end:'2025-03'}]){

@@ -42,8 +42,11 @@ async function draftEntry({role,entry,index,provider,menu,learningTitles=[],know
   const bullets=(Array.isArray(out?.bullets)?out.bullets:[]).map(b=>({...b,text:core.restoreNames(str(b?.text),map).trim(),sourceQuote:core.restoreNames(str(b?.sourceQuote),map)}));
   for(const b of bullets.slice(MAX_BULLETS))rejected.push({kind:'bullet',text:b.text,reason:'over_limit'});
   const {kept,rejected:refused}=checkBullets(bullets.slice(0,MAX_BULLETS),ctx);
-  rejected.push(...refused.map(r=>({kind:'bullet',text:r.text,reason:r.reason})));
-  let proposals=kept.map(b=>proposal(b,local?'template':'model',false,checkBullet(b,ctx).checks,fields));
+  // The local provider cut its bullets on masked answers, where '[name1]' can be shorter than the name it hides.
+  // If any of them is refused after restoring, the template is rebuilt from the answers as typed, as offline does.
+  const rebuild=local&&refused.length>0;
+  if(!rebuild)rejected.push(...refused.map(r=>({kind:'bullet',text:r.text,reason:r.reason})));
+  let proposals=rebuild?[]:kept.map(b=>proposal(b,local?'template':'model',false,checkBullet(b,ctx).checks,fields));
   // The template fallback (spec 2026-12-01 section 5): every template bullet that passes, up to MAX_BULLETS.
   if(!proposals.length){
     for(const t of core.templateBullets(fields,RULES,{nowIso}).slice(0,MAX_BULLETS)){

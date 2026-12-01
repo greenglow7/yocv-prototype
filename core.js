@@ -178,13 +178,15 @@
   // (a separator between two digits, or the 'and' of 'two hundred and fifty'). Each clause keeps the separator before it.
   function clausesOf(what){
     const out=[];let at=0,sep='';
-    for(const m of what.matchAll(/\s*;\s+|,\s+|\s+and\s+/g)){
+    // ', and ' and '; and ' are one separator, so the clause after an Oxford comma never opens with 'and'.
+    for(const m of what.matchAll(/\s*;\s+(?:and\s+)?|,\s+(?:and\s+)?|\s+and\s+/g)){
       const before=what.slice(0,m.index),after=what.slice(m.index+m[0].length);
       if(/\d$/.test(before)&&/^\d/.test(after))continue;
       if(/\band$/i.test(m[0].trim())&&/\b(?:hundred|thousand)$/i.test(before))continue;
       const text=what.slice(at,m.index).trim();
       if(text)out.push({sep:out.length?sep:'',text});
-      sep=m[0].trim()===';'?'; ':m[0].trim()===','?', ':' and ';at=m.index+m[0].length;
+      const t=m[0].trim().toLowerCase(),withAnd=/and$/.test(t);
+      sep=t[0]===';'?(withAnd?'; and ':'; '):t[0]===','?(withAnd?', and ':', '):' and ';at=m.index+m[0].length;
     }
     const last=what.slice(at).trim();
     if(last)out.push({sep:out.length?sep:'',text:last});
