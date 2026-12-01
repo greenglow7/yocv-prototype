@@ -102,7 +102,7 @@ Order on the page:
 | `yoidCheckAgain` | `Check again` |
 | `yoidVouchLine` | `{name}. {label}` |
 | `yoidCheckExpired` | `This Yo-ID QR has expired. Ask the person for a new one.` |
-| `yoidCheckWithdrawn` | `The person revoked this QR on {date}. Do not rely on it.` |
+| `yoidQrRevoked` | `The person revoked this QR on {date}. Do not rely on it.` |
 | `yoidCheckMissing` | `There is no Yo-ID check with this code.` |
 
 Reused as they are: `checkConfirmed`, `checkConfirmedNote`, `checkVouched`, `checkVouchedNote`, `checkSelf`, `checkSkillsLabel`, `checkNone`, `checkBad`, `checkJson`, `checkKey`, `verifyCode`, `verifyUntil`, `showWho`, `withdrawAction`, `errWithdraw`, `errWithdrawSecret`, `errWithdrawnAlready`, `footerFictional`, `errVerifyLine`, `errVerifyReview`.
