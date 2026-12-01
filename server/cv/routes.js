@@ -335,7 +335,9 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     const ins=body.instruction;
     if(!isPlainObject(ins)||!REWRITE_KINDS.includes(ins.kind))return invalid(res,['instruction.kind'],COPY.errBody);
     const instruction={kind:ins.kind};
-    if(ins.kind==='skill'){const k=text(ins.skill,1,MAX_WORD);if(!k)return invalid(res,['instruction.skill'],COPY.errBody);instruction.skill=k;}
+    // The skill is one of the session's skills, as the page's select offers them: the route is the boundary, and a
+    // skill name goes to the model unmasked, so free text is refused here rather than masked.
+    if(ins.kind==='skill'){const k=text(ins.skill,1,MAX_WORD);if(!k||!(s.skills||[]).some(x=>x.name===k))return invalid(res,['instruction.skill'],COPY.errBody);instruction.skill=k;}
     if(ins.kind==='custom'){const k=text(ins.text,1,MAX_INSTRUCTION);if(!k)return invalid(res,['instruction.text'],COPY.errBody);instruction.text=k;}
     const lines=body.lines;
     if(!Array.isArray(lines)||!lines.length||lines.length>MAX_LINES)return invalid(res,['lines'],COPY.errBody);
@@ -345,10 +347,13 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
       if(!m||l.entryIndex!==i||!entries[i]||seen.has(l.key)||typeof l.text!=='string'||points(l.text)>MAX_CHECK_TEXT)return invalid(res,['lines.'+n],COPY.errBody);
       seen.add(l.key);
     }
+    // When the page gives up (its 30 s deadline) or closes, the model calls are aborted and the slot is freed.
+    const ac=new AbortController();
+    res.on('close',()=>{if(!res.writableFinished)ac.abort();});
     return withSlot(res,async()=>{
       try{
         const out=await rewriteLines({role:s.role,entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
-          instruction,provider:live?provider:getLocal(),known:s.known||[],now});
+          instruction,provider:live?provider:getLocal(),known:s.known||[],now,signal:ac.signal});
         sendJSON(res,200,out);
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);

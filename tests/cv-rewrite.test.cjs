@@ -46,10 +46,12 @@ test('skill: the clause naming the skill comes first; a skill the answers never 
   const lines=currentLines(review);
   const ok200=await rewrite(base,{sessionId,instruction:{kind:'skill',skill:'Customer Service'},lines});
   assert.equal(ok200.status,200);
-  const bad=await rewrite(base,{sessionId,instruction:{kind:'skill',skill:'Welding'},lines});
+  // Cosmetics is on Thandi's skill list (from a Yoma completion) but her answers never mention it.
+  assert.ok(review.skills.some(k=>k.name==='Cosmetics'));
+  const bad=await rewrite(base,{sessionId,instruction:{kind:'skill',skill:'Cosmetics'},lines});
   assert.equal(bad.status,200);
   assert.ok(bad.body.refused.some(x=>x.reason==='skill_not_in_answer'));
-  assert.equal(bad.body.generation.skill,'Welding');
+  assert.equal(bad.body.generation.skill,'Cosmetics');
   // A skill word in a later clause moves that clause to the front.
   const core=require('../core.js'),{RULES}=require('../cv-rules.js');
   const fields={...thandiEntry,what:'I braid hair at home for women in my street, and I do cornrows for school girls.'};
@@ -80,6 +82,8 @@ test('a bad body, an unknown kind, a missing key and an ended session are refuse
     {sessionId,instruction:{kind:'shorter'},lines:[{key:'1:0',entryIndex:1,text:'x'}]},
     {sessionId,instruction:{kind:'shorter'},lines:[{key:'0:0',entryIndex:1,text:'x'}]},
     {sessionId,instruction:{kind:'skill'},lines},
+    {sessionId,instruction:{kind:'skill',skill:'Welding'},lines},
+    {sessionId,instruction:{kind:'skill',skill:'customer service'},lines},
     {sessionId,instruction:{kind:'custom',text:'x'.repeat(201)},lines}
   ]){
     const r=await rewrite(base,body);
@@ -112,6 +116,75 @@ test('after the session is re-opened, a key the page appended before is still ac
   await ok(await raw(base,'/api/cv/review',{sessionId:fresh,role,include,entries:[entry]}));
   const again=await rewrite(base,{sessionId:fresh,instruction:{kind:'shorter'},lines:printed});
   assert.equal(again.status,200,JSON.stringify(again.body));
+});
+
+test('a skill the session did not accept is refused at the route and never reaches the provider',async()=>{
+  const calls=[];
+  const provider={name:'azure-openai',model:'gpt-4.1-mini',async cvBullets(){return {bullets:[],skills:[]};},async rewriteBullet(input){calls.push(JSON.parse(JSON.stringify(input)));return {text:'',usedNumbers:[],sourceFields:[],sourceQuote:''};}};
+  const {base,sessionId,review}=await reviewed({provider});
+  const lines=currentLines(review);
+  for(const skill of ['Nomsa 0735550147','Welding','customer service','Customer Services']){
+    const r=await rewrite(base,{sessionId,instruction:{kind:'skill',skill},lines});
+    assert.equal(r.status,400,skill);assert.equal(r.body.error.code,'invalid_input');assert.deepEqual(r.body.error.fields,['instruction.skill']);
+  }
+  assert.equal(calls.length,0,'no provider call for a refused skill');
+  const okr=await rewrite(base,{sessionId,instruction:{kind:'skill',skill:'Customer Service'},lines});
+  assert.equal(okr.status,200);
+  assert.equal(calls.length,lines.length);
+  assert.deepEqual(calls[0].instruction,{kind:'skill',skill:'Customer Service'});
+});
+
+test('a page that gives up aborts the model calls and frees the slot',async()=>{
+  const seen=[];
+  const provider={name:'azure-openai',model:'gpt-4.1-mini',async cvBullets(){return {bullets:[],skills:[]};},rewriteBullet(input,{signal}={}){
+    return new Promise((resolve,reject)=>{
+      const done=()=>{seen.push(signal.aborted);const {ProviderError}=require('../server/providers/errors.js');reject(new ProviderError('provider_aborted',undefined,{retryable:false}));};
+      if(signal.aborted)return done();
+      signal.addEventListener('abort',done,{once:true});
+      setTimeout(()=>{signal.removeEventListener('abort',done);seen.push(false);resolve({text:'',usedNumbers:[],sourceFields:[],sourceQuote:''});},3000).unref();
+    });
+  }};
+  const {base,sessionId,review}=await reviewed({provider,maxInFlight:1});
+  const lines=currentLines(review);
+  const ac=new AbortController();
+  const gone=fetch(base+'/api/cv/rewrite',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,instruction:{kind:'shorter'},lines}),signal:ac.signal});
+  await new Promise(r=>setTimeout(r,150));
+  ac.abort();
+  await assert.rejects(gone);
+  for(let i=0;i<40&&seen.length<lines.length;i++)await new Promise(r=>setTimeout(r,25));
+  assert.deepEqual(seen,lines.map(()=>true),'every model call saw the abort');
+  // The slot is free again: the next call is not 503 busy.
+  const again=await rewrite(base,{sessionId,instruction:{kind:'shorter'},lines});
+  assert.notEqual(again.status,503);
+});
+
+test('rewriteLines calls the model for every line at once, keeps the line order and passes the abort signal',async()=>{
+  const seen=[];let open=0,most=0;
+  const provider={name:'stub',model:'stub-1',cvBullets:async()=>({bullets:[],skills:[]}),async rewriteBullet(input,{signal}={}){
+    open++;most=Math.max(most,open);seen.push({current:input.current,signal});
+    await new Promise(r=>setTimeout(r,40));open--;
+    return {text:'Braided box braids and cornrows at home for women in my street, version '+input.current.split(' ').pop()+'.',usedNumbers:[],sourceFields:['what'],sourceQuote:'I braid hair at home'};
+  }};
+  const fields={...thandiEntry,what:'I braid hair at home for women in my street, mostly box braids and cornrows.'};
+  const lines=['alpha','beta','gamma','delta'].map((w,j)=>({key:'0:'+j,entryIndex:0,text:'Braid hair at home for women in my street, version '+w}));
+  const ac=new AbortController(),t0=Date.now();
+  const out=await rewriteLines({role:'Hairdresser',entries:[fields],lines,instruction:{kind:'shorter'},provider,now:Date.now,signal:ac.signal});
+  const took=Date.now()-t0;
+  assert.equal(seen.length,4);assert.equal(most,4,'the four calls were in flight together');
+  assert.ok(took<120,'four 40 ms calls took '+took+' ms');
+  assert.ok(seen.every(c=>c.signal&&typeof c.signal.aborted==='boolean'),'the provider gets a signal');
+  assert.deepEqual(out.proposals.map(p=>p.key),['0:0','0:1','0:2','0:3'],'proposals in line order');
+  assert.ok(out.proposals.every(p=>p.origin==='model'));
+  // One failing call aborts the others and the error propagates.
+  const {ProviderError}=require('../server/providers/errors.js');
+  const aborted=[];
+  const failing={...provider,async rewriteBullet(input,{signal}={}){
+    if(input.current.endsWith('alpha'))throw new ProviderError('provider_error',undefined,{retryable:true});
+    await new Promise(r=>setTimeout(r,40));aborted.push(signal.aborted);return null;
+  }};
+  await assert.rejects(rewriteLines({role:'Hairdresser',entries:[fields],lines,instruction:{kind:'shorter'},provider:failing,now:Date.now}),e=>e.code==='provider_error');
+  await new Promise(r=>setTimeout(r,60));
+  assert.deepEqual(aborted,[true,true,true],'the other calls saw the abort');
 });
 
 test('rewriteLines with a model provider stub: a line that invents a number is refused and the template variant is proposed instead',async()=>{

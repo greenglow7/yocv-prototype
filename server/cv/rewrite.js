@@ -35,9 +35,29 @@ async function rewriteLines({role,entries,lines,instruction,provider,known=[],no
   const useModel=Boolean(provider)&&provider.name!=='local'&&typeof provider.rewriteBullet==='function';
   const list=Array.isArray(lines)?lines:[],current=new Set(list.map(l=>normalise(l.text))),seenAt={};
   const proposals=[],refused=[];
-  for(const line of list){
+  // The lines are prepared in order (the position of a line within its entry picks the template variant), then the
+  // model is asked for every line at once: the page gives up after 30 s, and one call takes most of that.
+  const prepared=list.map(line=>{
     const key=str(line.key),i=line.entryIndex,position=seenAt[i]=(seenAt[i]??-1)+1;
-    const fields=fieldsOf(entries?.[i]),ctx={fields,role:r0},was=normalise(line.text);
+    const fields=fieldsOf(entries?.[i]);
+    return {key,position,fields,ctx:{fields,role:r0},was:normalise(line.text),text:line.text};
+  });
+  let answers=[];
+  if(useModel){
+    // The first call that fails aborts the others, so no slot is held for a result nobody reads.
+    const ac=new AbortController(),sig=signal?AbortSignal.any([signal,ac.signal]):ac.signal;
+    answers=await Promise.all(prepared.map(async p=>{
+      const {fields:masked,map}=core.maskNames(p.fields,{role:r0,verbs:RULES.verbs,known});
+      const cur=maskMore(p.text,map,{role:r0,known}),back={...map,...cur.map};
+      // The instruction's own names are never restored: a line that uses one fails the name check as a placeholder.
+      // A skill name reaches this point only when the route matched it to the session's skills.
+      const masked2=ins.kind==='custom'?{kind:'custom',text:maskMore(ins.text,back,{role:r0,known}).text}:ins;
+      try{return {out:await provider.rewriteBullet({role:r0,entry:masked,current:cur.text,instruction:masked2,nowIso},{signal:sig}),back};}
+      catch(err){if(err?.code!=='provider_bad_output'){ac.abort();throw err;}return {out:null,back};}
+    }));
+  }
+  prepared.forEach((p,n)=>{
+    const {key,position,fields,ctx,was}=p;
     // A proposal that changes nothing is not shown; one that repeats another line on the CV is refused.
     const offer=(b,origin)=>{
       const text=str(b?.text).trim();
@@ -47,25 +67,17 @@ async function rewriteLines({role,entries,lines,instruction,provider,known=[],no
       proposals.push({key,text,origin,checks:r.checks,sourceQuote:str(b.sourceQuote),sourceFields:[...(b.sourceFields||[])],usedNumbers:core.numbersIn(text).map(n=>n.raw),highlight:highlightOf(text,fields)});
       return true;
     };
-    if(useModel){
-      const {fields:masked,map}=core.maskNames(fields,{role:r0,verbs:RULES.verbs,known});
-      const cur=maskMore(line.text,map,{role:r0,known}),back={...map,...cur.map};
-      // The instruction's own names are never restored: a line that uses one fails the name check as a placeholder.
-      const masked2=ins.kind==='custom'?{kind:'custom',text:maskMore(ins.text,back,{role:r0,known}).text}:ins;
-      let out=null;
-      try{out=await provider.rewriteBullet({role:r0,entry:masked,current:cur.text,instruction:masked2,nowIso},{signal});}
-      catch(err){if(err?.code!=='provider_bad_output')throw err;}
-      if(out&&str(out.text).trim()){
-        const b={...out,text:core.restoreNames(str(out.text),back).trim(),sourceQuote:core.restoreNames(str(out.sourceQuote),back)};
-        if(offer(b,'model'))continue;
-      }
+    const a=answers[n];
+    if(a?.out&&str(a.out.text).trim()){
+      const b={...a.out,text:core.restoreNames(str(a.out.text),a.back).trim(),sourceQuote:core.restoreNames(str(a.out.sourceQuote),a.back)};
+      if(offer(b,'model'))return;
     }
     const t=core.rewriteTemplate(fields,RULES,{kind:ins.kind,skill:ins.skill,position,nowIso});
     // A custom instruction has no template: in sample mode it is refused up front; with a model, a failed line is refused above.
-    if(t.refusal==='instruction_needs_model'){if(!useModel)refused.push({key,text:'',reason:t.refusal});continue;}
+    if(t.refusal==='instruction_needs_model'){if(!useModel)refused.push({key,text:'',reason:t.refusal});return;}
     if(t.refusal)refused.push({key,text:'',reason:t.refusal});
     if(t.bullet)offer({text:t.bullet.text,sourceQuote:fields.what.trim(),sourceFields:t.bullet.sourceFields},'template');
-  }
+  });
   const {kept,rejected}=dedupe(proposals);
   for(const d of rejected)refused.push({key:d.key,text:d.text,reason:'duplicate'});
   const generation={mode:useModel?'live':'sample',provider:useModel?str(provider.name):'local',model:useModel?(provider.model??null):null,
