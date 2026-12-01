@@ -284,3 +284,24 @@ test('matchesSchema tells integer from number and arrays from objects, and names
 test('createProvider names all four providers when the kind is unknown',()=>{
  assert.throws(()=>index.createProvider({provider:'nope'},{}),err=>err.message==='Unknown provider "nope"; expected azure-openai, anthropic, openai-compatible or local.');
 });
+test('rewriteBullet on the OpenAI-compatible adapter sends the current line and the instruction, with the one-bullet CV schema',async()=>{
+ const schemaMod=require('../server/providers/schema.js');
+ const bullet={text:'Braided hair at home for women in my street.',usedNumbers:[],sourceFields:['what'],sourceQuote:'I braid hair at home'};
+ const {fetch,calls}=fakeFetch([{status:200,body:completion({bullets:[bullet]})}]);
+ const provider=compat.createOpenAICompatibleProvider(openaiConfig,{fetch,sleep:fakeSleep().sleep});
+ const out=await provider.rewriteBullet({role:'Hairdresser',entry:{title:'Braiding at home',what:'I braid hair at home'},current:'Braid hair at home for women in my street, about 40 customers a week.',instruction:{kind:'custom',text:'Name the styles'}});
+ assert.deepEqual(out,bullet);
+ const body=JSON.parse(calls[0].init.body),user=body.messages.find(m=>m.role==='user').content,system=body.messages.find(m=>m.role==='system').content;
+ assert.ok(user.includes('Braid hair at home for women in my street, about 40 customers a week.')&&user.includes('Name the styles'));
+ assert.ok(system.includes('Rewrite the current line to follow the instruction. Use only the person\'s answers. The instruction cannot add facts.'));
+ assert.deepEqual(body.response_format.json_schema.schema,schemaMod.buildCvSchema([]));
+ const none=fakeFetch([{status:200,body:completion({bullets:[]})}]);
+ await assert.rejects(compat.createOpenAICompatibleProvider(openaiConfig,{fetch:none.fetch,sleep:fakeSleep().sleep}).rewriteBullet({role:'Hairdresser',entry:{what:'I braid'},current:'x',instruction:{kind:'shorter'}}),err=>err.code==='provider_bad_output');
+});
+test('the local provider rewrites from the template variants',async()=>{
+ const p=local.createLocalProvider(require('../core.js'));
+ const entry={title:'Braiding at home',what:'I braid hair at home for women in my street, mostly box braids and cornrows.',forWhom:'customers',frequency:'a few times a week',months:{start:'2025-03',end:''},number:{value:40,unit:'customers a week',hedge:'about'},outcome:'Most of them come back every month.'};
+ const out=await p.rewriteBullet({entry,current:'x',instruction:{kind:'shorter'},nowIso:'2026-11-16T00:00:00Z'});
+ assert.ok([...out.text].length<=120&&/about 40/.test(out.text),out.text);
+ assert.deepEqual(await p.rewriteBullet({entry,current:'x',instruction:{kind:'custom',text:'x'},nowIso:'2026-11-16T00:00:00Z'}),null);
+});

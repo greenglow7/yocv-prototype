@@ -18,9 +18,11 @@ The test cases in `handover/test-cases/cv-lines.json` hold one example per rule.
 | `not_one_sentence` | It is more than one sentence. | It is more than one sentence. |
 | `exclamation` | It has an exclamation mark. | It has an exclamation mark. |
 | `quote_not_found` | Its `sourceQuote` is not in the person's answers. For a skill: the quote that shows the skill is not in the answers. | It quotes words that are not in your answers. |
-| `duplicate` | It repeats another line of the same entry. | It repeats another line. |
+| `duplicate` | It repeats another line of the same entry, or, from Try another version, any line on the CV. | It repeats another line. |
 | `over_limit` | It is the third or later line for one entry (two per entry at most). | It goes past the number of lines one entry can have. |
 | `skill_not_in_menu` | The model names a skill that is not on the role's skill list (`data/role-skills.json`). | It names a skill that is not on the list for this role. |
+| `skill_not_in_answer` | Try another version, Emphasise a skill: no clause of the person's "What did you do?" answer holds a word of the chosen skill's name. The shorter version is proposed instead. | Your answers do not mention that skill. |
+| `instruction_needs_model` | Try another version, Your own instruction, when the server runs in sample mode: there is no template for a free instruction. | A custom instruction needs a model. This server runs in sample mode. |
 
 ## What the checks do not catch
 

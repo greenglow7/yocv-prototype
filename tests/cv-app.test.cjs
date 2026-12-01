@@ -138,3 +138,17 @@ test('Edit CV draws a refused photo error, and leaving the form clears it',()=>{
   const start=s.slice(s.indexOf('function startCvEdit'));assert.ok(start.slice(0,start.indexOf('\n}')).includes("ui.error=''"),'opening the form drops an old error');
   assert.ok(/action==='cancel-cv'\)\{[^}]*ui\.error=''/.test(s),'Cancel drops the error');
 });
+test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one route and acceptRewrite',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.tryAnother','copy.tryShorter','copy.trySkill','copy.tryCustom','copy.tryCustomHelp','copy.tryGenerate','copy.tryCurrent','copy.tryProposed','copy.tryNoChange','copy.tryNone','copy.tryOffline','copy.tryApplied',"'/api/cv/rewrite'",'acceptRewrite(','data-action="try-another"','data-accept-rewrite=','copy.tryAcceptAll','copy.tryDismiss'])assert.ok(s.includes(k),k);
+  assert.ok(s.includes('rewriteTemplate('),'offline, Shorter is built in this browser');
+  assert.ok(read('index.html').includes('<dialog id="rewrite-dialog"'));
+  for(const k of ['tryNoChange','tryAnother','tryShorter','trySkill','tryCustom','tryCustomHelp','tryGenerate','tryCurrent','tryProposed','tryAcceptAll','tryDismiss','tryNone','tryOffline','tryApplied','reason_skill_not_in_answer','reason_instruction_needs_model'])assert.equal(typeof copy[k],'string',k);
+  assert.equal(copy.tryAnother,'Try another version');assert.equal(copy.tryNoChange,'No change proposed');
+  assert.equal(copy.tryNone,'No line passed the checks. Your CV is unchanged.');
+  assert.equal(copy.reason_instruction_needs_model,'A custom instruction needs a model. This server runs in sample mode.');
+  // The accept path never rebuilds the profile (spec section 11, call 3).
+  const start=s.indexOf('function acceptRewriteKey');assert.ok(start>=0);
+  const rest=s.slice(start+1),body=rest.slice(0,Math.min(...['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0)));
+  assert.ok(!body.includes('refreshProfile'));
+});

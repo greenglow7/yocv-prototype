@@ -3,7 +3,7 @@
 // logic (callChatCompletions, createChatProvider) that the Azure and Anthropic
 // adapters reuse, so retry, timeout and error mapping exist once.
 const {ProviderError,messages}=require('./errors.js');
-const {CV_SCHEMA_NAME,buildCvSchema,buildCvMessages}=require('./schema.js');
+const {CV_SCHEMA_NAME,buildCvSchema,buildCvMessages,buildRewriteMessages}=require('./schema.js');
 const {matchesSchema}=require('./schema-check.js');
 
 const RETRY_DELAY_MS=1500;
@@ -118,6 +118,14 @@ function createChatProvider({name,model,url,headers,bodyExtra={},structuredOutpu
       const reply=!schema.properties.skills&&Array.isArray(output?.skills)&&!output.skills.length?{bullets:output.bullets}:output;
       if(!matchesSchema(reply,schema).ok)throw new ProviderError('provider_bad_output',messages.provider_bad_output,{retryable:true,status:200});
       return {bullets:reply.bullets,skills:reply.skills||[]};
+    },
+    // One rewritten bullet for Try another version (spec 2026-12-01 section 6): the CV schema with no menu, one bullet back.
+    async rewriteBullet(input,{signal}={}){
+      const schema=buildCvSchema([]);
+      const output=await provider.complete({schemaName:CV_SCHEMA_NAME,schema,messages:buildRewriteMessages(input),maxTokens:400},{signal,check:false});
+      const reply=Array.isArray(output?.skills)&&!output.skills.length?{bullets:output.bullets}:output;
+      if(!matchesSchema(reply,schema).ok||!reply.bullets.length)throw new ProviderError('provider_bad_output',messages.provider_bad_output,{retryable:true,status:200});
+      return reply.bullets[0];
     }
   };
   return provider;

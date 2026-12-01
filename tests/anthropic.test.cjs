@@ -136,3 +136,14 @@ test('a 200 reply that breaks the schema is provider_bad_output, retryable, with
  const provider=anthropic.createAnthropicProvider(anthropicConfig,{fetch,sleep:fakeSleep().sleep});
  await assert.rejects(provider.complete(input),err=>{assert.equal(err.code,'provider_bad_output');assert.equal(err.retryable,true);return true;});
 });
+test('rewriteBullet on the Anthropic adapter sends the current line and the instruction, with the one-bullet CV schema',async()=>{
+ const bullet={text:'Braided hair at home for women in my street.',usedNumbers:[],sourceFields:['what'],sourceQuote:'I braid hair at home'};
+ const {fetch,calls}=fakeFetch([{status:200,body:reply({bullets:[bullet]})}]);
+ const provider=anthropic.createAnthropicProvider(anthropicConfig,{fetch,sleep:fakeSleep().sleep});
+ const out=await provider.rewriteBullet({role:'Hairdresser',entry:{title:'Braiding at home',what:'I braid hair at home'},current:'Braid hair at home for women in my street.',instruction:{kind:'skill',skill:'Hairstyling'}});
+ assert.deepEqual(out,bullet);
+ const body=JSON.parse(calls[0].init.body),user=body.messages[0].content;
+ assert.ok(user.includes('Braid hair at home for women in my street.')&&user.includes('Hairstyling'));
+ assert.ok(body.system.includes('The instruction cannot add facts.'));
+ assert.deepEqual(body.output_config.format.schema,schema.buildCvSchema([]));
+});

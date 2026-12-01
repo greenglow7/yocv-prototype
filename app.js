@@ -14,7 +14,7 @@ let cfg=null,copy=window.YoCVCopy.en,rules=window.YoCVRules.RULES;
 let state=C.newCvState(),ui=freshUi();
 let view=null,api=null; // set by mount(): the CV tab's container and the shell's {copy, cfg, offline, confirm, notify}
 function freshUi(menus={}){return {busy:false,error:'',entry:0,screen:0,forms:[],menus,optionalOpen:false,
- reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvEdit:null};}
+ reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvEdit:null,rewrite:null};}
 const blankForm=()=>({title:'',place:'',what:'',forWhomChip:'',forWhomText:'',frequency:'',start:'',end:'',value:'',unit:'',hedge:'',outcome:'',confirm:'',completionId:''});
 // An Entry (plan Shared shapes) from the form: forWhom is the free text when given, else the chip.
 const toEntry=f=>({title:f.title.trim(),place:f.place.trim(),what:f.what.trim(),forWhom:f.forWhomText.trim()||f.forWhomChip,frequency:f.frequency,
@@ -158,7 +158,7 @@ function cvStep(){
  if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+errorHTML()+footer(true);
  const paper=C.renderCvHtml(C.buildCv(state,copy),copy,{headingLevel:2});
  return head(4,copy.stepCv,copy.cvLead)+paper
-  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
+  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
   +(state.offline?'':`<p class="field-help">${E(copy.downloadDocxHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
 }
 /* Edit CV (spec 2026-12-01 section 6): the paper as labelled fields. Titles, places and months stay read-only, as do
@@ -194,6 +194,109 @@ function editCvHTML(){
  return `<div class="cv-edit-form">${contact}${profile}${experience}${readOnly}`
   +(ed.formError?`<div class="error-message" role="alert" id="ce-form-error" tabindex="-1">${E(ed.formError)}</div>`:'')
   +`<div class="action-row"><button class="primary" data-action="save-cv" ${ui.busy?'disabled':''}>${E(copy.saveCv)}</button><button class="secondary" data-action="cancel-cv">${E(copy.cancelEdit)}</button></div></div>`;
+}
+/* Try another version (spec 2026-12-01 section 6): one proposal per printed line, beside its current wording, from the
+   server (the model when one is configured, else the template) or, offline, Shorter built in this browser. Nothing
+   changes until a line is accepted; Dismiss, Close, Escape, a timeout or an error leave the CV as it was. */
+const printedLines=()=>C.printedEntries(state).flatMap(p=>p.lines.map(l=>({key:l.key,entryIndex:p.index,text:l.text})));
+const rewriteDialog=()=>document.getElementById('rewrite-dialog');
+function openRewrite(){
+ const dlg=rewriteDialog();if(!dlg)return;
+ const skills=acceptedSkillNames();
+ ui.rewrite={kind:'shorter',skill:skills[0]||'',text:'',busy:false,error:'',result:null,lines:[],instruction:null,applied:new Set(),accepted:0};
+ document.getElementById('rewrite-title').textContent=copy.tryAnother;
+ renderRewrite();dlg.showModal();document.querySelector('#rw-kind-shorter')?.focus();
+}
+function rewriteFormHTML(rw){
+ const skills=acceptedSkillNames(),off=state.offline;
+ const radio=(kind,label,disabled)=>`<label class="checkbox-label"><input type="radio" name="rw-kind" id="rw-kind-${kind}" value="${kind}" data-rw-kind ${rw.kind===kind?'checked':''} ${disabled?'disabled':''}><span class="choice-text">${E(label)}</span></label>`;
+ const skill=rw.kind==='skill'?`<label class="field-label" for="rw-skill">${E(copy.trySkillLabel)}</label><select id="rw-skill" data-rw-skill>${skills.map(n=>`<option value="${E(n)}" ${n===rw.skill?'selected':''}>${E(n)}</option>`).join('')}</select>`:'';
+ const custom=rw.kind==='custom'?`<label class="field-label" for="rw-text">${E(copy.tryCustomLabel)}</label><textarea id="rw-text" class="short" data-rw-text maxlength="200">${E(rw.text)}</textarea><p class="field-help">${E(copy.tryCustomHelp)}</p>`:'';
+ return `<p class="field-help">${E(copy.tryLead)}</p><fieldset class="form-section"><legend class="field-label">${E(copy.tryKind)}</legend>${radio('shorter',copy.tryShorter)}${off?'':radio('skill',copy.trySkill,!skills.length)+radio('custom',copy.tryCustom)}</fieldset>`
+  +(off?`<p class="notice">${E(copy.tryOffline)}</p>`:'')+skill+custom
+  +(rw.error?`<div class="error-message" role="alert" id="rw-error" tabindex="-1">${E(rw.error)}</div>`:'')
+  +`<div class="action-row"><button class="primary" data-rw="generate" ${rw.busy?'disabled':''}>${E(rw.busy?copy.tryWorking:copy.tryGenerate)}</button></div>`;
+}
+function rewriteResultHTML(rw){
+ const r=rw.result;if(!r)return '';
+ const refusedFor=k=>r.refused.filter(x=>x.key===k),open=r.proposals.filter(p=>!rw.applied.has(p.key));
+ const rows=rw.lines.map(l=>{
+  const p=r.proposals.find(x=>x.key===l.key),done=rw.applied.has(l.key),why=refusedFor(l.key);
+  const proposed=done?`<p class="claim-text">${E(p.text)}</p><span class="tag recorded">${E(copy.tryApplied)}</span>`
+   :p?`<p class="claim-text">${E(p.text)}</p>${p.origin==='template'?`<span class="tag neutral">${E(copy.templateWording)}</span>`:''}<div class="action-row"><button class="secondary small" data-accept-rewrite="${E(l.key)}">${E(copy.accept)}</button></div>`
+   :why.length?'':`<p class="field-help">${E(copy.tryNoChange)}</p>`;
+  const refused=why.length?`<ul class="rejected-list">${why.map(x=>`<li>${x.text?E(x.text)+' ':''}<strong>${E(copy['reason_'+x.reason]||x.reason)}</strong></li>`).join('')}</ul>`:'';
+  return `<li class="rw-row"><div><p class="field-label">${E(copy.tryCurrent)}</p><p>${E(l.text)}</p></div><div><p class="field-label">${E(copy.tryProposed)}</p>${proposed}${refused}</div></li>`;
+ }).join('');
+ return `<div class="rw-result" id="rw-result" tabindex="-1">${r.proposals.length?'':`<p class="notice" role="status">${E(copy.tryNone)}</p>`}<ul class="rw-list">${rows}</ul>`
+  +`<div class="dialog-actions">${open.length>1?`<button class="primary" data-rw="accept-all">${E(copy.tryAcceptAll)}</button>`:''}<button class="secondary" data-rw="dismiss">${E(copy.tryDismiss)}</button></div></div>`;
+}
+function renderRewrite(){const rw=ui.rewrite,body=document.getElementById('rewrite-body');if(!rw||!body)return;body.innerHTML=rewriteFormHTML(rw)+rewriteResultHTML(rw);}
+// Offline, Shorter only: the template variant of each line at its position in its entry, through the same core check.
+function offlineRewrite(lines){
+ const nowIso=new Date().toISOString(),at={},proposals=[],refused=[];
+ for(const l of lines){
+  const n=at[l.entryIndex]=(at[l.entryIndex]??-1)+1,fields=fieldsOf(state.entries[l.entryIndex]);
+  const {bullet}=C.rewriteTemplate(fields,rules,{kind:'shorter',position:n,nowIso});
+  if(!bullet||bullet.text===l.text.trim())continue;
+  if(lines.some(x=>x.text.trim()===bullet.text)){refused.push({key:l.key,text:bullet.text,reason:'duplicate'});continue;}
+  const r=C.checkCvText(bullet.text,{fields,role:state.role,kind:'bullet'},rules);
+  if(r.ok)proposals.push({key:l.key,text:bullet.text,origin:'template',checks:r.checks,sourceQuote:fields.what,sourceFields:bullet.sourceFields,usedNumbers:C.numbersIn(bullet.text).map(x=>x.raw),highlight:bullet.highlight});
+  else refused.push({key:l.key,text:bullet.text,reason:r.reason});
+ }
+ return {proposals,refused,generation:{mode:'sample-offline',provider:'browser-local',model:null,kind:'shorter',skill:null,atIso:nowIso,proposed:proposals.length,refused:refused.length}};
+}
+async function generateRewrite(){
+ const rw=ui.rewrite;if(!rw||rw.busy)return;
+ const instruction=rw.kind==='skill'?{kind:'skill',skill:rw.skill}:rw.kind==='custom'?{kind:'custom',text:rw.text.trim()}:{kind:'shorter'};
+ if(instruction.kind==='custom'&&!instruction.text){rw.error=copy.tryCustomEmpty;renderRewrite();document.querySelector('#rw-text')?.focus();return;}
+ const lines=printedLines();
+ Object.assign(rw,{busy:true,error:'',result:null,applied:new Set()});renderRewrite();
+ let r=null;
+ if(!state.offline){
+  try{r=await cvPost('/api/cv/rewrite',{instruction,lines});}
+  catch(e){
+   if(ui.rewrite!==rw)return;
+   if(!e.network){rw.busy=false;rw.error=e.message;renderRewrite();document.querySelector('#rw-error')?.focus();notify(copy.tryUnchanged);return;}
+   goOffline();rerender();
+  }
+ }
+ if(ui.rewrite!==rw)return;
+ if(!r&&instruction.kind!=='shorter'){rw.busy=false;rw.kind='shorter';rw.error=copy.tryOffline;renderRewrite();document.querySelector('#rw-error')?.focus();return;}
+ if(!r)r=offlineRewrite(lines);
+ Object.assign(rw,{busy:false,result:r,lines,instruction});renderRewrite();
+ (document.querySelector('#rewrite-body [data-accept-rewrite]')||document.querySelector('#rw-result'))?.focus();
+}
+// Accepting appends the proposal to its entry and leaves the old line out (core acceptRewrite). The profile is frozen on
+// the final screen, so it is not rebuilt here; a changed line drops the QR check, as any edit does.
+function acceptRewriteKey(key){
+ const rw=ui.rewrite,p=rw?.result?.proposals.find(x=>x.key===key);if(!p||rw.applied.has(key))return false;
+ state=C.acceptRewrite(state,key,p,rw.instruction,rw.result.generation);
+ rw.applied.add(key);rw.accepted++;return true;
+}
+function onRewriteClick(event){
+ const button=event.target.closest('button');if(!button||button.disabled)return;
+ const d=button.dataset,rw=ui.rewrite;if(!rw)return;
+ if(d.rw==='generate'){generateRewrite();return;}
+ if(d.acceptRewrite){if(acceptRewriteKey(d.acceptRewrite)){rerender();renderRewrite();notify(copy.tryApplied);(document.querySelector('#rewrite-body [data-accept-rewrite]')||document.querySelector('#rewrite-body [data-rw="dismiss"]'))?.focus();}return;}
+ if(d.rw==='accept-all'){for(const p of rw.result?.proposals||[])acceptRewriteKey(p.key);rerender();rewriteDialog()?.close();return;}
+ if(d.rw==='dismiss')rewriteDialog()?.close();
+}
+function bindRewrite(){
+ const dlg=rewriteDialog();if(!dlg)return;
+ dlg.addEventListener('click',onRewriteClick);
+ dlg.addEventListener('input',event=>{const el=event.target,rw=ui.rewrite;if(rw&&el.dataset.rwText!==undefined)rw.text=el.value;});
+ dlg.addEventListener('change',event=>{
+  const el=event.target,rw=ui.rewrite;if(!rw)return;
+  if(el.dataset.rwKind!==undefined&&el.checked){rw.kind=el.value;rw.error='';renderRewrite();document.querySelector('#rw-kind-'+rw.kind)?.focus();}
+  if(el.dataset.rwSkill!==undefined)rw.skill=el.value;
+ });
+ // However the dialog closes, the toast says whether the CV changed, and focus goes back to the button that opened it.
+ dlg.addEventListener('close',()=>{
+  const rw=ui.rewrite;if(!rw)return;ui.rewrite=null;
+  notify(rw.accepted?copy.tryApplied:copy.tryUnchanged);
+  view.querySelector('[data-action="try-another"]')?.focus();
+ });
 }
 /* The QR for employers (spec 2026-11-25-yocv-qr-verify-design): made by the server from its own session, hidden offline.
    A QR made before the CV changed is dropped by buildCv, so the button comes back with a note. */
@@ -537,6 +640,7 @@ function mount(container,shell){
  return {showStep,goOffline:()=>{goOffline();render();}};
 }
 function bindView(){
+bindRewrite();
 view.addEventListener('input',event=>{
  const el=event.target,f=ui.forms[ui.entry];
  if(el.dataset.e&&f){f[el.dataset.e]=el.value;sync();
@@ -585,6 +689,7 @@ view.addEventListener('click',async event=>{
  if(action==='add-skill')await addSkill();
  if(action==='edit-cv'){startCvEdit();rerender();document.querySelector('#ce-name')?.focus();}
  if(action==='save-cv')await saveCv();
+ if(action==='try-another')openRewrite();
  if(action==='cancel-cv'){ui.cvEdit=null;ui.error='';rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
  if(action==='print')window.print();
  if(action==='download-docx')await downloadDocx();

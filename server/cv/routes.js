@@ -6,6 +6,7 @@
      POST /api/cv/review        drafts the bullets and combines the skills
      POST /api/cv/check         checks the person's own edit of a bullet or the profile line
      POST /api/cv/skills        recombines the skills with fresh vouches, no model call
+     POST /api/cv/rewrite       Try another version: one checked proposal per current line (spec 2026-12-01 section 6)
      POST /api/cv/docx          the CV the page built, as a Word file. No session, nothing stored.
      POST /api/cv/verify        a signed CV check for employers, with its QR (spec 2026-11-25-yocv-qr-verify-design)
      POST /api/cv/verify/:id/withdraw  ends a check early with its withdraw secret (spec 2026-11-25-yocv-journey-close-design)
@@ -23,6 +24,7 @@ const path=require('node:path');
 const {copyFor,t}=require('./copy.js');
 const {RULES,checkBullet,checkProfile}=require('./validate.js');
 const {draftEntry,draftEntries}=require('./draft.js');
+const {rewriteLines}=require('./rewrite.js');
 const {buildSkillMenu,roleList}=require('./menu.js');
 const {readCvRecord}=require('./record.js');
 const {vouchSources,combineSkills}=require('./skills.js');
@@ -40,6 +42,7 @@ const MAX_SESSIONS=1000;
 const SESSION_ID=/^[0-9a-f]{24}$/;
 const MAX_ENTRIES=3,MAX_NUMBER=100000,MAX_WORDS=40,MAX_WORD=60,MAX_HAND=20,MAX_CHECK_TEXT=1000,MAX_MONTHS=1200;
 const CONFIRM_KINDS=['none','person','completion','vouch'];
+const REWRITE_KINDS=['shorter','skill','custom'],MAX_INSTRUCTION=200,MAX_LINES=12;
 const COPY=copyFor();
 const DOCX_TYPE='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const DRAFT_NOTICE='Draft. Nothing is saved until the person confirms it.';
@@ -255,7 +258,8 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
         const {entries:drafts,generation}=await draftEntries({role:body.role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
         const interview=drafts.flatMap(d=>d.skills.map(k=>({entryIndex:d.index,...k})));
         const {skills,rejected}=combineSkills({record:s.record,include:inc.include,vouches:vouchesOf(s),interview,menu:items,copy:COPY});
-        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills});
+        // lineLimit: how many proposals each entry can have on the page, so a rewrite names only lines the page can hold.
+        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills,known,lineLimit:drafts.map(d=>d.proposals.length)});
         sendJSON(res,200,{entries:drafts,skills,skillsRejected:rejected,menu:items,generation});
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
@@ -306,6 +310,39 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
       handAdded:handAdded.map(h=>({name:h.name})),menu:s.menu||[],copy:COPY});
     if(s.entries)Object.assign(s,{include:inc.include,skills:out});
     sendJSON(res,200,{skills:out,skillsRejected:rejected});
+  }
+
+  // Try another version (spec 2026-12-01 section 6). The lines are the page's printed lines; each key must name a line
+  // of the last review, or one a rewrite of this session could have added. Nothing is stored but the new line limit.
+  async function rewrite(req,res){
+    const got=await withSession(req,res);
+    if(!got)return;
+    const {body,s}=got,entries=s.entries||[],limits=s.lineLimit||[];
+    const ins=body.instruction;
+    if(!isPlainObject(ins)||!REWRITE_KINDS.includes(ins.kind))return invalid(res,['instruction.kind'],COPY.errBody);
+    const instruction={kind:ins.kind};
+    if(ins.kind==='skill'){const k=text(ins.skill,1,MAX_WORD);if(!k)return invalid(res,['instruction.skill'],COPY.errBody);instruction.skill=k;}
+    if(ins.kind==='custom'){const k=text(ins.text,1,MAX_INSTRUCTION);if(!k)return invalid(res,['instruction.text'],COPY.errBody);instruction.text=k;}
+    const lines=body.lines;
+    if(!Array.isArray(lines)||!lines.length||lines.length>MAX_LINES)return invalid(res,['lines'],COPY.errBody);
+    const seen=new Set();
+    for(const [n,l] of lines.entries()){
+      const m=isPlainObject(l)&&typeof l.key==='string'?/^(\d{1,2}):(\d{1,3})$/.exec(l.key):null,i=m?+m[1]:-1,j=m?+m[2]:-1;
+      if(!m||l.entryIndex!==i||!entries[i]||j>=(limits[i]||0)||seen.has(l.key)||typeof l.text!=='string'||points(l.text)>MAX_CHECK_TEXT)return invalid(res,['lines.'+n],COPY.errBody);
+      seen.add(l.key);
+    }
+    return withSlot(res,async()=>{
+      try{
+        const out=await rewriteLines({role:s.role,entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
+          instruction,provider:live?provider:getLocal(),known:s.known||[],now});
+        // Each proposal the page accepts is appended to its entry, so the entry can hold one more line.
+        for(const p of out.proposals){const i=+p.key.split(':')[0];limits[i]=(limits[i]||0)+1;}
+        sendJSON(res,200,out);
+      }catch(err){
+        if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
+        throw err;
+      }
+    });
   }
 
   // The Word file (spec 10). Only a record read with a token can leave out the sample line: with sample accounts
@@ -417,7 +454,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
   const checksOn=Boolean(signKey&&checkStore);
   const simOn=Boolean(config?.yovouch?.sim)&&!config?.yovouch?.gatewaySecret;
 
-  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/docx':docx};
+  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/rewrite':rewrite,'/api/cv/docx':docx};
   if(serviceSecret)POST['/api/cv/draft']=draft;
   if(checksOn)POST['/api/cv/verify']=verify;
   function handle(req,res,url){

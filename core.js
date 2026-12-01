@@ -252,6 +252,21 @@
     return result;
   }
   function templateBullet(fields,rules,opts={}){return templateBullets(fields,rules,opts)[0]??null;}
+  // Spec 2026-12-01 section 6: the template variants of Try another version, from the answers only, at the line's position
+  // in its entry. shorter: no outcome, 120 at most. skill: the first clause holding a word of the skill name, moved first;
+  // none found gives the shorter variant and the refusal skill_not_in_answer. custom has no template: it needs a model.
+  const SKILL_STOP=new Set(['and','of','the','for','with','in','on','to','a','an','or']);
+  const wordsOf=t=>String(t??'').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  function rewriteTemplate(fields,rules,{kind,skill='',position=0,nowIso}={}){
+    const f=fields||{},shorter=()=>templateBullets({...f,outcome:''},rules,{nowIso,maxLen:120})[position]??null;
+    if(kind==='shorter')return {bullet:shorter(),refusal:null};
+    if(kind!=='skill')return {bullet:null,refusal:'instruction_needs_model'};
+    const want=new Set(wordsOf(skill).filter(w=>w.length>2&&!SKILL_STOP.has(w)));
+    const clauses=clausesOf(clean(String(f.what??'').replace(LEAD_IN,''))),at=clauses.findIndex(c=>wordsOf(c.text).some(w=>want.has(w)));
+    if(at<0)return {bullet:shorter(),refusal:'skill_not_in_answer'};
+    const what=[clauses[at],...clauses.filter((c,i)=>i!==at)].map(c=>trimJoiners(c.text)).filter(Boolean).join(', ');
+    return {bullet:templateBullets({...f,what},rules,{nowIso})[position]??null,refusal:null};
+  }
   // The two strongest skills (S1 first, then input order) and the longest entry by months, as a natural list after '<Role> with'.
   function profileLine({role,skills=[],entries=[],nowIso}={}){
     const top=(skills||[]).map((s,i)=>({...s,i})).sort((a,b)=>String(a.level).localeCompare(String(b.level))||a.i-b.i).slice(0,2);
@@ -293,9 +308,13 @@
   const endKey=m=>ym(m?.start)==null?-Infinity:trim(m?.end)===''?Infinity:ym(m.end)??-Infinity;
   // The entries the paper prints, in its order, each with the key and the text of every printed line. buildCv reads
   // it, and the page reads it to pair a printed line with its decision key (Edit CV).
+  // A line accepted from Try another version takes the place of the line it replaced (rewriteOf, followed to the first).
   function printedEntries(state){
-    return (state.entries||[]).map((e,i)=>({index:i,e,lines:(draftFor(state,i)?.proposals||[]).map((p,j)=>({key:i+':'+j,text:chosenText(decisionOf(state,i+':'+j),p.text)})).filter(l=>l.text)}))
-      .filter(x=>x.lines.length).sort((a,b)=>endKey(b.e.months)-endKey(a.e.months)||0);
+    return (state.entries||[]).map((e,i)=>{
+      const ps=draftFor(state,i)?.proposals||[],slot=j=>{const seen=new Set();while(!seen.has(j)){seen.add(j);const m=/^\d+:(\d+)$/.exec(String(ps[j]?.rewriteOf??''));if(!m||!ps[+m[1]])break;j=+m[1];}return j;};
+      const lines=ps.map((p,j)=>({key:i+':'+j,text:chosenText(decisionOf(state,i+':'+j),p.text),slot:slot(j),j})).filter(l=>l.text).sort((a,b)=>a.slot-b.slot||a.j-b.j).map(({key,text})=>({key,text}));
+      return {index:i,e,lines};
+    }).filter(x=>x.lines.length).sort((a,b)=>endKey(b.e.months)-endKey(a.e.months)||0);
   }
   function buildCv(state,copy){
     const c=state.contact||{},o=state.optional||{},pd=decisionOf(state,'profile');
@@ -393,7 +412,8 @@
       return {index:i,title:trim(e.title),place:trim(e.place),months:{start:trim(e.months?.start),end:trim(e.months?.end)},
         answers:{what:trim(e.what),forWhom:trim(e.forWhom),frequency:trim(e.frequency),number:n?{...n}:null,outcome:trim(e.outcome)},
         numberNotes:notes,linkedCompletion:lc?{evidenceId:lc.evidenceId,title:lc.title,organizationName:lc.organizationName}:null,confirm:{...c},
-        proposals:(d?.proposals||[]).map((p,j)=>{const dec=decisionOf(state,i+':'+j);return {text:p.text,origin:p.origin,templateWording:!!p.templateWording,decision:dec.decision,finalText:chosenText(dec,p.text),sourceQuote:p.sourceQuote,sourceFields:[...(p.sourceFields||[])]};}),
+        proposals:(d?.proposals||[]).map((p,j)=>{const dec=decisionOf(state,i+':'+j);return {text:p.text,origin:p.origin,templateWording:!!p.templateWording,decision:dec.decision,finalText:chosenText(dec,p.text),sourceQuote:p.sourceQuote,sourceFields:[...(p.sourceFields||[])],
+          ...(p.rewriteOf?{rewriteOf:p.rewriteOf,instruction:{...(p.instruction||{})}}:{}),...(dec.decision==='left_out'&&typeof dec.text==='string'?{editedText:dec.text}:{})};}),
         rejected:(d?.rejected||[]).map(x=>({...x}))};
     });
     const pd=state.decisions?.profile;
@@ -403,9 +423,13 @@
       generation:g?{...g}:null,account:{source:r?.source??null,fictional:r?r.fictional===true:true},notice:copy.recordNotice,entries,
       profile:{text:pd?.text??state.profile?.text??null,decision:pd?.decision??'pending'},
       skills:(state.skills||[]).filter(s=>decisionOf(state,'skill:'+s.name).decision==='accepted').map(s=>JSON.parse(JSON.stringify(s))),
-      learning:learningItems(state,copy)
+      learning:learningItems(state,copy),
+      rewrites:(g?.rewrites||[]).map(x=>({...x}))
     };
   }
+  // 'Shorter', 'Emphasise a skill: Customer Service' or 'Your own instruction', and line '0:1' as 'Line 2'.
+  const kindLabel=(ins,copy)=>{const k=ins?.kind;return k==='skill'?copy.trySkill+(ins.skill?': '+ins.skill:''):k==='custom'?copy.tryCustom:k==='shorter'?copy.tryShorter:String(k??'');};
+  const lineNumber=key=>{const m=/:(\d+)$/.exec(String(key??''));return m?+m[1]+1:'';};
   // Every source is its own line; no total of vouches or sources is printed (AGENTS rule 6).
   function renderRecordHtml(record,copy){
     const E=escapeHTML,p=(t,cls)=>'<p'+(cls?' class="'+cls+'"':'')+'>'+E(t)+'</p>',li=t=>'<li>'+t+'</li>',ul=items=>items.length?'<ul>'+items.join('')+'</ul>':p(copy.recordNone);
@@ -424,14 +448,15 @@
         +'<h4>'+E(copy.recordConfirm)+'</h4>'+p(copy.confirmChips[CONFIRM_KINDS.indexOf(e.confirm?.kind)]||copy.recordNone)
         +(e.linkedCompletion?p(fill(copy.recordLinked,{title:e.linkedCompletion.title,organisation:e.linkedCompletion.organizationName})):'')
         +'<h4>'+E(copy.recordProposals)+'</h4>'+ul(e.proposals.map(x=>li(p(x.text)
-          +p([x.origin==='model'?copy.originModel:copy.originTemplate,x.templateWording?copy.templateWording:'',copy['decision_'+x.decision]||x.decision].filter(Boolean).join(' · '))
-          +(x.finalText?p(fill(copy.recordFinal,{text:x.finalText})):'')+p(fill(copy.recordQuote,{quote:x.sourceQuote}))+p(fill(copy.recordFields,{fields:x.sourceFields.join(', ')})))))
+          +p([x.origin==='model'?copy.originModel:copy.originTemplate,x.rewriteOf?fill(copy.recordRewriteOf,{line:lineNumber(x.rewriteOf),kind:kindLabel(x.instruction,copy)}):'',x.templateWording?copy.templateWording:'',copy['decision_'+x.decision]||x.decision].filter(Boolean).join(' · '))
+          +(x.finalText?p(fill(copy.recordFinal,{text:x.finalText})):'')+(x.editedText?p(fill(copy.recordEditedText,{text:x.editedText})):'')+p(fill(copy.recordQuote,{quote:x.sourceQuote}))+p(fill(copy.recordFields,{fields:x.sourceFields.join(', ')})))))
         +'<h4>'+E(copy.recordRejected)+'</h4>'+ul(e.rejected.map(x=>li(E(fill(copy.recordRejectedLine,{text:x.text,reason:copy['reason_'+x.reason]||x.reason,code:x.reason})))))+'</section>';
     }
     const pr=record.profile||{};
     s+='<h2>'+E(copy.recordProfile)+'</h2>'+p(pr.text||copy.recordNone)+p(copy['decision_'+pr.decision]||pr.decision);
     s+='<h2>'+E(copy.recordSkills)+'</h2>'+ul((record.skills||[]).map(k=>li(E(fill(copy.cvSkillLine,k))+ul((k.sources||[]).map(x=>li(E(fill(copy.recordSource,x))+(x.quote?' '+E(fill(copy.recordQuote,{quote:x.quote})):'')))))));
     s+='<h2>'+E(copy.learningHeading)+'</h2>'+ul((record.learning||[]).map(l=>li(E(l.line)+(l.skills.length?' '+E(fill(copy.recordLearningSkills,{skills:l.skills.join(', ')})):''))));
+    if((record.rewrites||[]).length)s+='<h2>'+E(copy.recordRewrites)+'</h2>'+ul(record.rewrites.map(x=>li(E(fill(copy.recordRewriteLine,{kind:kindLabel(x,copy),provider:x.provider,model:x.model||copy.recordNoModel,proposed:x.proposed??0,refused:x.refused??0,date:x.atIso})))));
     return s+'</article>';
   }
   // The app state (plan Shared shapes, CvState): every field empty, null or 0.
@@ -474,6 +499,24 @@
     if(!bulletKeys(next).some(k=>taken(next,k)))return {state,error:'keep_one_line'};
     return {state:next,error:null};
   }
+  // Spec 2026-12-01 section 6: an accepted proposal from Try another version. It is appended to the entry's proposals
+  // with its origin, the key it replaces and the instruction; the old key is left out (an edit keeps its wording for the
+  // record) and the new key accepted. The generation goes once into state.generation.rewrites. The profile is untouched.
+  function acceptRewrite(state,key,proposal,instruction={},generation=null){
+    const m=/^(\d+):(\d+)$/.exec(String(key??'')),d=m?draftFor(state,+m[1]):null;
+    if(!d||!d.proposals?.[+m[2]]||!trim(proposal?.text))return state;
+    const ins={kind:String(instruction?.kind??'')};if(ins.kind==='skill')ins.skill=String(instruction.skill??'');
+    const p={text:trim(proposal.text),origin:proposal.origin==='model'?'model':'template',templateWording:false,sourceQuote:String(proposal.sourceQuote??''),
+      sourceFields:[...(proposal.sourceFields||[])],usedNumbers:[...(proposal.usedNumbers||[])],highlight:Array.isArray(proposal.highlight)?[...proposal.highlight]:null,
+      checks:[...(proposal.checks||[])],rewriteOf:String(key),instruction:ins};
+    const newKey=d.index+':'+d.proposals.length,old=decisionOf(state,key);
+    const entries=state.review.entries.map(x=>x===d?{...x,proposals:[...x.proposals,p]}:x);
+    const decisions={...(state.decisions||{}),[key]:old.decision==='edited'?{decision:'left_out',text:old.text}:{decision:'left_out'},[newKey]:{decision:'accepted'}};
+    const g=state.generation||{},gen=generation||{},rewrites=[...(g.rewrites||[])];
+    const r={kind:ins.kind,skill:ins.skill??null,provider:String(gen.provider??''),model:gen.model??null,proposed:Number(gen.proposed)||0,refused:Number(gen.refused)||0,atIso:String(gen.atIso||new Date().toISOString())};
+    if(!generation||!rewrites.some(x=>x.atIso===r.atIso&&x.kind===r.kind&&x.skill===r.skill))rewrites.push(r);
+    return {...state,review:{...state.review,entries},decisions,generation:{...g,rewrites}};
+  }
   const DECIDED=['accepted','edited','left_out'],taken=(state,key)=>['accepted','edited'].includes(decisionOf(state,key).decision);
   const bulletKeys=state=>(state.review?.entries||[]).flatMap(d=>(d.proposals||[]).map((p,j)=>d.index+':'+j));
   // Every proposal, skill and the profile (when there is one) decided, and at least one bullet on the CV.
@@ -510,6 +553,6 @@
     });
     return {entries,skills:[],generation:{mode:'sample-offline',provider:'browser-local',model:null,durationMs:0}};
   }
-  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,noLineReason,profileLine,printedEntries,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,applyCvEdits,readyForCv,profileInput,offlineReview};
+  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,rewriteTemplate,noLineReason,profileLine,printedEntries,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,applyCvEdits,acceptRewrite,readyForCv,profileInput,offlineReview};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YoCV=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

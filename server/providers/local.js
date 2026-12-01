@@ -27,6 +27,12 @@ function createLocalProvider(core,{rules=RULES}={}){
         if(answer)skills.push({name,sourceQuote:String(answer).trim()});
       }
       return {bullets,skills};
+    },
+    // Try another version: the template variant at the line's position, or null (a custom instruction needs a model).
+    async rewriteBullet({entry,instruction,nowIso,position=0}={}){
+      if(typeof core.rewriteTemplate!=='function')return null;
+      const e=entry||{},{bullet}=core.rewriteTemplate(e,rules,{kind:instruction?.kind,skill:instruction?.skill,position,nowIso});
+      return bullet?{text:bullet.text,usedNumbers:core.numbersIn(bullet.text).map(n=>n.raw),sourceFields:bullet.sourceFields,sourceQuote:String(e.what??'').trim()}:null;
     }
   };
 }

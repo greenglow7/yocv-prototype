@@ -76,4 +76,4 @@ async function draftEntries({role,entries,provider,menu,learningTitles,known,now
   return {entries:drafts,generation};
 }
 
-module.exports={MAX_BULLETS,draftEntry,draftEntries};
+module.exports={MAX_BULLETS,draftEntry,draftEntries,fieldsOf,highlightOf};
