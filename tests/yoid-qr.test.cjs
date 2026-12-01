@@ -151,9 +151,20 @@ test('withdraw by sessionId works for the session that made it and answers 403 f
   const w=await ok(await withdraw(base,q.checkId,{sessionId:await open(base,'thandi')}));
   assert.equal(w.checkId,q.checkId);
   assert.equal((await pageOf(base,q.checkId)).status,410);
-  assert.equal((await withdraw(base,q.checkId,{sessionId:thandi})).status,403,'no live check left for this person');
+  const again=await withdraw(base,q.checkId,{sessionId:thandi});
+  assert.equal(again.status,410,'already withdrawn'); assert.equal((await again.json()).error.code,'withdrawn');
 });
 
+test('withdraw by sessionId of a check a newer QR replaced answers 410 withdrawn, not 403',async()=>{
+  const {base}=await booted();
+  const a=await open(base,'thandi');
+  const first=await ok(await makeQr(base,{sessionId:a}));
+  await ok(await makeQr(base,{sessionId:await open(base,'thandi')}));
+  const res=await withdraw(base,first.checkId,{sessionId:a});
+  assert.equal(res.status,410);
+  const body=await res.json();
+  assert.equal(body.error.code,'withdrawn'); assert.equal(body.error.message,copy.errWithdrawnAlready);
+});
 test('a second QR for the same person withdraws the first, even from a new session',async()=>{
   const {base}=await booted();
   const first=await ok(await makeQr(base,{sessionId:await open(base,'thandi')}));

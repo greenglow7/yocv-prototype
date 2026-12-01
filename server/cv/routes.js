@@ -457,6 +457,8 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
       if(!s)return sendError(res,410,'session_expired',COPY.errSession,false);
       key=personKey(s);
       const live=liveYoid.get(key);
+      // A check a newer QR replaced (or one already revoked) answers withdrawn, so the shell drops it after a reload.
+      if(live?.checkId!==id&&typeof yoidStore.withdrawnAt(id)==='string')return sendError(res,410,'withdrawn',COPY.errWithdrawnAlready,false);
       if(live?.checkId!==id)return yoidStore.get(id)?sendError(res,403,'forbidden',COPY.errWithdrawSecret,false):sendError(res,404,'not_found',COPY.yoidCheckMissing,false);
       secret=live.withdrawSecret;
     }

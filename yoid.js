@@ -13,7 +13,8 @@ let copy=window.YoCVCopy.en;
 // person: {id, displayName, firstName, town, trade}. signedOut keeps the token account for Log in while hiding it.
 const S={cfg:null,person:null,record:null,selector:null,sessionId:null,qr:null,busyQr:false,tab:null,step:0,offline:false,signedOut:false,busy:false,list:false,open:{},filter:'all',sub:'completed'};
 // The withdraw secret of the QR made in this page lives here only, never in sessionStorage.
-let cv=null,pendingAction=null,toastTimer,qrSecret=null;
+// qrGen counts sign-ins and sign-outs, so a QR answer that arrives for an earlier person is dropped.
+let cv=null,pendingAction=null,toastTimer,qrSecret=null,qrGen=0;
 const sample=()=>S.cfg?.accounts?.source==='sample';
 const who=()=>S.signedOut?null:S.person;
 const stored=()=>{try{return sessionStorage.getItem('yoid.person');}catch{return null;}};
@@ -280,20 +281,28 @@ function showQr(){
  $('#yoid-qr-body').innerHTML=qrDialogHTML(S.qr);
  const d=$('#yoid-qr-dialog');if(!d.open)d.showModal();
 }
+/* Focus goes back to the card's button after the dialog closes, else to the avatar button. */
+function focusQr(){
+ const t=$('#tab-view'),b=t?.querySelector('[data-action="show-qr"]')||t?.querySelector('[data-action="make-qr"]');
+ (b||$('#avatar-button'))?.focus();
+}
 async function makeQr(){
  if(S.busyQr||!who())return;
  closeDrawers();
+ const gen=qrGen,personId=who().id;
  const cvLines=window.YoCVApp?.checkCv?.()??null;
  S.busyQr=true;render();
  try{
   const r=await post('/api/yoid/qr',{sessionId:S.sessionId,...(cvLines?{cv:cvLines}:{})});
-  S.qr={personId:who().id,checkId:r.checkId,code:r.code,url:r.url,qrSvg:r.qrSvg,expiresAt:r.expiresAt};
+  if(gen!==qrGen)return;
+  S.qr={personId,checkId:r.checkId,code:r.code,url:r.url,qrSvg:r.qrSvg,expiresAt:r.expiresAt};
   qrSecret=r.withdrawSecret||null;
   storeQr(S.qr);
   S.busyQr=false;render();
   notify(copy.yoidQrDone);
   showQr();
  }catch(e){
+  if(gen!==qrGen)return;
   if(e.network)S.offline=true;
   S.busyQr=false;render();
   notify(e.message||copy.errYoidQr);
@@ -304,11 +313,14 @@ function revokeQr(){
  if(!S.qr)return;
  confirm(copy.yoidRevokeTitle,copy.yoidRevokeCopy,copy.yoidQrRevoke,async()=>{
   const qr=S.qr;if(!qr)return;
-  const done=()=>{dropQr();$('#yoid-qr-dialog').close();render();notify(copy.yoidRevokeDone);};
+  const gen=qrGen,stale=()=>gen!==qrGen||S.qr?.checkId!==qr.checkId;
+  const done=()=>{dropQr();$('#yoid-qr-dialog').close();render();notify(copy.yoidRevokeDone);focusQr();};
   try{
    await post('/api/yoid/qr/'+encodeURIComponent(qr.checkId)+'/withdraw',qrSecret?{withdrawSecret:qrSecret}:{sessionId:S.sessionId});
+   if(stale())return;
    done();
   }catch(e){
+   if(stale())return;
    // The server no longer holds the check, or it is already withdrawn: nothing behind the QR to revoke.
    if(e.code==='not_found'||e.code==='withdrawn'){done();return;}
    if(e.network)S.offline=true;
@@ -330,7 +342,8 @@ async function signIn(id){
  const personas=S.cfg.accounts.personas||[],persona=sample()?(personas.find(p=>p.id===id)||personas[0]||null):null;
  if(sample()&&!persona){S.person=null;render();return;}
  const selector=sample()?{persona:persona.id}:{};
- Object.assign(S,{signedOut:false,busy:true,record:null,selector,sessionId:null,qr:null,list:false,open:{},filter:'all',sub:'completed'});
+ qrGen++;
+ Object.assign(S,{signedOut:false,busy:true,record:null,selector,sessionId:null,qr:null,busyQr:false,list:false,open:{},filter:'all',sub:'completed'});
  qrSecret=null;
  if(persona){S.person=personOf(persona);store(persona.id);adoptQr();}
  // The record goes first, then the draft: clearDraft re-applies whatever record app.js holds, so clearing the
@@ -352,7 +365,8 @@ async function signIn(id){
 }
 function signOut(){
  closeDrawers();
- Object.assign(S,{signedOut:true,record:null,selector:null,sessionId:null,list:false,open:{}});
+ qrGen++;
+ Object.assign(S,{signedOut:true,record:null,selector:null,sessionId:null,busyQr:false,list:false,open:{}});
  if(sample())S.person=null;
  store(null);dropQr();
  window.YoCVApp.useRecord(null,null,null);
@@ -381,6 +395,7 @@ function bind(){
  $('#avatar-button').onclick=()=>{S.list=false;openDrawer('#user-drawer');};
  $('#login-button').onclick=()=>{S.list=true;openDrawer('#user-drawer');};
  $('#yoid-info').onclick=()=>$('#yoid-dialog').showModal();
+ $('#yoid-qr-dialog')?.addEventListener('close',focusQr);
  $('#about-button').onclick=()=>$('#about-dialog').showModal();
  $('#reset-button').onclick=()=>confirm(copy.resetTitle,copy.resetCopy,copy.resetAction,()=>{window.YoCVApp.clearDraft();S.open={};render();notify(copy.resetDone);});
  $('#confirm-action').onclick=()=>{$('#confirm-dialog').close();const action=pendingAction;pendingAction=null;action?.();};
