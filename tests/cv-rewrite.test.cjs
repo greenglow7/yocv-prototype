@@ -75,7 +75,9 @@ test('a bad body, an unknown kind, a missing key and an ended session are refuse
   for(const body of [
     {sessionId,instruction:{kind:'longer'},lines},
     {sessionId,instruction:{kind:'shorter'},lines:'0:0'},
-    {sessionId,instruction:{kind:'shorter'},lines:[{key:'0:9',entryIndex:0,text:'x'}]},
+    {sessionId,instruction:{kind:'shorter'},lines:[{key:'0:x',entryIndex:0,text:'x'}]},
+    {sessionId,instruction:{kind:'shorter'},lines:[{key:'0:1000',entryIndex:0,text:'x'}]},
+    {sessionId,instruction:{kind:'shorter'},lines:[{key:'1:0',entryIndex:1,text:'x'}]},
     {sessionId,instruction:{kind:'shorter'},lines:[{key:'0:0',entryIndex:1,text:'x'}]},
     {sessionId,instruction:{kind:'skill'},lines},
     {sessionId,instruction:{kind:'custom',text:'x'.repeat(201)},lines}
@@ -95,6 +97,21 @@ test('a key the page appended by accepting a proposal is known to the session',a
   const n=review.entries[0].proposals.length;
   const again=await rewrite(base,{sessionId,instruction:{kind:'shorter'},lines:[{key:'0:'+n,entryIndex:0,text:first.body.proposals[0].text}]});
   assert.equal(again.status,200);
+});
+
+test('after the session is re-opened, a key the page appended before is still accepted',async()=>{
+  // The page's 410 path: record again and re-post the review, then retry the rewrite with the printed keys,
+  // which include the line it appended when the person accepted a proposal.
+  const {base,sessionId,review}=await reviewed();
+  const lines=currentLines(review);
+  const first=await rewrite(base,{sessionId,instruction:{kind:'shorter'},lines});
+  assert.ok(first.body.proposals.length>=1);
+  const n=review.entries[0].proposals.length;
+  const printed=[...lines,{key:'0:'+n,entryIndex:0,text:first.body.proposals[0].text}];
+  const {sessionId:fresh}=await ok(await raw(base,'/api/cv/record',{persona:'thandi'}));
+  await ok(await raw(base,'/api/cv/review',{sessionId:fresh,role,include,entries:[entry]}));
+  const again=await rewrite(base,{sessionId:fresh,instruction:{kind:'shorter'},lines:printed});
+  assert.equal(again.status,200,JSON.stringify(again.body));
 });
 
 test('rewriteLines with a model provider stub: a line that invents a number is refused and the template variant is proposed instead',async()=>{

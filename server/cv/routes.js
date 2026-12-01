@@ -258,8 +258,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
         const {entries:drafts,generation}=await draftEntries({role:body.role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
         const interview=drafts.flatMap(d=>d.skills.map(k=>({entryIndex:d.index,...k})));
         const {skills,rejected}=combineSkills({record:s.record,include:inc.include,vouches:vouchesOf(s),interview,menu:items,copy:COPY});
-        // lineLimit: how many proposals each entry can have on the page, so a rewrite names only lines the page can hold.
-        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills,known,lineLimit:drafts.map(d=>d.proposals.length)});
+        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills,known});
         sendJSON(res,200,{entries:drafts,skills,skillsRejected:rejected,menu:items,generation});
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
@@ -312,12 +311,14 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     sendJSON(res,200,{skills:out,skillsRejected:rejected});
   }
 
-  // Try another version (spec 2026-12-01 section 6). The lines are the page's printed lines; each key must name a line
-  // of the last review, or one a rewrite of this session could have added. Nothing is stored but the new line limit.
+  // Try another version (spec 2026-12-01 section 6). The lines are the page's printed lines: each key is
+  // "entry:line" and must name an entry of the last review. The line number is only an echo for the page (the page
+  // appends accepted lines, and a re-opened session has no record of them), so it is bounded by its form, not by a
+  // count kept here. Nothing is stored.
   async function rewrite(req,res){
     const got=await withSession(req,res);
     if(!got)return;
-    const {body,s}=got,entries=s.entries||[],limits=s.lineLimit||[];
+    const {body,s}=got,entries=s.entries||[];
     const ins=body.instruction;
     if(!isPlainObject(ins)||!REWRITE_KINDS.includes(ins.kind))return invalid(res,['instruction.kind'],COPY.errBody);
     const instruction={kind:ins.kind};
@@ -327,16 +328,14 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     if(!Array.isArray(lines)||!lines.length||lines.length>MAX_LINES)return invalid(res,['lines'],COPY.errBody);
     const seen=new Set();
     for(const [n,l] of lines.entries()){
-      const m=isPlainObject(l)&&typeof l.key==='string'?/^(\d{1,2}):(\d{1,3})$/.exec(l.key):null,i=m?+m[1]:-1,j=m?+m[2]:-1;
-      if(!m||l.entryIndex!==i||!entries[i]||j>=(limits[i]||0)||seen.has(l.key)||typeof l.text!=='string'||points(l.text)>MAX_CHECK_TEXT)return invalid(res,['lines.'+n],COPY.errBody);
+      const m=isPlainObject(l)&&typeof l.key==='string'?/^(\d{1,2}):(\d{1,3})$/.exec(l.key):null,i=m?+m[1]:-1;
+      if(!m||l.entryIndex!==i||!entries[i]||seen.has(l.key)||typeof l.text!=='string'||points(l.text)>MAX_CHECK_TEXT)return invalid(res,['lines.'+n],COPY.errBody);
       seen.add(l.key);
     }
     return withSlot(res,async()=>{
       try{
         const out=await rewriteLines({role:s.role,entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
           instruction,provider:live?provider:getLocal(),known:s.known||[],now});
-        // Each proposal the page accepts is appended to its entry, so the entry can hold one more line.
-        for(const p of out.proposals){const i=+p.key.split(':')[0];limits[i]=(limits[i]||0)+1;}
         sendJSON(res,200,out);
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
