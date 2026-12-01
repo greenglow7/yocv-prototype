@@ -1,6 +1,6 @@
 # Messages with a local-time line: design brief
 
-Date: 2026-11-30. Status: new idea, mock-up done as three SVG screens in `mockups/imessage-time-zone/` (open `index.html` from disk or on GitHub Pages; not served by `server.js`). PNG exports at 3x: `presentation/screenshots/imessage-time-zone/`. The SVGs are built for import into Figma, where each becomes editable layers.
+Date: 2026-11-30. Status: new idea, mock-up done as three SVG screens in `mockups/imessage-time-zone/` (open `index.html` from disk or on GitHub Pages; not served by `server.js`). PNG exports at 3x: `presentation/screenshots/imessage-time-zone/`. Concept video: `presentation/video/imessage-time-zone.mp4`. The SVGs are built for import into Figma, where each becomes editable layers.
 
 This is a standalone concept mock-up of an Apple Messages feature. It is not part of YoCV, YoCard or YoVouch, and it is not a Yoma or GenU proposal. It lives in this repository because the Talent Finder mock-ups set the pattern for quick static mock-ups here. Every person, place and message in the mock-up is fictional.
 
@@ -115,6 +115,32 @@ The mock-up is three plain SVG files, one per state, in `mockups/imessage-time-z
 - PNG exports are made with headless Chrome at a device scale of 3, so 1179 × 2556 px, matching an iPhone screenshot.
 - `index.html` shows the three states side by side with one line each. No npm packages, no build step.
 
+## The concept video
+
+`presentation/video/imessage-time-zone.mp4` is a 15.5 second vertical clip, 1080 × 1920 at 30 frames a second, in the style of the animated feature concepts posted on X: a phone on a dark gradient, a caption on top, iOS-style spring motion, a slow push-in, and a clean fade for looping.
+
+The beats, in seconds:
+
+| Time | What happens | Caption |
+|---|---|---|
+| 0.0 | The phone rises in. The header is today's, with no extra lines. | Texting someone eleven hours away. |
+| 1.3 to 3.6 | Three bubbles spring in: the question, "Does 2 pm work?", and "2 pm your time is 1 am here". | |
+| 5.2 | The grey system line says Amara started sharing her location. The header grows by 38 pt. | Share location, and Messages knows the time there. |
+| 6.0 to 6.3 | `Nairobi, Kenya` and `6:42 PM · 11 hours ahead of you` spring in under the name. | |
+| 7.7 to 9.7 | The clock rolls from 6:42 PM to 11:58 PM. Nothing else moves. | |
+| 10.0 | The time line is replaced by `11:58 PM · 11 hours ahead · It's late for Amara`. | And tells you when it's late. |
+| 10.9 to 12.4 | The draft `Quick question about the` types itself, then stops. The cursor blinks. | So you wait until morning. |
+| 15.0 | Fade to black, ready to loop. | |
+
+How it is made: `mockups/imessage-time-zone/animation.html` draws the whole scene in HTML and CSS. Every visual state is a pure function of a time value, `seek(t)`, so frames can be rendered in any order and the result is identical on every run. Opened in a browser with no query string it plays live; with `?t=6.5` it shows that instant. `scripts/render-imessage-video.js` starts headless Chrome, drives it over the DevTools protocol with Node's built-in WebSocket, captures one PNG per frame, and encodes them with ffmpeg (libx264, crf 18). A full render takes about two minutes on a laptop.
+
+```sh
+node scripts/render-imessage-video.js                      # full render to presentation/video/
+node scripts/render-imessage-video.js --only 1.5,6.3,10.2  # stills for checking a beat
+```
+
+To change a beat, edit the constants at the top of the script block in `animation.html` and render again. ffmpeg is the one tool outside Node and Chrome; install it with Homebrew.
+
 ## Files
 
 ```
@@ -123,7 +149,10 @@ mockups/imessage-time-zone/index.html                   the three states side by
 mockups/imessage-time-zone/1-daytime.svg                State 1
 mockups/imessage-time-zone/2-late-night.svg             State 2
 mockups/imessage-time-zone/3-no-location.svg            State 3
+mockups/imessage-time-zone/animation.html               the concept animation, seek(t) driven
+scripts/render-imessage-video.js                        renders the animation to MP4
 presentation/screenshots/imessage-time-zone/*.png       3x exports, one per state
+presentation/video/imessage-time-zone.mp4               the concept video, 15.5 s, 1080 × 1920
 ```
 
 The optional detail sheet from the section above is not built.

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages local-time line: concept animation</title>
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #07080c; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; width: 1080px; height: 1920px;
+    background: radial-gradient(900px 700px at 50% 12%, #26305e 0%, #141833 45%, #07080c 100%); }
+  .caption { position: absolute; top: 150px; left: 0; width: 1080px; padding: 0 90px; box-sizing: border-box;
+    text-align: center; color: #fff; font-size: 54px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.15; opacity: 0; }
+  .caption .dim { color: rgba(255,255,255,.55); }
+  #disclaimer { position: absolute; bottom: 52px; left: 0; width: 1080px; text-align: center; color: rgba(255,255,255,.4); font-size: 22px; letter-spacing: .2px; }
+  #phone { position: absolute; left: 196px; top: 330px; width: 393px; height: 852px; transform-origin: 0 0; transform: scale(1.75); }
+  #frame { position: absolute; left: -12px; top: -12px; width: 417px; height: 876px; border-radius: 59px; background: #101013;
+    box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06) inset; }
+  #screen { position: absolute; inset: 0; border-radius: 47px; overflow: hidden; background: #fff; }
+  /* status bar */
+  #island { position: absolute; left: 133.5px; top: 11px; width: 126px; height: 37px; border-radius: 18.5px; background: #000; }
+  #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #000; }
+  #status-right { position: absolute; left: 290px; top: 20px; }
+  /* header */
+  #header { position: absolute; left: 0; top: 0; width: 393px; height: 152px; background: rgba(247,247,247,.94); border-bottom: .5px solid #C6C6C8; box-sizing: border-box; }
+  #back { position: absolute; left: 10px; top: 82px; }
+  #unread { position: absolute; left: 28px; top: 85px; width: 22px; height: 18px; border-radius: 9px; background: #E9E9EB; color: #007AFF; font-size: 12px; font-weight: 600; text-align: center; line-height: 18px; }
+  #facetime { position: absolute; left: 351px; top: 85px; }
+  #avatar { position: absolute; left: 171.5px; top: 69px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#A9AEB8, #8A8F99); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
+  #name-row { position: absolute; left: 0; top: 125px; width: 393px; display: flex; justify-content: center; align-items: center; gap: 7px; padding-left: 6px; box-sizing: border-box; }
+  #name { font-size: 16px; font-weight: 500; color: #000; line-height: 20px; }
+  .hline { position: absolute; left: 0; width: 393px; text-align: center; font-size: 13px; line-height: 16px; color: #8E8E93; opacity: 0; }
+  #loc-line { top: 149px; }
+  #time-a, #time-b { top: 166px; }
+  /* messages */
+  #messages { position: absolute; left: 0; top: 164px; width: 393px; }
+  #timestamp { text-align: center; font-size: 11px; color: #8E8E93; line-height: 14px; margin-bottom: 7px; }
+  #timestamp b { font-weight: 600; }
+  .row { display: flex; padding: 0 16px; margin-top: 8px; }
+  .row.sent { justify-content: flex-end; }
+  .bubble { position: relative; max-width: 282px; padding: 7px 13px 7px; border-radius: 18px; font-size: 17px; line-height: 22px; opacity: 0; }
+  .recv .bubble { background: #E9E9EB; color: #000; transform-origin: 0% 100%; }
+  .sent .bubble { background: #007AFF; color: #fff; transform-origin: 100% 100%; }
+  .tail { position: absolute; bottom: 0; width: 16px; height: 12px; }
+  .recv .tail { left: -2px; }
+  .sent .tail { right: -2px; }
+  #system-line { text-align: center; font-size: 11px; line-height: 14px; color: #8E8E93; margin-top: 12px; opacity: 0; }
+  /* composer */
+  #plus { position: absolute; left: 16px; top: 779px; width: 34px; height: 34px; border-radius: 17px; background: #E9E9EB; }
+  #field { position: absolute; left: 58px; top: 778px; width: 319px; height: 36px; border-radius: 18px; border: 1px solid #C7C7CC; box-sizing: border-box; background: #fff; }
+  #placeholder, #draft { position: absolute; left: 13px; top: 6px; font-size: 17px; line-height: 22px; white-space: pre; }
+  #placeholder { color: #C7C7CB; }
+  #draft { color: #000; }
+  #cursor { display: inline-block; width: 2px; height: 21px; background: #007AFF; vertical-align: -4px; margin-left: 1px; border-radius: 1px; opacity: 0; }
+  #mic { position: absolute; right: 12px; top: 6px; }
+  #send { position: absolute; right: 3px; top: 3px; width: 28px; height: 28px; border-radius: 14px; background: #007AFF; transform: scale(0); }
+  #home { position: absolute; left: 127px; top: 841px; width: 139px; height: 5px; border-radius: 2.5px; background: #000; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Texting someone<br>eleven hours away.</div>
+  <div class="caption" id="cap2">Share location, and Messages<br><span class="dim">knows the time there.</span></div>
+  <div class="caption" id="cap3">And tells you<br><span class="dim">when it's late.</span></div>
+  <div class="caption" id="cap4">So you wait<br><span class="dim">until morning.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="header">
+        <svg id="back" width="16" height="24" viewBox="0 0 16 24"><path d="M12 2 L2 12 L12 22" stroke="#007AFF" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div id="unread">3</div>
+        <svg id="facetime" width="32" height="18" viewBox="0 0 32 18"><rect x="1" y="1.5" width="20" height="15" rx="4" fill="none" stroke="#007AFF" stroke-width="2"/><path d="M21 5.5 L30 .5 L30 17.5 L21 12.5 Z" fill="none" stroke="#007AFF" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div id="avatar">A</div>
+        <div id="name-row"><span id="name">Amara</span><svg width="6" height="10" viewBox="0 0 6 10"><path d="M1 1 L5 5 L1 9" stroke="#8E8E93" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="hline" id="loc-line">Nairobi, Kenya</div>
+        <div class="hline" id="time-a"><span id="clock-a">6:42 PM</span> · 11 hours ahead of you</div>
+        <div class="hline" id="time-b"><span id="clock-b">11:58 PM</span> · 11 hours ahead · It's late for Amara</div>
+      </div>
+      <div id="island"></div>
+      <div id="status-time">9:41</div>
+      <svg id="status-right" width="80" height="16" viewBox="290 20 80 16">
+        <rect x="294" y="31" width="3.5" height="4" rx="1" fill="#000"/><rect x="299" y="29" width="3.5" height="6" rx="1" fill="#000"/><rect x="304" y="27" width="3.5" height="8" rx="1" fill="#000"/><rect x="309" y="25" width="3.5" height="10" rx="1" fill="#000"/>
+        <path d="M318 29 a7 7 0 0 1 10 0" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M315 26 a11.5 11.5 0 0 1 16 0" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="323" cy="33" r="1.8" fill="#000"/>
+        <rect x="340" y="23" width="25" height="12.5" rx="4" stroke="#000" stroke-opacity="0.35" stroke-width="1" fill="none"/><rect x="341.5" y="24.5" width="22" height="9.5" rx="2.5" fill="#000"/><rect x="366" y="27" width="1.5" height="4.5" rx="0.75" fill="#000" fill-opacity="0.4"/>
+      </svg>
+
+      <div id="messages">
+        <div id="timestamp"><b>Today</b> 7:38 AM</div>
+        <div class="row recv"><div class="bubble" id="m1">Can we talk through the handover doc today?<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#E9E9EB"/></svg></div></div>
+        <div class="row sent"><div class="bubble" id="m2">Sure. Does 2 pm work?<svg class="tail" viewBox="0 0 16 12"><path d="M1 1 Q4 12 16 12 Q7 10 1 1 Z" fill="#007AFF"/></svg></div></div>
+        <div class="row recv"><div class="bubble" id="m3">2 pm your time is 1 am here 😅<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#E9E9EB"/></svg></div></div>
+        <div id="system-line">Amara started sharing her location with you</div>
+      </div>
+
+      <div id="plus"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 10 V24 M10 17 H24" stroke="#5F5F63" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div id="field">
+        <div id="placeholder">iMessage</div>
+        <div id="draft"><span id="draft-text"></span><span id="cursor"></span></div>
+        <svg id="mic" width="16" height="22" viewBox="350 784 16 22"><rect x="354" y="786" width="8" height="13" rx="4" fill="none" stroke="#8E8E93" stroke-width="1.8"/><path d="M351 795 a7 7 0 0 0 14 0 M358 802 V806 M354 806 H362" fill="none" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div id="send"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M14 21 V8 M8 14 L14 8 L20 14" stroke="#FFF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div id="home"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. People and messages are fictional.</div>
+</div>
+
+<script>
+// Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
+const DURATION = 15.5;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const P = (t, start, dur) => clamp((t - start) / dur, 0, 1);
+const outCubic = p => 1 - Math.pow(1 - p, 3);
+const inOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
+
+const CAPTIONS = [["cap1", 0.5, 4.6], ["cap2", 4.9, 9.4], ["cap3", 9.7, 12.4], ["cap4", 12.7, 15.3]];
+const BUBBLES = [["m1", 1.3], ["m2", 2.5], ["m3", 3.6]];
+const T_SHARE = 5.2, T_HEADER = 5.7, T_LOC = 5.95, T_TIME = 6.3;
+const T_ROLL = 7.7, ROLL_DUR = 2.0, T_LATE = 10.0, T_FOCUS = 10.7, T_TYPE = 10.9, TYPE_DUR = 1.5;
+const DRAFT = "Quick question about the";
+
+function fmt(minutes) {
+  const m = Math.round(minutes), h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, "0");
+  const hh = ((h + 11) % 12) + 1;
+  return `${hh}:${mm} ${h >= 12 ? "PM" : "AM"}`;
+}
+
+function seek(t) {
+  t = ((t % DURATION) + DURATION) % DURATION;
+  // stage fade in and out
+  $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, DURATION - 0.5, 0.5));
+  // phone rises in
+  const rise = outCubic(P(t, 0, 0.9));
+  const zoom = 1.75 + 0.035 * (t / DURATION);   // a slow push-in over the whole clip
+  $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${zoom})`;
+  // captions
+  for (const [id, s, e] of CAPTIONS) {
+    const pin = outCubic(P(t, s, 0.45));
+    const op = Math.min(pin, 1 - P(t, e - 0.35, 0.35));
+    const el = $(id); el.style.opacity = op; el.style.transform = `translateY(${(1 - pin) * 14}px)`;
+  }
+  // bubbles
+  for (const [id, at] of BUBBLES) {
+    const p = P(t, at, 0.5);
+    const el = $(id); el.style.opacity = Math.min(1, p * 3);
+    el.style.transform = `scale(${0.55 + 0.45 * back(p)})`;
+  }
+  // location shared: system line, header grows, two lines spring in
+  const ps = outCubic(P(t, T_SHARE, 0.5));
+  $("system-line").style.opacity = ps; $("system-line").style.transform = `translateY(${(1 - ps) * 6}px)`;
+  const h = 152 + 38 * inOut(P(t, T_HEADER, 0.5));
+  $("header").style.height = h + "px"; $("messages").style.top = (h + 12) + "px";
+  const line = (id, at, extra) => {
+    const p = outCubic(P(t, at, 0.5));
+    const el = $(id); el.style.opacity = p * (extra === undefined ? 1 : extra);
+    el.style.transform = `translateY(${(1 - p) * 8}px) scale(${0.96 + 0.04 * p})`;
+  };
+  line("loc-line", T_LOC);
+  // the late note replaces the time line: the old line slides up and out, the new one slides in below it
+  const out = outCubic(P(t, T_LATE, 0.3)), inn = outCubic(P(t, T_LATE + 0.18, 0.4));
+  if (t < T_LATE) line("time-a", T_TIME);
+  else { const a = $("time-a"); a.style.opacity = 1 - out; a.style.transform = `translateY(${-6 * out}px)`; }
+  const b = $("time-b"); b.style.opacity = inn; b.style.transform = `translateY(${8 * (1 - inn)}px)`;
+  // the clock rolls from 6:42 PM to 11:58 PM
+  const mins = 1122 + 316 * inOut(P(t, T_ROLL, ROLL_DUR));
+  $("clock-a").textContent = fmt(mins); $("clock-b").textContent = fmt(mins);
+  // composer: focus, type, stop
+  const n = Math.floor(DRAFT.length * P(t, T_TYPE, TYPE_DUR) + 1e-6);
+  $("draft-text").textContent = DRAFT.slice(0, n);
+  $("placeholder").style.opacity = n > 0 ? 0 : 1;
+  const typing = t >= T_TYPE && t < T_TYPE + TYPE_DUR;
+  const focused = t >= T_FOCUS;
+  $("cursor").style.opacity = focused && (typing || Math.floor((t - T_FOCUS) * 2) % 2 === 0) ? 1 : 0;
+  const sendP = back(P(t, T_TYPE, 0.3));
+  $("send").style.transform = `scale(${n > 0 ? sendP : 0})`;
+  $("mic").style.opacity = n > 0 ? 0 : 1;
+  return t;
+}
+window.seek = seek;
+window.DURATION = DURATION;
+
+const q = new URLSearchParams(location.search);
+if (q.has("t")) { seek(parseFloat(q.get("t"))); }
+else { const t0 = performance.now(); (function loop() { seek((performance.now() - t0) / 1000); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>
