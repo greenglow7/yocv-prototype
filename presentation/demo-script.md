@@ -58,9 +58,9 @@ OPENAI_STRUCTURED_OUTPUT=json_object
 
 ## 3:30 to 4:30: The CV, the QR check and the Job Application
 
-**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV** and **Print or save as PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
+**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV**. Click **Edit CV**, change one word in the profile line, and click **Save**. Click **Try another version**, then **Shorter** and **Show me**, and accept one proposed line. Click **Download PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
 
-**Say:** "This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
+**Say:** "She can still change any line here, and every change runs the same checks as Review. Try another version proposes new wording beside the old, and nothing changes until she accepts it. The PDF comes from our server, with no browser header on it. This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
 
 **Optional, 45 seconds: the employer scans the QR.** Click **Make a QR code for employers**, then **Show it on my phone**, and scan it with a phone, or click **Open the employer view**. Needs `HOST=0.0.0.0` and `YOCARD_PUBLIC_URL=http://<laptop LAN IP>:4173` for a real phone scan.
 

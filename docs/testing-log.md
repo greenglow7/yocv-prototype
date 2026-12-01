@@ -276,3 +276,19 @@ Open issues from this run:
 1. **A local model is too slow for the page on this laptop.** Each call took 50 to 110 s, against the provider's fixed 20 s timeout and the page's 30 s deadline, so the page would show the timeout error. The laptop was under load (about 5 tokens a second). For a live demo, use a hosted model (Claude Haiku 5.5 with a key in `.env`), or make the timeout and the reasoning setting configurable in a later task.
 2. **A place word masked as a name.** "Market", from the place "Kaduna Central Market", is in `knownWords`, so the plain word "market" in her answer was masked as `[name1]` before the model saw it. It was restored afterwards, so the line was right, but a common word in a place name should not be masked.
 3. **First person.** Both model lines keep "my aunt's", against the prompt's "No first person". No check catches it, and the template has it too. This is the known limitation from the shared mock data section, row 6.
+
+# Finish the CV, 2026-12-01
+
+Branch `yocv-finish-cv`, sample mode. Spec `docs/superpowers/specs/2026-12-01-yocv-finish-cv-design.md`, plan `docs/superpowers/plans/2026-12-01-yocv-finish-cv.md`. Rows marked **For the controller** are browser checks the implementer did not run; the controller fills in the result after opening the page in the browser pane.
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | `npm test` | Pass. 698 tests, 696 pass, 0 fail, 2 skipped (the two credential-gated model tests). |
+| 2 | The braiding example with September 2025 to October 2026 and about 10 customers a week | Unit test pass (`tests/cv-sentence.test.cjs`): one line of 40 to 180 characters that keeps "about 10 customers a week" and no month name. In the page: **For the controller**. |
+| 3 | A 400-character description | Unit test pass: two lines, each 40 to 180 characters and passing every check, the number in the first only. In the page: **For the controller**. |
+| 4 | A first clause over 180 characters | Unit test pass: no line, `noLineReason` `length`. In the page, the card names the entry and **Go to this entry** returns to it: **For the controller**. |
+| 5 | **Edit CV**: a refused change, then an accepted one, then **Cancel** | **For the controller.** Expected: the refused line shows its reason and nothing is applied; Save with all changes passing applies them in one go and says `CV updated.`; Cancel shows the CV as it was. |
+| 6 | **Try another version**: Shorter accepted, then a proposal dismissed | **For the controller.** Expected: the proposal sits beside the current line; Accept replaces only that line and the evidence record lists both lines with their origins; Dismiss changes nothing. |
+| 7 | A two-page PDF opened in the browser pane | **For the controller.** Expected: no date, address or title from the browser; the name and `Page 2 of 2` at the top of page 2; `Page n of N` at the foot of every page; the QR check at the foot when one was made. |
+| 8 | The Word file and the text download after an edit | **For the controller.** Expected: both print the edited lines, as the PDF and the page do. |
+| 9 | Offline (server stopped) | **For the controller.** Expected: the PDF and Word buttons hide, the text download stays, **Try another version** offers Shorter only and says `Only Shorter works without the server.`, and **Edit CV** checks in the browser. |
