@@ -291,11 +291,15 @@
   }
   // Newest first by end month: an open end first, an entry with no months last.
   const endKey=m=>ym(m?.start)==null?-Infinity:trim(m?.end)===''?Infinity:ym(m.end)??-Infinity;
+  // The entries the paper prints, in its order, each with the key and the text of every printed line. buildCv reads
+  // it, and the page reads it to pair a printed line with its decision key (Edit CV).
+  function printedEntries(state){
+    return (state.entries||[]).map((e,i)=>({index:i,e,lines:(draftFor(state,i)?.proposals||[]).map((p,j)=>({key:i+':'+j,text:chosenText(decisionOf(state,i+':'+j),p.text)})).filter(l=>l.text)}))
+      .filter(x=>x.lines.length).sort((a,b)=>endKey(b.e.months)-endKey(a.e.months)||0);
+  }
   function buildCv(state,copy){
     const c=state.contact||{},o=state.optional||{},pd=decisionOf(state,'profile');
-    const experience=(state.entries||[]).map((e,i)=>({e,bullets:(draftFor(state,i)?.proposals||[]).map((p,j)=>chosenText(decisionOf(state,i+':'+j),p.text)).filter(Boolean)}))
-      .filter(x=>x.bullets.length).sort((a,b)=>endKey(b.e.months)-endKey(a.e.months)||0)
-      .map(({e,bullets})=>({title:trim(e.title),place:trim(e.place),months:monthsText(e.months,copy),bullets}));
+    const experience=printedEntries(state).map(({e,lines})=>({title:trim(e.title),place:trim(e.place),months:monthsText(e.months,copy),bullets:lines.map(l=>l.text)}));
     const cv={
       name:trim(c.name),contact:{phone:trim(c.phone),email:trim(c.email),town:trim(c.town)},
       profile:chosenText(pd,state.profile?.text),experience,
@@ -449,6 +453,27 @@
   function decide(state,key,decision,text){
     return {...state,decisions:{...(state.decisions||{}),[key]:decision==='edited'?{decision,text:String(text??'')}:{decision}}};
   }
+  // Spec 2026-12-01 section 6: the Edit CV form applied in one go. The page checks every changed text before it calls
+  // this. A bullet set to null is left out, a changed text is edited, an unchanged one keeps its decision; the same for
+  // the profile. A result with no bullet on the CV is refused and the state comes back unchanged.
+  function applyCvEdits(state,edits={}){
+    const pick=(src,keys)=>Object.fromEntries(keys.filter(k=>typeof src?.[k]==='string').map(k=>[k,src[k]]));
+    let next={...state,contact:{...(state.contact||{}),...pick(edits.contact,['name','phone','email','town'])},
+      optional:{...(state.optional||{}),...pick(edits.optional,['dateOfBirth','idNumber','stateOfOrigin'])}};
+    if(typeof edits.education==='string')next.contact.education=edits.education;
+    const set=(key,text,original)=>{
+      const cur=chosenText(decisionOf(next,key),original);
+      if(text===null||trim(text)===''){if(decisionOf(next,key).decision!=='left_out')next=decide(next,key,'left_out');}
+      else if(trim(text)!==cur)next=decide(next,key,'edited',trim(text));
+    };
+    if(typeof edits.profile==='string')set('profile',edits.profile,state.profile?.text);
+    const keys=new Set(bulletKeys(state));
+    for(const [key,text] of Object.entries(edits.bullets||{}))if(keys.has(key)&&(text===null||typeof text==='string')){
+      const [i,j]=key.split(':').map(Number);set(key,text,draftFor(state,i).proposals[j].text);
+    }
+    if(!bulletKeys(next).some(k=>taken(next,k)))return {state,error:'keep_one_line'};
+    return {state:next,error:null};
+  }
   const DECIDED=['accepted','edited','left_out'],taken=(state,key)=>['accepted','edited'].includes(decisionOf(state,key).decision);
   const bulletKeys=state=>(state.review?.entries||[]).flatMap(d=>(d.proposals||[]).map((p,j)=>d.index+':'+j));
   // Every proposal, skill and the profile (when there is one) decided, and at least one bullet on the CV.
@@ -485,6 +510,6 @@
     });
     return {entries,skills:[],generation:{mode:'sample-offline',provider:'browser-local',model:null,durationMs:0}};
   }
-  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,noLineReason,profileLine,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,readyForCv,profileInput,offlineReview};
+  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,noLineReason,profileLine,printedEntries,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,applyCvEdits,readyForCv,profileInput,offlineReview};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YoCV=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

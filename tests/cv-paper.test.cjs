@@ -154,3 +154,44 @@ test('shortQuote truncates long quotes for display and leaves short ones alone',
  assert.equal(core.shortQuote('abcdef',3),'abc…');
  assert.equal(core.shortQuote(undefined),'');
 });
+// Spec 2026-12-01 section 6: Edit CV on the final screen (plan Task 2, Review Focus 3 in tests/cv-app.test.cjs).
+test('applyCvEdits writes the self-entered fields and records edits as decisions',()=>{
+  const s0=sampleState(),key=Object.keys(s0.decisions).find(k=>/^\d+:\d+$/.test(k));
+  const {state:s1,error}=core.applyCvEdits(s0,{contact:{...s0.contact,phone:'+27 73 555 0100'},education:'Matric, 2020',optional:{...s0.optional,idNumber:''},profile:'Hairdresser with customer service recorded on Yoma.',bullets:{[key]:'Braided hair for women in my street a few times a week.'}});
+  assert.equal(error,null);
+  assert.equal(s1.contact.phone,'+27 73 555 0100');assert.equal(s1.contact.education,'Matric, 2020');
+  assert.deepEqual(s1.decisions[key],{decision:'edited',text:'Braided hair for women in my street a few times a week.'});
+  assert.deepEqual(s1.decisions.profile,{decision:'edited',text:'Hairdresser with customer service recorded on Yoma.'});
+  assert.equal(s0.decisions[key].decision,'accepted','the input state is untouched');
+  const cv=core.buildCv(s1,copy);
+  assert.ok(cv.experience.some(e=>e.bullets.includes('Braided hair for women in my street a few times a week.')));
+  assert.equal(cv.profile,'Hairdresser with customer service recorded on Yoma.');
+});
+// sampleState() prints one bullet, so a second accepted proposal is added here for the leave-one-out case.
+const twoLineState=()=>{
+  const s=sampleState(),d=s.review.entries[0];
+  d.proposals.push({...d.proposals[0],text:'Braided box braids and cornrows at home for women in my street.',sourceFields:['what'],usedNumbers:[],highlight:null});
+  s.decisions['0:1']={decision:'accepted'};return s;
+};
+test('applyCvEdits leaves a line out and refuses to leave the CV empty',()=>{
+  const s0=twoLineState(),keys=Object.keys(s0.decisions).filter(k=>/^\d+:\d+$/.test(k)&&s0.decisions[k].decision!=='left_out');
+  const one=core.applyCvEdits(s0,{bullets:{[keys[0]]:null}});
+  assert.equal(one.error,null);assert.equal(one.state.decisions[keys[0]].decision,'left_out');
+  const all=core.applyCvEdits(s0,{bullets:Object.fromEntries(keys.map(k=>[k,null]))});
+  assert.equal(all.error,'keep_one_line');assert.equal(all.state,s0);
+});
+test('an unchanged bullet text keeps its decision and the fingerprint',()=>{
+  const s0=sampleState(),key=Object.keys(s0.decisions).find(k=>/^\d+:\d+$/.test(k)&&s0.decisions[k].decision==='accepted');
+  const text=core.buildCv(s0,copy).experience.flatMap(e=>e.bullets)[0];
+  const {state:s1}=core.applyCvEdits(s0,{bullets:{[key]:text},contact:{...s0.contact,email:'x@example.com'}});
+  assert.equal(s1.decisions[key].decision,'accepted');
+  assert.equal(core.cvFingerprint(core.buildCv(s1,copy)),core.cvFingerprint(core.buildCv(s0,copy)),'a contact change keeps the QR');
+});
+test('applyCvEdits keeps an unchanged profile decision and a second save of the same edit stays edited',()=>{
+  const s0=sampleState();
+  const same=core.applyCvEdits(s0,{profile:s0.profile.text});
+  assert.deepEqual(same.state.decisions.profile,{decision:'accepted'});
+  const edited=core.applyCvEdits(s0,{bullets:{'0:0':'Braided hair for women in my street a few times a week.'}}).state;
+  const again=core.applyCvEdits(edited,{bullets:{'0:0':'Braided hair for women in my street a few times a week.'}}).state;
+  assert.deepEqual(again.decisions['0:0'],{decision:'edited',text:'Braided hair for women in my street a few times a week.'});
+});

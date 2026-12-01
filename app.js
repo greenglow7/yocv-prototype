@@ -14,7 +14,7 @@ let cfg=null,copy=window.YoCVCopy.en,rules=window.YoCVRules.RULES;
 let state=C.newCvState(),ui=freshUi();
 let view=null,api=null; // set by mount(): the CV tab's container and the shell's {copy, cfg, offline, confirm, notify}
 function freshUi(menus={}){return {busy:false,error:'',entry:0,screen:0,forms:[],menus,optionalOpen:false,
- reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null};}
+ reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvEdit:null};}
 const blankForm=()=>({title:'',place:'',what:'',forWhomChip:'',forWhomText:'',frequency:'',start:'',end:'',value:'',unit:'',hedge:'',outcome:'',confirm:'',completionId:''});
 // An Entry (plan Shared shapes) from the form: forWhom is the free text when given, else the chip.
 const toEntry=f=>({title:f.title.trim(),place:f.place.trim(),what:f.what.trim(),forWhom:f.forWhomText.trim()||f.forWhomChip,frequency:f.frequency,
@@ -154,10 +154,45 @@ function oppsHTML(){
 }
 function cvStep(){
  if(!C.readyForCv(state))return head(4,copy.stepCv)+`<div class="notice">${E(copy.cvNotReady)}</div>`+footer(true);
+ if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+footer(true);
  const paper=C.renderCvHtml(C.buildCv(state,copy),copy,{headingLevel:2});
  return head(4,copy.stepCv,copy.cvLead)+paper
-  +`<div class="export-actions"><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
+  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
   +(state.offline?'':`<p class="field-help">${E(copy.downloadDocxHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
+}
+/* Edit CV (spec 2026-12-01 section 6): the paper as labelled fields. Titles, places and months stay read-only, as do
+   the skills and the learning lines. Nothing reaches the state until Save has checked every changed line. */
+function startCvEdit(){
+ const c=state.contact,o=state.optional,bullets={};
+ for(const p of C.printedEntries(state))for(const l of p.lines)bullets[l.key]=l.text;
+ const profile=C.buildCv(state,copy).profile;
+ ui.cvEdit={contact:{name:c.name,phone:c.phone,email:c.email,town:c.town},education:c.education,optional:{dateOfBirth:o.dateOfBirth,idNumber:o.idNumber,stateOfOrigin:o.stateOfOrigin},
+  profile:(state.profile||profile)?(profile??''):null,original:{profile:profile??'',bullets:{...bullets}},bullets,leftOut:new Set(),errors:{},formError:''};
+}
+const fieldError=(ed,key,id)=>ed.errors[key]?`<div class="error-message" role="alert" id="${id}-error">${E(ed.errors[key])}</div>`:'';
+function editCvHTML(){
+ const ed=ui.cvEdit,cv=C.buildCv(state,copy),c=ed.contact,o=ed.optional,inv=k=>ed.errors[k]?'aria-invalid="true"':'';
+ const photo=state.optional.photo?`<img class="photo-preview" src="${E(state.optional.photo)}" alt="${E(fill(copy.cvPhotoAlt,{name:c.name}))}"><button class="text-button" data-action="remove-photo">${E(copy.photoRemove)}</button>`:'';
+ const contact=`<section class="claim-card cv-edit" aria-labelledby="ce-contact-title"><h3 id="ce-contact-title">${E(copy.contactHeading)}</h3><div class="fields-grid">`
+  +`<div>${field('ce-name',E(copy.contactName),`data-cv-contact="name" maxlength="100" autocomplete="name" ${inv('name')}`,c.name)}${fieldError(ed,'name','ce-name')}</div><div>${field('ce-phone',E(copy.contactPhone)+opt(),'data-cv-contact="phone" type="tel" maxlength="30" autocomplete="tel"',c.phone)}</div>`
+  +`<div>${field('ce-email',E(copy.contactEmail)+opt(),`data-cv-contact="email" type="email" maxlength="160" autocomplete="email" ${inv('email')}`,c.email)}${fieldError(ed,'email','ce-email')}</div><div>${field('ce-town',E(copy.contactTown)+opt(),'data-cv-contact="town" maxlength="100" autocomplete="address-level2"',c.town)}</div></div>`
+  +`<div class="form-section">${field('ce-education',E(copy.education)+opt(),'data-cv-education maxlength="200"',ed.education,copy.educationHelp)}</div>`
+  +`<details class="form-section" id="optional-fields" ${ui.optionalOpen?'open':''}><summary>${E(copy.optionalHeading)}</summary><p class="field-help">${E(copy.optionalHelp)}</p>`
+  +`<label class="field-label" for="o-photo">${E(copy.photoLabel)}</label><input id="o-photo" type="file" accept="image/png,image/jpeg,image/webp"><p class="field-help">${E(copy.photoHelp)}</p>${photo}`
+  +`<div class="fields-grid form-section"><div>${field('ce-dob',E(copy.cvDateOfBirth),'data-cv-optional="dateOfBirth" type="date"',o.dateOfBirth)}</div><div>${field('ce-id',E(copy.cvIdNumber),'data-cv-optional="idNumber" maxlength="30"',o.idNumber)}</div><div>${field('ce-origin',E(copy.cvStateOfOrigin),'data-cv-optional="stateOfOrigin" maxlength="60"',o.stateOfOrigin)}</div></div></details></section>`;
+ const profile=ed.profile==null?'':`<section class="claim-card cv-edit" aria-labelledby="ce-profile-title"><h3 id="ce-profile-title">${E(copy.recordProfile)}</h3><label class="field-label" for="ce-profile">${E(copy.editLabel)}</label><textarea id="ce-profile" class="short" data-cv-profile maxlength="400" ${inv('profile')}>${E(ed.profile)}</textarea>${fieldError(ed,'profile','ce-profile')}</section>`;
+ const line=(key,n)=>{const id='ce-b-'+key.replace(':','-'),out=ed.leftOut.has(key);
+  return `<div class="cv-edit-line"><label class="field-label" for="${id}">${E(fill(copy.editCvLine,{n}))}</label><textarea id="${id}" class="short" data-cv-bullet="${E(key)}" maxlength="400" ${out?'disabled':''} ${inv(key)}>${E(ed.bullets[key])}</textarea>${fieldError(ed,key,id)}`
+   +`<label class="checkbox-label"><input type="checkbox" id="${id}-out" data-cv-leave="${E(key)}" ${out?'checked':''}><span class="choice-text">${E(copy.leaveOutLine)}</span></label></div>`;};
+ const entries=C.printedEntries(state).map((p,k)=>{const x=cv.experience[k],meta=[x.title,x.place,x.months].filter(Boolean).join(' · ');
+  return `<div class="cv-edit-entry"><h4>${E(meta)}</h4><p class="field-help">${E(copy.editCvFixed)}</p>${p.lines.map((l,n)=>line(l.key,n+1)).join('')}</div>`;}).join('');
+ const experience=`<section class="claim-card cv-edit" aria-labelledby="ce-exp-title"><h3 id="ce-exp-title">${E(copy.cvExperience)}</h3>${entries}</section>`;
+ const fixed=(cv.skills.length?`<h3>${E(copy.cvSkills)}</h3><ul>${cv.skills.map(k=>`<li>${E(fill(copy.cvSkillLine,k))}</li>`).join('')}</ul>`:'')
+  +(cv.learning.length?`<h3>${E(copy.learningHeading)}</h3><ul>${cv.learning.map(l=>`<li>${E(l)}</li>`).join('')}</ul>`:'');
+ const readOnly=fixed?`<section class="claim-card cv-edit cv-edit-fixed">${fixed}</section>`:'';
+ return `<div class="cv-edit-form">${contact}${profile}${experience}${readOnly}`
+  +(ed.formError?`<div class="error-message" role="alert" id="ce-form-error" tabindex="-1">${E(ed.formError)}</div>`:'')
+  +`<div class="action-row"><button class="primary" data-action="save-cv" ${ui.busy?'disabled':''}>${E(copy.saveCv)}</button><button class="secondary" data-action="cancel-cv">${E(copy.cancelEdit)}</button></div></div>`;
 }
 /* The QR for employers (spec 2026-11-25-yocv-qr-verify-design): made by the server from its own session, hidden offline.
    A QR made before the CV changed is dropped by buildCv, so the button comes back with a note. */
@@ -240,7 +275,7 @@ function render(){if(!cfg)return;const f=focusSnapshot();view.innerHTML=[recordS
 // already shown. fromHash is the shell calling back for a hash it read, so nothing is written again.
 function go(step,{fromHash=false}={}){
  const first=!view.innerHTML;
- if(step<2)cancelReview();state.step=step;state.maxStep=Math.max(step,state.maxStep);ui.error='';render();
+ if(step<2)cancelReview();if(step!==3)ui.cvEdit=null;state.step=step;state.maxStep=Math.max(step,state.maxStep);ui.error='';render();
  if(!fromHash){const h=step?'#/cv/'+(step+1):'#/cv';if(location.hash!==h)location.hash=h;}
  if(first)return;
  window.scrollTo({top:0,behavior:'instant'});view.querySelector('h2.step-title')?.focus({preventScroll:true});
@@ -354,6 +389,36 @@ async function saveEdit(key){
  else ui.editError=r.message;
  rerender();
  (r.ok?view.querySelector(`[data-edit="${CSS.escape(key)}"]`):document.querySelector('#edit-error'))?.focus();
+}
+// Save on the final screen: every changed bullet through the bullet check and a changed profile through the profile
+// check, as the review step does. Any refusal keeps the form open with every typed text and applies nothing. The
+// profile stays as the person left it: this path never rebuilds it (spec 2026-12-01 section 6).
+async function saveCv(){
+ const ed=ui.cvEdit;if(!ed||ui.busy)return;
+ const errors={};
+ if(!String(ed.contact.name??'').trim())errors.name=copy.errName;
+ if(document.querySelector('#ce-email')?.checkValidity()===false)errors.email=copy.errEmail;
+ ui.busy=true;rerender();
+ for(const [key,raw] of Object.entries(ed.bullets)){
+  const text=raw.trim();
+  if(ed.leftOut.has(key)||text===ed.original.bullets[key])continue;
+  const r=await checkText({kind:'bullet',entryIndex:Number(key.split(':')[0]),text});
+  if(!r.ok)errors[key]=r.message;
+ }
+ if(ed.profile!=null&&ed.profile.trim()!==ed.original.profile){
+  const r=await checkText({kind:'profile',text:ed.profile.trim(),months:state.profile?.months??null,skillNames:acceptedSkillNames()});
+  if(!r.ok)errors.profile=r.message;
+ }
+ ui.busy=false;
+ if(ui.cvEdit!==ed)return;
+ ed.errors=errors;ed.formError='';
+ const first=Object.keys(errors)[0];
+ if(first){rerender();document.querySelector(first==='name'?'#ce-name':first==='email'?'#ce-email':first==='profile'?'#ce-profile':'#ce-b-'+first.replace(':','-'))?.focus();return;}
+ const {state:next,error}=C.applyCvEdits(state,{contact:{...ed.contact},education:ed.education,optional:{...ed.optional},profile:ed.profile??undefined,
+  bullets:Object.fromEntries(Object.entries(ed.bullets).map(([k,t])=>[k,ed.leftOut.has(k)?null:t.trim()]))});
+ if(error==='keep_one_line'){ed.formError=copy.keepOneLine;rerender();document.querySelector('#ce-form-error')?.focus();return;}
+ state=next;ui.cvEdit=null;rerender();notify(copy.editApplied);
+ view.querySelector('[data-action="edit-cv"]')?.focus();
 }
 async function addSkill(){
  const name=ui.addSkill;if(!name)return;
@@ -480,6 +545,14 @@ view.addEventListener('input',event=>{
  if(el.dataset.optional)state.optional[el.dataset.optional]=el.value;
  if(el.dataset.roleText!==undefined)state.role=el.value.trim();
  if(el.dataset.editText!==undefined)ui.editText=el.value;
+ const ed=ui.cvEdit;
+ if(ed){
+  if(el.dataset.cvContact)ed.contact[el.dataset.cvContact]=el.value;
+  if(el.dataset.cvEducation!==undefined)ed.education=el.value;
+  if(el.dataset.cvOptional)ed.optional[el.dataset.cvOptional]=el.value;
+  if(el.dataset.cvProfile!==undefined)ed.profile=el.value;
+  if(el.dataset.cvBullet)ed.bullets[el.dataset.cvBullet]=el.value;
+ }
 });
 view.addEventListener('change',event=>{
  const el=event.target;
@@ -487,6 +560,7 @@ view.addEventListener('change',event=>{
  if(el.dataset.rolePick!==undefined){state.role=el.value;render();loadMenu(state.role);}
  if(el.id==='o-photo')readPhoto(el.files?.[0]);
  if(el.dataset.addSkill!==undefined){ui.addSkill=el.value;rerender();}
+ if(el.dataset.cvLeave&&ui.cvEdit){const k=el.dataset.cvLeave;if(el.checked)ui.cvEdit.leftOut.add(k);else ui.cvEdit.leftOut.delete(k);rerender();}
 });
 view.addEventListener('toggle',event=>{if(event.target.id==='optional-fields')ui.optionalOpen=event.target.open;},true);
 view.addEventListener('click',async event=>{
@@ -508,6 +582,9 @@ view.addEventListener('click',async event=>{
  if(action==='retry-review'){ui.retry=false;ui.error='';await loadReview();}
  if(action==='cancel-edit'){ui.editing=null;ui.editError='';rerender();}
  if(action==='add-skill')await addSkill();
+ if(action==='edit-cv'){startCvEdit();rerender();document.querySelector('#ce-name')?.focus();}
+ if(action==='save-cv')await saveCv();
+ if(action==='cancel-cv'){ui.cvEdit=null;rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
  if(action==='print')window.print();
  if(action==='download-docx')await downloadDocx();
  if(action==='make-qr')await makeQr();

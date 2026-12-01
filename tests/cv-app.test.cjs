@@ -117,3 +117,16 @@ test('spec 2026-12-01 section 5: the no-line card names the entry and offers a w
   for(const k of ['needsDetailFor','needsDetailChecks','goToEntry'])assert.equal(typeof copy[k],'string',k);
   assert.ok(copy.needsDetailFor.includes('{title}')&&copy.needsDetailChecks.includes('{title}'));
 });
+test('spec 2026-12-01 section 6: Edit CV on the final screen, with the same checks and no profile rebuild',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.editCv','copy.saveCv','copy.cancelEdit','copy.keepOneLine','applyCvEdits(','data-action="edit-cv"','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(s.includes(k),k);
+  const start=s.indexOf('async function saveCv');assert.ok(start>=0,'saveCv exists');
+  const rest=s.slice(start+1),ends=['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0),body=rest.slice(0,Math.min(...ends));
+  assert.ok(body.includes("checkText({kind:'bullet'")&&body.includes("checkText({kind:'profile'"),'the edit path runs both checks');
+  assert.ok(!body.includes('refreshProfile'),'the profile is frozen on the final screen');
+  // Review Focus 3: a refusal sets the errors and returns before applyCvEdits, so nothing is applied and the typed text stays.
+  assert.ok(body.indexOf('errors')<body.indexOf('applyCvEdits('),'refusals are shown before anything is applied');
+  for(const k of ['editCv','editCvLead','editCvFixed','saveCv','cancelEdit','editApplied','keepOneLine','leaveOutLine'])assert.equal(typeof copy[k],'string',k);
+  assert.equal(copy.keepOneLine,'Keep at least one line on the CV.');
+  assert.equal(copy.editCvFixed,'Titles, places and dates are changed in Your work.');
+});
