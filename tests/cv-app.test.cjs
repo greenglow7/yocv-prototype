@@ -81,9 +81,9 @@ test('offlineReview runs from the browser files alone, with no server and no /ap
 test('app.js runs Steps 3 and 4 on the new routes',()=>{
   const s=read('app.js');
   for(const route of ['/api/cv/review','/api/cv/check','/api/cv/skills','/api/yoma/opportunities'])assert.ok(s.includes(route),route);
-  assert.ok(s.includes('window.print()')&&s.includes('offlineReview')&&s.includes('profileInput'));
+  assert.ok(!s.includes('window.print(')&&s.includes('offlineReview')&&s.includes('profileInput'),'the browser print goes (spec 2026-12-01 section 7)');
   assert.ok(/renderCvHtml\([^;\n]*headingLevel:\s*2/.test(s),'the on-page paper keeps one h1');
-  for(const k of ['copy.printCv','copy.downloadText','copy.downloadRecordHtml','copy.downloadRecordJson'])assert.ok(s.includes(k),k);
+  for(const k of ['copy.downloadPdf','copy.downloadText','copy.downloadRecordHtml','copy.downloadRecordJson'])assert.ok(s.includes(k),k);
   for(const k of ['copy.accept','copy.edit','copy.leaveOut','copy.templateWording'])assert.ok(s.includes(k),k);
   assert.ok(s.includes('session_expired')&&s.includes('skillNames'),'an expired session re-opens the record; the profile check sends the skill names');
 });
@@ -97,7 +97,8 @@ test('final review 7 and 8: every server request has a 30 s deadline with Retry,
 test('final review 9: the Word download sends no optional detail, and the page says so',()=>{
   const s=read('app.js');
   assert.ok(/optional:\{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''\}/.test(s.slice(s.indexOf('async function downloadDocx'))),'the four optional fields are blanked before the POST');
-  assert.ok(s.includes('copy.downloadDocxHelp')&&typeof copy.downloadDocxHelp==='string');
+  assert.ok(s.includes('copy.downloadHelp')&&typeof copy.downloadHelp==='string'&&copy.downloadHelp.includes('PDF')&&copy.downloadHelp.includes('Word'),'one help line names both files');
+  assert.ok(/optional:\{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''\}/.test(s.slice(s.indexOf('async function downloadPdf'))),'the PDF path blanks them too');
   assert.ok(copy.optionalHelp.includes('They stay in this browser.')&&read('index.html').includes('A photo and the other optional details stay in this browser.'),'the promise stays and is now true');
 });
 test('final review 10: the offline notice names what built the lines on the page',()=>{

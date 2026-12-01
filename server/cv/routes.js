@@ -8,6 +8,7 @@
      POST /api/cv/skills        recombines the skills with fresh vouches, no model call
      POST /api/cv/rewrite       Try another version: one checked proposal per current line (spec 2026-12-01 section 6)
      POST /api/cv/docx          the CV the page built, as a Word file. No session, nothing stored.
+     POST /api/cv/pdf           the same CV as a PDF, with its QR check when the page sends a valid one (spec 2026-12-01 section 7)
      POST /api/cv/verify        a signed CV check for employers, with its QR (spec 2026-11-25-yocv-qr-verify-design)
      POST /api/cv/verify/:id/withdraw  ends a check early with its withdraw secret (spec 2026-11-25-yocv-journey-close-design)
      GET  /cv-check/:id         the employer's page; /cv-check/:id.json the signed record. Both only with a sign key.
@@ -33,6 +34,7 @@ const {gatewaySecretOk,sendPage}=require('../card/vouch-routes.js');
 const {flowPage}=require('../card/pages.js');
 const {createLocalProvider}=require('../providers/local.js');
 const {cvToDocx}=require('./docx.js');
+const {cvToPdf}=require('./pdf.js');
 const {buildCheck,checkPage,CHECK_ID,MAX_CHECKS_PER_SESSION}=require('./verify.js');
 const {signRecord,verifyJwt}=require('../card/sign.js');
 const {qrSvg}=require('../qr.js');
@@ -45,6 +47,12 @@ const CONFIRM_KINDS=['none','person','completion','vouch'];
 const REWRITE_KINDS=['shorter','skill','custom'],MAX_INSTRUCTION=200,MAX_LINES=12;
 const COPY=copyFor();
 const DOCX_TYPE='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const PDF_TYPE='application/pdf';
+// The QR check the page sends back for the PDF: an http(s) URL and the server's own rectangles-only SVG, the same
+// pattern verifyFor applies in core.js. Anything else is dropped, never rejected.
+const VERIFY_URL=/^https?:\/\/[^\s"<>]+$/i;
+const QR_SVG=/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^<]*><rect [^<]*\/><path d="[Mhvz0-9 -]*" fill="#[0-9a-f]{6}"\/><\/svg>$/;
+const MAX_SVG=24000,MAX_CODE=40; // a server QR SVG is under 10000 characters; the body limit is 64 KB
 const DRAFT_NOTICE='Draft. Nothing is saved until the person confirms it.';
 // The listing the CV is sent to at the end of Step 4 (spec 2026-11-25-yocv-journey-close-design, section 2).
 const JOURNEY=Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname,'..','..','data','journey.json'),'utf8')));
@@ -125,8 +133,9 @@ function validateInclude(include,record){
 }
 
 // The Cv the page built (plan Task 14), for the Word file: strings and lists of strings only, the photo dropped.
-// Returns the Cv, or null when a field is not in that form.
-function validateCv(cv){
+// Returns the Cv, or null when a field is not in that form. With verify:true (the PDF), cv.verify is kept as
+// {url, code, qrSvg, expiresAt} when its URL and SVG pass the patterns above, else it is null.
+function validateCv(cv,{verify=false}={}){
   let ok=isPlainObject(cv);
   const s=v=>v==null?'':typeof v==='string'?v:(ok=false,'');
   const obj=v=>v==null?{}:isPlainObject(v)?v:(ok=false,{});
@@ -138,6 +147,10 @@ function validateCv(cv){
     skills:arr(cv.skills,k=>{const x=obj(k);return {name:s(x.name),label:s(x.label)};}),
     learning:arr(cv.learning,s),education:s(cv.education),
     optional:{photo:'',dateOfBirth:s(o.dateOfBirth),idNumber:s(o.idNumber),stateOfOrigin:s(o.stateOfOrigin)},sample:cv.sample!==false};
+  if(verify){
+    const v=isPlainObject(cv.verify)?cv.verify:null,url=str(v?.url),svg=str(v?.qrSvg);
+    out.verify=v&&VERIFY_URL.test(url)&&svg.length<=MAX_SVG&&QR_SVG.test(svg)?{url,code:str(v.code).trim().slice(0,MAX_CODE),qrSvg:svg,expiresAt:str(v.expiresAt).trim().slice(0,MAX_CODE)}:null;
+  }
   return ok?out:null;
 }
 
@@ -356,6 +369,17 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     res.writeHead(200,{'content-type':DOCX_TYPE,'content-disposition':'attachment; filename="cv.docx"','content-length':file.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
     res.end(file);
   }
+  // The PDF (spec 2026-12-01 section 7): as the Word file, plus the QR check the page sends back, re-validated.
+  async function pdf(req,res){
+    const body=await readBody(req,res);
+    if(!body)return;
+    const cv=validateCv(body.cv,{verify:true});
+    if(!cv)return invalid(res,['cv'],COPY.errBody);
+    if(accountSource.kind!=='token')cv.sample=true;
+    const file=cvToPdf(cv,COPY);
+    res.writeHead(200,{'content-type':PDF_TYPE,'content-disposition':'attachment; filename="cv.pdf"','content-length':file.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
+    res.end(file);
+  }
 
   // The webhook (spec 8): the same draft as Step 3, with no account, so the skills are the interview's only (S3).
   // The place only adds words to mask. Nothing is stored.
@@ -453,7 +477,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
   const checksOn=Boolean(signKey&&checkStore);
   const simOn=Boolean(config?.yovouch?.sim)&&!config?.yovouch?.gatewaySecret;
 
-  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/rewrite':rewrite,'/api/cv/docx':docx};
+  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/rewrite':rewrite,'/api/cv/docx':docx,'/api/cv/pdf':pdf};
   if(serviceSecret)POST['/api/cv/draft']=draft;
   if(checksOn)POST['/api/cv/verify']=verify;
   function handle(req,res,url){

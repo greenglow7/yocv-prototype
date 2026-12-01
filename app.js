@@ -158,8 +158,9 @@ function cvStep(){
  if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+errorHTML()+footer(true);
  const paper=C.renderCvHtml(C.buildCv(state,copy),copy,{headingLevel:2});
  return head(4,copy.stepCv,copy.cvLead)+paper
-  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button><button class="primary" data-action="print">${E(copy.printCv)}</button><button class="secondary" data-action="download-text">${E(copy.downloadText)}</button>${state.offline?'':`<button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
-  +(state.offline?'':`<p class="field-help">${E(copy.downloadDocxHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
+  // The PDF and the Word file come from the server, so their buttons hide offline (spec 2026-12-01 section 7).
+  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button>${state.offline?'':`<button class="primary" data-action="download-pdf">${E(copy.downloadPdf)}</button><button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-text">${E(copy.downloadText)}</button><button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
+  +(state.offline?'':`<p class="field-help">${E(copy.downloadHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
 }
 /* Edit CV (spec 2026-12-01 section 6): the paper as labelled fields. Titles, places and months stay read-only, as do
    the skills and the learning lines. Nothing reaches the state until Save has checked every changed line. */
@@ -550,16 +551,19 @@ function download(name,content,type){
  const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify(copy.downloadDone);
 }
-// The Word file comes from POST /api/cv/docx, so its button shows only while the server answers. The photo and the
-// optional details (date of birth, ID number, state of origin) stay in this browser, as the page promises.
-async function downloadDocx(){
+// The Word file and the PDF come from POST /api/cv/docx and /api/cv/pdf, so their buttons show only while the server
+// answers. The photo and the optional details (date of birth, ID number, state of origin) stay in this browser, as the
+// page promises. The QR check goes with the CV; the PDF route re-validates it and the Word route ignores it.
+async function downloadDocx(){return downloadMade('/api/cv/docx','YoCV-CV.docx',DOCX_TYPE);}
+async function downloadPdf(){return downloadMade('/api/cv/pdf','YoCV-CV.pdf','application/pdf');}
+async function downloadMade(path,name,type){
  const cv={...C.buildCv(state,copy),optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''}};
  const d=deadline();let res;
- try{res=await fetch('/api/cv/docx',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cv}),signal:d.signal});}
+ try{res=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cv}),signal:d.signal});}
  catch(e){const err=fetchError(e);if(err.network){goOffline();rerender();}notify(err.message);return;}
  finally{d.clear();}
  if(!res.ok){const data=await res.json().catch(()=>({}));notify(data.error?.message||copy.errServer);return;}
- download('YoCV-CV.docx',await res.blob(),DOCX_TYPE);
+ download(name,await res.blob(),type);
 }
 // The server gets the CV without contact or optional details: none of them go on the check. The QR is tied to the CV
 // that was sent, so a change made while the request runs leaves it stale. An ended session is re-opened as for every call.
@@ -691,7 +695,7 @@ view.addEventListener('click',async event=>{
  if(action==='save-cv')await saveCv();
  if(action==='try-another')openRewrite();
  if(action==='cancel-cv'){ui.cvEdit=null;ui.error='';rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
- if(action==='print')window.print();
+ if(action==='download-pdf')await downloadPdf();
  if(action==='download-docx')await downloadDocx();
  if(action==='make-qr')await makeQr();
  if(action==='show-qr')showQr();
