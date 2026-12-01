@@ -5,8 +5,10 @@
    PDF 1.4 by hand, like the Word and QR writers: a catalog, a page tree, one uncompressed content stream per page, the
    three built-in fonts Helvetica, Helvetica-Bold and Helvetica-Oblique in WinAnsiEncoding, an info dictionary and a
    correct xref table. A4, 595 by 842 pt, 51 pt margins (18 mm). Text is measured from the Core 14 metric tables typed
-   in below, so wrapping is exact. Characters WinAnsi cannot hold (emoji, other scripts) are dropped and the spaces
-   around them collapsed; the typographic marks WinAnsi does hold are mapped to their codes. No photo, no font file. */
+   in below, so wrapping is exact. A Latin letter with a mark WinAnsi lacks (the dotted vowels and consonants of Yoruba
+   and Igbo names, a tilde on an i) prints as its base letter; characters WinAnsi cannot hold at all (emoji, other
+   scripts) are dropped and the spaces around them collapsed; the typographic marks WinAnsi does hold are mapped to
+   their codes. No photo, no font file. */
 const PAGE_W=595,PAGE_H=842,MARGIN=51,GRAY=0.45,RULE_GRAY=0.7,QR_SIDE=32/25.4*72;
 const FONT_NAME={R:'Helvetica',B:'Helvetica-Bold',I:'Helvetica-Oblique'},FONT_ID={R:'F1',B:'F2',I:'F3'};
 const fill=(t,v={})=>String(t??'').replace(/\{(\w+)\}/g,(m,k)=>v[k]==null?'':String(v[k]));
@@ -82,20 +84,32 @@ const WIN_MAP=new Map([[0x20AC,0x80],[0x201A,0x82],[0x0192,0x83],[0x201E,0x84],[
   [0x0160,0x8A],[0x2039,0x8B],[0x0152,0x8C],[0x017D,0x8E],[0x2018,0x91],[0x2019,0x92],[0x201C,0x93],[0x201D,0x94],[0x2022,0x95],[0x2013,0x96],
   [0x2014,0x97],[0x02DC,0x98],[0x2122,0x99],[0x0161,0x9A],[0x203A,0x9B],[0x0153,0x9C],[0x017E,0x9E],[0x0178,0x9F]]);
 const winCode=cp=>(cp>=0x20&&cp<=0x7E)||(cp>=0xA0&&cp<=0xFF)?cp:WIN_MAP.get(cp)??null;
+// The character WinAnsi prints for ch, with its code, or null. A letter WinAnsi holds is kept as it is; one it does
+// not hold is folded to its base letter (NFD, marks removed) when that base is in WinAnsi, so 'ẹ' prints as 'e' and
+// 'ĩ' as 'i'; a combining mark on its own, an emoji or a letter of another script has no base here and is dropped.
+function winChar(ch){
+  const c=winCode(ch.codePointAt(0));
+  if(c!=null)return {ch,code:c};
+  const base=[...ch.normalize('NFD').replace(/\p{M}/gu,'')];
+  if(base.length!==1)return null;
+  const b=winCode(base[0].codePointAt(0));
+  return b==null?null:{ch:base[0],code:b};
+}
 // Tabs and line breaks become spaces; anything WinAnsi cannot hold is dropped and the doubled or outer spaces it
 // leaves go with it. winAnsi gives one character per WinAnsi byte, the string the content stream writes; printable
-// keeps the characters as they are (the layout items a test reads say '•' and '–', not their codes).
+// keeps the characters as they print (the layout items a test reads say '•' and '–', not their codes, and 'e' for 'ẹ').
 function mapText(text,toCode){
   let out='';
-  for(const ch of String(text??'').replace(/[\t\n\r]+/g,' ')){const c=winCode(ch.codePointAt(0));if(c!=null)out+=toCode?String.fromCharCode(c):ch;}
+  // NFC first, so a letter typed as base plus combining mark is one character before the fold.
+  for(const ch of String(text??'').normalize('NFC').replace(/[\t\n\r]+/g,' ')){const w=winChar(ch);if(w)out+=toCode?String.fromCharCode(w.code):w.ch;}
   return out.replace(/ {2,}/g,' ').trim();
 }
 const winAnsi=text=>mapText(text,true),printable=text=>mapText(text,false);
 // Width in points. Takes raw text or the WinAnsi string: a character under 0x100 is read as its code, so a mapped
-// en dash (0x96) and a raw one (U+2013) measure the same; a dropped character has no width.
+// en dash (0x96) and a raw one (U+2013) measure the same; a folded letter measures as its base; a dropped one has no width.
 function textWidth(text,font='R',size=11){
   const w=WIDTHS[font]||WIDTHS.R;let sum=0;
-  for(const ch of String(text??'')){const cp=ch.codePointAt(0),c=winCode(cp)??(cp<256?cp:null);if(c!=null)sum+=w[c];}
+  for(const ch of String(text??'')){const cp=ch.codePointAt(0),c=winChar(ch)?.code??(cp<256?cp:null);if(c!=null)sum+=w[c];}
   return sum*size/1000;
 }
 // Lines of at most width points, broken on spaces; a word wider than the line is broken by character.
@@ -148,14 +162,17 @@ function layoutCv(cv,copy,{pageWidth=PAGE_W,pageHeight=PAGE_H,margin=MARGIN}={})
     const size=12;
     unit({h:lh(size)+3+6,before:14,keep:true,draw(items,top){text(items,margin,top-size,size,'B',printable(t));rule(items,top-size-3,0.5,RULE_GRAY);}});
   };
-  // The name block: the name, its rule, the contact line and the optional lines, all centred.
+  // The name block: the name, its rule, the contact line and the optional lines, all centred. Each wraps like a
+  // paragraph (a long name, or an email beside a town, is wider than the page), and the rule sits under the last
+  // line of the name.
   const name=printable(cv.name),contact=printable([cv.contact?.phone,cv.contact?.email,cv.contact?.town].filter(Boolean).join(' · '));
   const optional=[['cvDateOfBirth','dateOfBirth'],['cvIdNumber','idNumber'],['cvStateOfOrigin','stateOfOrigin']].filter(([,k])=>cv.optional?.[k]).map(([l,k])=>printable(fill(copy.cvOptionalLine,{label:copy[l],value:cv.optional[k]})));
-  const small=[contact,...optional].filter(Boolean);
-  unit({h:lh(20)+6+small.length*lh(10),draw(items,top){
-    centred(items,top-20,20,'B',name);
-    rule(items,top-25,0.75,0.3);
-    small.forEach((l,i)=>centred(items,top-lh(20)-6-10-i*lh(10),10,'R',l,GRAY));
+  const nameLines=wrap(name,'B',20,W),small=[contact,...optional].filter(Boolean).flatMap(l=>wrap(l,'R',10,W));
+  const nameH=nameLines.length*lh(20);
+  unit({h:nameH+6+small.length*lh(10),draw(items,top){
+    nameLines.forEach((l,i)=>centred(items,top-20-i*lh(20),20,'B',l));
+    rule(items,top-nameH+1,0.75,0.3);
+    small.forEach((l,i)=>centred(items,top-nameH-6-10-i*lh(10),10,'R',l,GRAY));
   }});
   if(cv.profile)para(cv.profile,{before:10,after:10});
   if(cv.experience?.length){
@@ -204,7 +221,8 @@ function layoutCv(cv,copy,{pageWidth=PAGE_W,pageHeight=PAGE_H,margin=MARGIN}={})
   const total=pages.length;
   pages.forEach((p,i)=>{
     const label=printable(fill(copy.pdfPage,{n:i+1,total})),lw=textWidth(label,'R',9);
-    if(i>0){text(p.items,margin,pageHeight-margin+14,9,'R',name,GRAY);text(p.items,RIGHT-lw,pageHeight-margin+14,9,'R',label,GRAY);}
+    // The header name is cut at the first wrapped line, so a long name ends before the page label.
+    if(i>0){text(p.items,margin,pageHeight-margin+14,9,'R',wrap(name,'R',9,W-lw-8)[0],GRAY);text(p.items,RIGHT-lw,pageHeight-margin+14,9,'R',label,GRAY);}
     text(p.items,margin+(W-lw)/2,margin/2,9,'R',label,GRAY);
   });
   return {pages,total};

@@ -4,7 +4,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {cvToPdf,layoutCv,winAnsi,textWidth}=require('../server/cv/pdf.js');
+const {cvToPdf,layoutCv,winAnsi,printable,textWidth}=require('../server/cv/pdf.js');
 const {buildCv}=require('../core.js');
 const {sampleState}=require('./helpers/cv-state.cjs');
 const {bootVouch,raw,skillYoma}=require('./helpers/vouch-boot.cjs');
@@ -111,7 +111,12 @@ test('WinAnsi: accents print, emoji vanish, typographic marks are mapped',()=>{
   assert.equal(winAnsi('Zoë – “quotes” … • x'),'Zoë \u0096 \u0093quotes\u0094 \u0085 \u0095 x');
   assert.equal(winAnsi('💡 Financial Literacy for Gig Workers 💰'),'Financial Literacy for Gig Workers');
   assert.equal(winAnsi('a b — ‘c’ €'),'a b \u0097 \u0091c\u0092 \u0080');
-  assert.equal(winAnsi('Thandĩ Mokoena\'s CV'),'Thand Mokoena\'s CV','letters outside WinAnsi are dropped, the apostrophe stays');
+  assert.equal(winAnsi('Thandĩ Mokoena\'s CV'),'Thandi Mokoena\'s CV','a Latin letter with a mark WinAnsi lacks prints as its base letter, the apostrophe stays');
+  assert.equal(winAnsi('Adẹbọla Ṣẹgun Nwaọha Ṅkem ụmụ ịjọ'),'Adebola Segun Nwaoha Nkem umu ijo','Yoruba and Igbo dotted letters keep their base letter');
+  assert.equal(printable('Adẹbọla Ṣẹgun'),'Adebola Segun','the layout text is folded the same way');
+  assert.ok(Math.abs(textWidth('Adẹbọla','B',20)-textWidth('Adebola','B',20))<1e-9,'a folded letter measures as its base letter');
+  assert.equal(winAnsi('Zoë Ñandú Łódź'),'Zoë Ñandú ódz','letters WinAnsi holds are kept as they are; a stroke has no mark to remove, so that letter is still dropped');
+  assert.equal(winAnsi('Адам 李明 e\u0301 x'),'é x','other scripts are still dropped; a combining mark joins its base letter');
   assert.equal(winAnsi('one\ntwo\tthree'),'one two three');
   const cv={...buildCv(sampleState(),copy),name:'Zoë Dlamini',learning:['💡 Financial Literacy for Gig Workers. Credential issued by UNICEF Kenya, January 2026.']};
   const s=cvToPdf(cv,copy).toString('latin1');
@@ -123,6 +128,30 @@ test('WinAnsi: accents print, emoji vanish, typographic marks are mapped',()=>{
   const {offsets}=parseXref(s);for(const [n,off] of offsets)assert.ok(s.startsWith(n+' 0 obj',off));
   const tricky={...cv,name:'A (B) C\\D'};
   assert.ok(pdfStrings(cvToPdf(tricky,copy).toString('latin1')).includes('A (B) C\\D'),'parentheses and backslashes are escaped');
+});
+test('a long name and a long contact line wrap, stay centred and stay inside the margins',()=>{
+  const name='Nomathemba Sibongile Nokuthula Mabaso-Van der Westhuizen Dlamini',email='a.very.long.email.address.for.testing@example-organisation.org';
+  const town='Khayelitsha, Cape Town, Western Cape';
+  const cv={...buildCv(sampleState(),copy),name,contact:{phone:'+27 73 555 0147',email,town}};
+  assert.ok(textWidth(name,'B',20)>W-2*M&&textWidth(['+27 73 555 0147',email,town].join(' · '),'R',10)>W-2*M,'both overflow one line');
+  const {pages}=layoutCv(cv,copy);
+  const texts=pages.flatMap(p=>p.items.filter(i=>i.kind==='text'));
+  for(const t of texts)assert.ok(t.x>=M-0.01&&t.x+textWidth(t.text,t.font,t.size)<=W-M+0.5,'inside the margins: '+t.text);
+  const nameLines=texts.filter(t=>t.font==='B'&&t.size===20);
+  assert.ok(nameLines.length>=2,'the name wraps');assert.equal(nameLines.map(t=>t.text).join(' '),name);
+  for(const t of nameLines)assert.ok(Math.abs((t.x+textWidth(t.text,'B',20)/2)-W/2)<1,'name line centred: '+t.text);
+  const rule=pages[0].items.find(i=>i.kind==='rule'&&i.width===0.75);
+  assert.ok(rule.y1<nameLines[nameLines.length-1].y,'the rule sits under the last name line');
+  const small=texts.filter(t=>t.size===10&&t.gray>0&&t.y<rule.y1&&t.y>rule.y1-80);
+  assert.ok(small.length>=2,'the contact line wraps');assert.equal(small.map(t=>t.text).join(' '),['+27 73 555 0147',email,town].join(' · '));
+  for(const t of small)assert.ok(Math.abs((t.x+textWidth(t.text,'R',10)/2)-W/2)<1,'contact line centred: '+t.text);
+  const profile=texts.find(t=>cv.profile.startsWith(t.text)&&t.size===11);
+  assert.ok(profile.y<small[small.length-1].y-10,'the profile follows the whole block');
+  // The page-2 header keeps a long name clear of the page label.
+  const long=buildCv(longState(sampleState()),copy);long.name=name+' '+name;
+  const p2=layoutCv(long,copy).pages[1].items.filter(i=>i.kind==='text'&&i.y>H-M);
+  const head=p2.find(t=>t.x===M),label=p2.find(t=>/^Page 2 of/.test(t.text));
+  assert.ok(head&&head.x+textWidth(head.text,'R',9)<label.x,'the header name ends before the page label');
 });
 test('the QR block draws one rectangle per SVG rect and prints the code and the URL',()=>{
   const cv=buildCv(sampleState(),copy);
