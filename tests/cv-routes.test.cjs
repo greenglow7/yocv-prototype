@@ -35,6 +35,19 @@ test('record then review gives Thandi\'s skills with their levels and a checked 
   assert.equal(by('Cosmetics').label,'Confirmed from Yoma');
   assert.equal(by('Hairstyling').label,'Vouched by a customer, confirmed by them, not by Yoma');
   assert.equal(r.entries[0].proposals[0].origin,'template'); assert.equal(r.generation.mode,'sample');
+  for(const d of r.entries)assert.ok([null,'length','checks'].includes(d.noLineReason),String(d.noLineReason));
+});
+test('noLineReason: a long single clause is length, a model line refused for a name is checks',async()=>{
+  const fakeLive={name:'azure-openai',model:'gpt-4.1-mini',async cvBullets(){return {bullets:[{text:'Braided hair at Sunrise Salon for about 40 customers a week.',sourceQuote:'xxxxxxxxxx',usedNumbers:['40'],sourceFields:['what','number']}],skills:[]};}};
+  const huge={...entry,what:'I '+'x'.repeat(190)};
+  const sample=await thandiSession();
+  const s=await ok(await raw(sample.base,'/api/cv/review',{sessionId:sample.sessionId,role,include,entries:[entry,huge]}));
+  assert.equal(s.entries[0].noLineReason,null); assert.equal(s.entries[1].noLineReason,'length');
+  const live=await thandiSession({provider:fakeLive});
+  const l=await ok(await raw(live.base,'/api/cv/review',{sessionId:live.sessionId,role,include,entries:[huge]}));
+  assert.deepEqual(l.entries[0].proposals,[]);
+  assert.deepEqual(l.entries[0].rejected.map(x=>x.reason),['invented_name']);
+  assert.equal(l.entries[0].noLineReason,'checks');
 });
 test('Review Focus 3: months in the wrong order or in the future are refused with the field named',async()=>{
   const {base,sessionId}=await thandiSession();

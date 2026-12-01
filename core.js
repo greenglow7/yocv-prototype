@@ -174,31 +174,76 @@
   // Common bare verbs that are not on the list. A clause that opens with one has a verb, so no opener is put in front of it;
   // the opening check then says whether it can open a CV line.
   const BARE_VERBS=new Set(['did','do','does','had','have','got','get','went','go','took','take','gave','give','made','used','am','was','were','sold','ran']);
-  function templateBullet(fields,rules,{nowIso}={}){
+  // Spec 2026-12-01 section 5: the description cut into clauses at '; ', ', ' and ' and ', never inside a number
+  // (a separator between two digits, or the 'and' of 'two hundred and fifty'). Each clause keeps the separator before it.
+  function clausesOf(what){
+    const out=[];let at=0,sep='';
+    for(const m of what.matchAll(/\s*;\s+|,\s+|\s+and\s+/g)){
+      const before=what.slice(0,m.index),after=what.slice(m.index+m[0].length);
+      if(/\d$/.test(before)&&/^\d/.test(after))continue;
+      if(/\band$/i.test(m[0].trim())&&/\b(?:hundred|thousand)$/i.test(before))continue;
+      const text=what.slice(at,m.index).trim();
+      if(text)out.push({sep:out.length?sep:'',text});
+      sep=m[0].trim()===';'?'; ':m[0].trim()===','?', ':' and ';at=m.index+m[0].length;
+    }
+    const last=what.slice(at).trim();
+    if(last)out.push({sep:out.length?sep:'',text:last});
+    return out;
+  }
+  const joinClauses=list=>list.map((c,i)=>(i?c.sep:'')+c.text).join('');
+  // Zero, one or two template bullets. The first drops parts in order until it fits maxLen: the outcome, the frequency,
+  // the date span (it prints on the entry heading), then trailing clauses with the number part kept whole, and last the
+  // number part. The second is made of the clauses the first left out, with the outcome when that was left out too.
+  function templateBullets(fields,rules,{nowIso,maxLen=180,want=2}={}){
     const f=fields||{},what=clean(String(f.what??'').replace(LEAD_IN,''));
-    if(!what)return null;
-    const m=/^(\p{L}[\p{L}\p{M}]*)(?:\s+(\p{L}[\p{L}\p{M}]*))?/u.exec(what),one=m?m[1].toLowerCase():'',two=m&&m[2]?one+' '+m[2].toLowerCase():'';
+    if(!what)return [];
     const forms=new Set([...(rules?.verbs||[]).flatMap(v=>String(v).split('|')),...Object.values(rules?.roleUpgradeForms||{}).flat()]),whom=String(f.forWhom??'').trim();
+    const chip=OPENERS[whom.toLowerCase()]||'';
     // The clause has a verb when it opens with a listed verb, a role-upgrade form (the person's own word), an -ed or -ing word or a bare verb.
-    const hasVerb=forms.has(one)||forms.has(two)||BARE_VERBS.has(one)||/(?:ed|ing)$/.test(one);
-    const chip=OPENERS[whom.toLowerCase()]||'',opener=hasVerb?'':chip||'Worked on';
+    const openerFor=t=>{
+      const m=/^(\p{L}[\p{L}\p{M}]*)(?:\s+(\p{L}[\p{L}\p{M}]*))?/u.exec(t),one=m?m[1].toLowerCase():'',two=m&&m[2]?one+' '+m[2].toLowerCase():'';
+      const hasVerb=forms.has(one)||forms.has(two)||BARE_VERBS.has(one)||/(?:ed|ing)$/.test(one);
+      return hasVerb?'':chip||'Worked on';
+    };
+    const open=(t,opener)=>opener?opener+' '+lowerFirst(t,f):t.replace(/^\p{Ll}/u,c=>c.toUpperCase());
+    const opener=openerFor(what);
     // The people are named once: a chip opener names them, and a clause that already says 'for' keeps its own words.
-    const addWhom=!!whom&&!(opener&&chip)&&!/\bfor\b/i.test(what);
-    const head=(opener?opener+' '+lowerFirst(what,f):what.replace(/^\p{Ll}/u,c=>c.toUpperCase()))+(addWhom?' for '+whom:'');
+    const headOf=t=>{const addWhom=!!whom&&!(opener&&chip)&&!/\bfor\b/i.test(t);return {text:open(t,opener)+(addWhom?' for '+whom:''),addWhom};};
     const n=monthsBetween(f.months?.start,f.months?.end,nowIso),s=monthLabel(f.months?.start),e=monthLabel(f.months?.end);
     const span=n==null?'':!e?' since '+s:n===1?' in '+s:' from '+s+' to '+e;
     const num=f.number,value=num&&num.value!=null&&String(num.value).trim()!==''?String(num.value).trim():'',hedge=num&&num.hedge&&num.hedge!=='exactly'?num.hedge+' ':'';
     const lead=value?hedge+value:'',numPart=value?', '+lead+(num.unit?' '+String(num.unit).trim():''):'';
-    const freq=String(f.frequency??'').trim(),outcome=clean(f.outcome);
-    for(const [fq,out] of [[freq,outcome],[freq,''],['','']]){
-      const before=head+(fq?' '+fq:'')+span,text=before+numPart+(out?'; '+out:'')+'.';
-      if(len(text)<=180){
-        const used=['what',((opener&&chip)||addWhom)&&'forWhom',fq&&'frequency',span&&'months',value&&'number',out&&'outcome'].filter(Boolean);
-        return {text,highlight:value?[before.length+2,before.length+2+lead.length]:null,sourceFields:used};
+    const freq=String(f.frequency??'').trim(),outcome=clean(f.outcome),clauses=clausesOf(what),all=clauses.length;
+    const variants=[[freq,outcome,span,all,true],[freq,'',span,all,true],['','',span,all,true],['','','',all,true]];
+    for(let k=all;k>=1;k--)variants.push(['','','',k,true]);
+    variants.push(['','','',1,false]);
+    let first=null,kept=0,usedOutcome=false;
+    for(const [fq,out,sp,k,withNum] of variants){
+      const h=headOf(k===all?what:joinClauses(clauses.slice(0,k))),np=withNum?numPart:'';
+      const before=h.text+(fq?' '+fq:'')+sp,text=before+np+(out?'; '+out:'')+'.';
+      if(len(text)<=maxLen){
+        const used=['what',((opener&&chip)||h.addWhom)&&'forWhom',fq&&'frequency',sp&&'months',np&&'number',out&&'outcome'].filter(Boolean);
+        first={text,highlight:np?[before.length+2,before.length+2+lead.length]:null,sourceFields:used};kept=k;usedOutcome=!!out;
+        break;
       }
     }
-    return null;
+    if(!first)return [];
+    const result=[first];
+    if(want>=2&&kept<all&&rules){
+      const rest=joinClauses(clauses.slice(kept)).replace(LEAD_IN,'').trim();
+      const op=rest&&openerFor(rest),body=rest&&open(rest,op);
+      for(const out of !usedOutcome&&outcome?[outcome,'']:['']){
+        if(!body)break;
+        const text=body+(out?'; '+out:'')+'.',size=len(text);
+        if(size<40||size>maxLen)continue;
+        if(!checkCvText(text,{fields:f,kind:'bullet'},rules).ok)continue;
+        result.push({text,highlight:null,sourceFields:['what',op&&chip&&op===chip&&'forWhom',out&&'outcome'].filter(Boolean)});
+        break;
+      }
+    }
+    return result;
   }
+  function templateBullet(fields,rules,opts={}){return templateBullets(fields,rules,opts)[0]??null;}
   // The two strongest skills (S1 first, then input order) and the longest entry by months, as a natural list after '<Role> with'.
   function profileLine({role,skills=[],entries=[],nowIso}={}){
     const top=(skills||[]).map((s,i)=>({...s,i})).sort((a,b)=>String(a.level).localeCompare(String(b.level))||a.i-b.i).slice(0,2);
@@ -412,18 +457,26 @@
       skills:(state.skills||[]).filter(s=>decisionOf(state,'skill:'+s.name).decision==='accepted').map(s=>({name:s.name,level:s.level})),
       entries:(state.entries||[]).filter((e,i)=>(draftFor(state,i)?.proposals||[]).some((p,j)=>taken(state,i+':'+j))).map(entryFields)};
   }
+  // Spec 2026-12-01 section 5: why an entry has no line. 'length' when every bullet refusal was the length check
+  // (a template that gave nothing counts as one), else 'checks'; null when there is a line.
+  function noLineReason(proposals,rejected){
+    if((proposals||[]).length)return null;
+    return (rejected||[]).filter(r=>!r.kind||r.kind==='bullet').every(r=>r.reason==='length')?'length':'checks';
+  }
   // The review with no server: the template and the core checks per entry, as sample mode, and no skills.
   function offlineReview(state,rules,nowIso){
     const role=trim(state.role);
     const entries=(state.entries||[]).map((e,index)=>{
-      const fields=entryFields(e),t=templateBullet(fields,rules,{nowIso}),proposals=[],rejected=[];
-      const r=t&&checkCvText(t.text,{fields,role,kind:'bullet'},rules);
-      if(r&&r.ok)proposals.push({text:t.text,origin:'template',templateWording:false,sourceQuote:fields.what,sourceFields:[...t.sourceFields],usedNumbers:numbersIn(t.text).map(n=>n.raw),highlight:t.highlight,checks:r.checks});
-      else if(r)rejected.push({kind:'bullet',text:t.text,reason:r.reason});
-      return {index,proposals,rejected,skills:[],needsDetail:!proposals.length};
+      const fields=entryFields(e),proposals=[],rejected=[];
+      for(const t of templateBullets(fields,rules,{nowIso})){
+        const r=checkCvText(t.text,{fields,role,kind:'bullet'},rules);
+        if(r.ok)proposals.push({text:t.text,origin:'template',templateWording:false,sourceQuote:fields.what,sourceFields:[...t.sourceFields],usedNumbers:numbersIn(t.text).map(n=>n.raw),highlight:t.highlight,checks:r.checks});
+        else rejected.push({kind:'bullet',text:t.text,reason:r.reason});
+      }
+      return {index,proposals,rejected,skills:[],needsDetail:!proposals.length,noLineReason:noLineReason(proposals,rejected)};
     });
     return {entries,skills:[],generation:{mode:'sample-offline',provider:'browser-local',model:null,durationMs:0}};
   }
-  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,profileLine,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,readyForCv,profileInput,offlineReview};
+  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,noLineReason,profileLine,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,readyForCv,profileInput,offlineReview};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YoCV=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

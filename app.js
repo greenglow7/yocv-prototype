@@ -116,8 +116,11 @@ function proposalHTML(e,d,p,j){
 }
 function entryReviewHTML(d){
  const e=state.entries[d.index];if(!e)return '';
+ // Spec 2026-12-01 section 5: say why no line was made, name the entry and offer the way back to it.
+ const why=d.noLineReason==='length'?copy.needsDetailFor:copy.needsDetailChecks;
+ const noLine=d.proposals.length?'':`<div class="notice"><p>${E(fill(why,{title:e.title}))}</p><div class="action-row"><button type="button" class="secondary small" data-goto-entry="${d.index}">${E(copy.goToEntry)}</button></div></div>`;
  const refused=d.rejected.length?`<h3>${E(copy.recordRejected)}</h3><ul class="rejected-list">${d.rejected.map(r=>`<li>${E(r.text)} <strong>${E(copy['reason_'+r.reason]||r.reason)}</strong></li>`).join('')}</ul>`:'';
- return `<section class="claim-card" aria-labelledby="entry-${d.index}"><h2 id="entry-${d.index}">${E(e.title)}</h2>${d.proposals.map((p,j)=>proposalHTML(e,d,p,j)).join('')}${d.needsDetail?`<p class="notice">${E(copy.needsDetail)}</p>`:''}${refused}</section>`;
+ return `<section class="claim-card" aria-labelledby="entry-${d.index}"><h2 id="entry-${d.index}">${E(e.title)}</h2>${d.proposals.map((p,j)=>proposalHTML(e,d,p,j)).join('')}${noLine}${refused}</section>`;
 }
 function skillsHTML(){
  const have=new Set(state.skills.map(s=>s.name)),menu=ui.reviewMenu.filter(m=>!have.has(m.name));
@@ -492,6 +495,7 @@ view.addEventListener('click',async event=>{
  if(d.step!==undefined){enter(Number(d.step));return;}
  if(d.chip){f[d.chip]=f[d.chip]===d.value&&d.chip!=='confirm'?'':d.value;if(d.chip==='confirm'&&d.value!=='completion')f.completionId='';sync();render();return;}
  if(d.entry!==undefined){ui.entry=Number(d.entry);ui.screen=0;ui.error='';render();return;}
+ if(d.gotoEntry!==undefined){ui.entry=Number(d.gotoEntry);ui.screen=0;ui.error='';go(1);return;}
  if(d.decide){state=C.decide(state,d.decide,d.decision);if(ui.editing===d.decide)ui.editing=null;rerender();await refreshProfile();rerender();return;}
  if(d.edit){const k=d.edit,x=state.decisions[k];ui.editing=k;ui.editError='';ui.editText=x?.decision==='edited'?x.text:k==='profile'?state.profile.text:proposalOf(k).text;rerender();document.querySelector('#edit-text')?.focus();return;}
  if(d.save){await saveEdit(d.save);return;}

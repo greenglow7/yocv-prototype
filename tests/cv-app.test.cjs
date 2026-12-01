@@ -110,3 +110,10 @@ test('final review 16: a Yoma profile without a name, phone or town prefills emp
   assert.ok(/name:u\.displayName\?\?'',phone:u\.phoneNumber\?\?'',town:u\.city\?\?''/.test(s));
   assert.ok(!s.includes('state.contact.name.trim()')&&/String\(state\.contact\.name\?\?''\)\.trim\(\)/.test(s));
 });
+test('spec 2026-12-01 section 5: the no-line card names the entry and offers a way back to it',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.needsDetailFor','copy.needsDetailChecks','copy.goToEntry','data-goto-entry='])assert.ok(s.includes(k),k);
+  assert.ok(!s.includes('copy.needsDetail}'),'the old one-sentence notice is gone');
+  for(const k of ['needsDetailFor','needsDetailChecks','goToEntry'])assert.equal(typeof copy[k],'string',k);
+  assert.ok(copy.needsDetailFor.includes('{title}')&&copy.needsDetailChecks.includes('{title}'));
+});
