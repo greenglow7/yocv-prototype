@@ -179,7 +179,8 @@
   function clausesOf(what){
     const out=[];let at=0,sep='';
     // ', and ' and '; and ' are one separator, so the clause after an Oxford comma never opens with 'and'.
-    for(const m of what.matchAll(/\s*;\s+(?:and\s+)?|,\s+(?:and\s+)?|\s+and\s+/g)){
+    // Case-insensitive, because clean() turns the full stop before a sentence like 'And then ...' into a comma.
+    for(const m of what.matchAll(/\s*;\s+(?:and\s+)?|,\s+(?:and\s+)?|\s+and\s+/gi)){
       const before=what.slice(0,m.index),after=what.slice(m.index+m[0].length);
       if(/\d$/.test(before)&&/^\d/.test(after))continue;
       if(/\band$/i.test(m[0].trim())&&/\b(?:hundred|thousand)$/i.test(before))continue;
@@ -193,6 +194,10 @@
     return out;
   }
   const joinClauses=list=>list.map((c,i)=>(i?c.sep:'')+c.text).join('');
+  // A clause that opens the second bullet drops the words that only joined it to the first: a conjunction such as
+  // 'And then' or 'but also' and a lead-in like 'I also', in any order, until none is left.
+  const CONJUNCTION=/^(?:and|but|so|or|then|also)\b[\s,]*/i;
+  function trimJoiners(t){let prev;do{prev=t;t=t.replace(CONJUNCTION,'').replace(LEAD_IN,'').trim();}while(t!==prev);return t;}
   // Zero, one or two template bullets. The first drops parts in order until it fits maxLen: the outcome, the frequency,
   // the date span (it prints on the entry heading), then trailing clauses with the number part kept whole, and last the
   // number part. The second is made of the clauses the first left out, with the outcome when that was left out too.
@@ -232,7 +237,7 @@
     if(!first)return [];
     const result=[first];
     if(want>=2&&kept<all&&rules){
-      const rest=joinClauses(clauses.slice(kept)).replace(LEAD_IN,'').trim();
+      const rest=trimJoiners(joinClauses(clauses.slice(kept)));
       const op=rest&&openerFor(rest),body=rest&&open(rest,op);
       for(const out of !usedOutcome&&outcome?[outcome,'']:['']){
         if(!body)break;

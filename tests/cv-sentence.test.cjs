@@ -101,6 +101,22 @@ test('a clause cut at an Oxford comma or at a semicolon and does not open the ne
     for(const b of out){assert.ok(!/\bon and\b/i.test(b.text)&&!/^And /.test(b.text),b.text);assert.ok(core.checkCvText(b.text,{fields:{...base,what},role:'Hairdresser',kind:'bullet'},RULES).ok,b.text);}
   }
 });
+test('a second bullet never opens with a conjunction: a full stop before And, And I also, or a comma before but also',async()=>{
+  const head='I braided hair at home for women in my street in Khayelitsha and Mitchells Plain, mostly box braids and cornrows for school and church and weddings';
+  const cases=[['. And then sold hair products to them every week after that.','Sold hair products to them every week after that.'],['. And I also sold hair products to them every week after that.','Sold hair products to them every week after that.'],[', but also kept my tools clean between customers every day','Kept my tools clean between customers every day.']];
+  for(const [tail,second] of cases){
+    const what=head+tail,out=core.templateBullets({...base,what},RULES,{nowIso:NOW});
+    assert.equal(out.length,2,tail);
+    assert.equal(out[1].text,second);
+    for(const b of out){assert.ok(!/\bon (?:and|but|so|or|then|also)\b/i.test(b.text)&&!/^And /.test(b.text),b.text);assert.ok(core.checkCvText(b.text,{fields:{...base,what},role:'Hairdresser',kind:'bullet'},RULES).ok,b.text);}
+  }
+  // The same lines through the local provider, which is what sample mode shows.
+  const out=await createLocalProvider(core).cvBullets({entry:{...base,what:head+cases[0][0]},menuNames:[],nowIso:NOW});
+  assert.deepEqual(out.bullets.map(b=>b.text).slice(1),[cases[0][1]]);
+  // A trailing clause that is only a conjunction leaves nothing to say, so there is no second bullet.
+  const bare=core.templateBullets({...base,what:head+'. And then.'},RULES,{nowIso:NOW});
+  assert.equal(bare.length,1);assert.ok(!/And then/.test(bare[0].text),bare[0].text);
+});
 test('Review Focus 2: the number part drops whole, the hedge is never separated',()=>{
   const tight={...base,what:'I '+'braided hair for clients with many different needs and styles, '.repeat(3).trim()+'.'};
   for(const b of core.templateBullets(tight,RULES,{nowIso:NOW}))assert.ok(!/\babout\b(?!\s+10)/.test(b.text)&&!/(?<!about )\b10\b/.test(b.text),b.text);
