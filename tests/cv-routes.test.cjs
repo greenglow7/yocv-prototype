@@ -49,6 +49,16 @@ test('noLineReason: a long single clause is length, a model line refused for a n
   assert.deepEqual(l.entries[0].rejected.map(x=>x.reason),['invented_name']);
   assert.equal(l.entries[0].noLineReason,'checks');
 });
+test('sample mode keeps two template bullets for a 400-character description with a capitalised word',async()=>{
+  const what=('I braided hair for a diverse range of clients, using a variety of tools and techniques tailored to different hair types and textures.'+' I also advised clients on home care, kept my tools clean between customers, managed bookings over WhatsApp and kept a notebook of what each client liked.').slice(0,400);
+  const {base,sessionId}=await thandiSession();
+  const r=await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[{...entry,what,outcome:''}]}));
+  const d=r.entries[0];
+  assert.equal(d.proposals.length,2,JSON.stringify(d));
+  assert.deepEqual(d.rejected,[]);
+  assert.ok(d.proposals[1].text.includes('WhatsApp'),'the name comes back after masking');
+  for(const p of d.proposals)assert.equal(p.origin,'template');
+});
 test('Review Focus 3: months in the wrong order or in the future are refused with the field named',async()=>{
   const {base,sessionId}=await thandiSession();
   for(const months of [{start:'2026-04',end:'2025-03'},{start:'2025-03',end:'2027-01'},{start:'',end:'2025-03'}]){

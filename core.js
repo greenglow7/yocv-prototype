@@ -194,7 +194,7 @@
   // Zero, one or two template bullets. The first drops parts in order until it fits maxLen: the outcome, the frequency,
   // the date span (it prints on the entry heading), then trailing clauses with the number part kept whole, and last the
   // number part. The second is made of the clauses the first left out, with the outcome when that was left out too.
-  function templateBullets(fields,rules,{nowIso,maxLen=180,want=2}={}){
+  function templateBullets(fields,rules,{nowIso,maxLen=180,want=2,check=true}={}){
     const f=fields||{},what=clean(String(f.what??'').replace(LEAD_IN,''));
     if(!what)return [];
     const forms=new Set([...(rules?.verbs||[]).flatMap(v=>String(v).split('|')),...Object.values(rules?.roleUpgradeForms||{}).flat()]),whom=String(f.forWhom??'').trim();
@@ -236,7 +236,8 @@
         if(!body)break;
         const text=body+(out?'; '+out:'')+'.',size=len(text);
         if(size<40||size>maxLen)continue;
-        if(!checkCvText(text,{fields:f,kind:'bullet'},rules).ok)continue;
+        // check:false is for masked fields ([name1] fails the name check): the caller checks after restoring the names.
+        if(check&&!checkCvText(text,{fields:f,kind:'bullet'},rules).ok)continue;
         result.push({text,highlight:null,sourceFields:['what',op&&chip&&op===chip&&'forWhom',out&&'outcome'].filter(Boolean)});
         break;
       }
