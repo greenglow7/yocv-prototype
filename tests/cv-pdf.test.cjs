@@ -111,7 +111,7 @@ test('WinAnsi: accents print, emoji vanish, typographic marks are mapped',()=>{
   assert.equal(winAnsi('Zoë – “quotes” … • x'),'Zoë \u0096 \u0093quotes\u0094 \u0085 \u0095 x');
   assert.equal(winAnsi('💡 Financial Literacy for Gig Workers 💰'),'Financial Literacy for Gig Workers');
   assert.equal(winAnsi('a b — ‘c’ €'),'a b \u0097 \u0091c\u0092 \u0080');
-  assert.equal(winAnsi('Ngũgĩ wa Thiong\'o'),'Ngg wa Thiong\'o','letters outside WinAnsi are dropped');
+  assert.equal(winAnsi('Thandĩ Mokoena\'s CV'),'Thand Mokoena\'s CV','letters outside WinAnsi are dropped, the apostrophe stays');
   assert.equal(winAnsi('one\ntwo\tthree'),'one two three');
   const cv={...buildCv(sampleState(),copy),name:'Zoë Dlamini',learning:['💡 Financial Literacy for Gig Workers. Credential issued by UNICEF Kenya, January 2026.']};
   const s=cvToPdf(cv,copy).toString('latin1');
