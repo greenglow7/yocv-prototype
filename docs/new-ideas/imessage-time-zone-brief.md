@@ -34,7 +34,7 @@ The same capsule, one addition at the end of the second line:
 
 - `Cape Town, South Africa · +10 hrs`
 
-The city stays gray; `+10 hrs` is near-white so the eye lands on it. The capsule widens to fit. That is the whole inline feature.
+The whole line stays in the same gray and the same 14 pt text, so `+10 hrs` reads as part of the location, not as a badge. The capsule widens to fit. That is the whole inline feature.
 
 ### State 3: hold for their time
 

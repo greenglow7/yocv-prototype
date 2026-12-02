@@ -38,7 +38,7 @@
 <rect x="71.5" y="112" width="250.0" height="52" rx="22" fill="#2A2A2D" fill-opacity="0.94" stroke="#FFF" stroke-opacity="0.08" stroke-width="1"/>
 <text id="contact-name" x="162.7" y="136" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#FFF">Nathan</text>
 <path id="name-chevron" d="M226.3 125 L230.3 129.5 L226.3 134" stroke="#8E8E93" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="location-line" x="196.5" y="154" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#8E8E93" text-anchor="middle">Cape Town, South Africa · <tspan id="time-diff" fill="#FFF" fill-opacity="0.82">+10 hrs</tspan></text>
+<text id="location-line" x="196.5" y="154" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#8E8E93" text-anchor="middle">Cape Town, South Africa · <tspan id="time-diff">+10 hrs</tspan></text>
 </g>
 <defs><linearGradient id="avatar-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E6BAA"/><stop offset="1" stop-color="#3B4477"/></linearGradient></defs>
 <circle id="avatar" cx="196.5" cy="92" r="25" fill="url(#avatar-gradient)"/>
