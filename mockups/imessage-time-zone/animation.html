@@ -29,7 +29,7 @@
   #name-row { position: absolute; left: 0; top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
   #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
   #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
-  #diff { display: inline-block; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: top; }
+  #diff { display: inline-block; white-space: nowrap; vertical-align: top; }
   #touch { position: absolute; left: 164.5px; top: 106px; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16); box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
   #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
   /* hold popover */
@@ -51,12 +51,12 @@
   #timestamp b { font-weight: 600; }
   .row { display: flex; padding: 0 16px; margin-top: 8px; }
   .row.sent { justify-content: flex-end; }
-  .bubble { position: relative; max-width: 282px; padding: 9px 14px; border-radius: 20px; font-size: 17px; line-height: 22px; color: #fff; opacity: 0; }
+  .bubble { position: relative; max-width: 282px; padding: 9px 14px; border-radius: 20px; font-size: 17px; line-height: 22px; color: #fff; }
   .recv .bubble { background: #262628; transform-origin: 0% 100%; }
   .sent .bubble { background: #1E8CFF; transform-origin: 100% 100%; }
   .tail { position: absolute; bottom: 0; width: 16px; height: 12px; }
   .recv .tail { left: -2px; } .sent .tail { right: -2px; }
-  #delivered { text-align: right; padding-right: 18px; font-size: 11px; color: #8E8E93; margin-top: 3px; opacity: 0; }
+  #delivered { text-align: right; padding-right: 18px; font-size: 11px; color: #8E8E93; margin-top: 3px; }
   /* composer */
   #plus { position: absolute; left: 16px; top: 788px; width: 38px; height: 38px; border-radius: 19px; background: #1C1C1E; }
   #field { position: absolute; left: 66px; top: 786px; width: 311px; height: 43px; border-radius: 21.5px; border: 1px solid #3A3A3C; box-sizing: border-box; background: #101012; }
@@ -70,11 +70,9 @@
 </head>
 <body>
 <div id="stage">
-  <div class="caption" id="cap1">Texting a friend<br>ten hours away.</div>
-  <div class="caption" id="cap2">Messages already shows<br><span class="dim">where they are.</span></div>
-  <div class="caption" id="cap3">Add how far<br><span class="dim">ahead they are.</span></div>
-  <div class="caption" id="cap4">Hold for their time<br><span class="dim">and their weather.</span></div>
-  <div class="caption" id="cap5">So you wait<br><span class="dim">until morning.</span></div>
+  <div class="caption" id="cap1">Texting a friend<br><span class="dim">ten hours away.</span></div>
+  <div class="caption" id="cap2">Hold their location<br><span class="dim">for their time and weather.</span></div>
+  <div class="caption" id="cap3">It's 11:47 PM there.<br><span class="dim">So you wait until morning.</span></div>
 
   <div id="phone">
     <div id="frame"></div>
@@ -130,26 +128,21 @@
 
 <script>
 // Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
-const DURATION = 16.5;
+const DURATION = 8.5;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const P = (t, start, dur) => clamp((t - start) / dur, 0, 1);
-const lerp = (a, b, p) => a + (b - a) * p;
 const outCubic = p => 1 - Math.pow(1 - p, 3);
-const inOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
 
-const CAPTIONS = [["cap1", 0.5, 4.8], ["cap2", 5.0, 7.4], ["cap3", 7.6, 10.0], ["cap4", 10.2, 13.6], ["cap5", 13.9, 16.3]];
-const BUBBLES = [["m1", 1.3], ["m2", 2.5], ["m3", 3.7]];
-const T_PULSE = 5.3;                          // the city line brightens once, to point at it
-const T_DIFF = 7.9;                           // "· +10 hrs" joins the city
-const T_TYPE = 8.4, TYPE_DUR = 1.5;           // a draft is typed
-const T_DOWN = 10.5, T_POP = 10.9, T_UP = 13.5; // finger down, popover, finger up
-const T_DELETE = 14.1, DELETE_DUR = 0.7;      // the draft is deleted
+// The thread, the shared city and "+10 hrs" are all on screen from the first frame; the clip goes straight to the hold.
+const CAPTIONS = [["cap1", 0.4, 1.8], ["cap2", 2.0, 5.5], ["cap3", 5.9, 8.1]];
+const T_TYPE = 0.6, TYPE_DUR = 1.0;           // a draft is typed
+const T_DOWN = 1.9, T_POP = 2.25, T_UP = 5.6;  // finger down, popover, finger up
+const T_DELETE = 6.1, DELETE_DUR = 0.6;       // the draft is deleted
 const DRAFT = "You up? Quick question";
 // capsule geometry, measured from the rendered text at load
-const cityW = $("city").offsetWidth, diffW = $("diff").offsetWidth;   // measured before any width is set
-const W_CITY = cityW + 32, W_FULL = cityW + diffW + 32;
+const W_FULL = $("city").offsetWidth + $("diff").offsetWidth + 32;
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;
@@ -161,21 +154,8 @@ function seek(t) {
     const pin = outCubic(P(t, s, 0.45));
     const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;
   }
-  for (const [id, at] of BUBBLES) {
-    const p = P(t, at, 0.5); const el = $(id);
-    el.style.opacity = Math.min(1, p * 3); el.style.transform = `scale(${0.55 + 0.45 * back(p)})`;
-  }
-  $("delivered").style.opacity = P(t, 3.0, 0.3);
-  // the city line brightens once while the caption points at it
-  const pulse = Math.sin(Math.PI * P(t, T_PULSE, 1.4));
-  $("city").style.color = `rgb(${Math.round(lerp(142, 255, pulse))},${Math.round(lerp(142, 255, pulse))},${Math.round(lerp(147, 255, pulse))})`;
-  // capsule widens for the difference
-  const g2 = inOut(P(t, T_DIFF, 0.5));
-  const w = lerp(W_CITY, W_FULL, g2);
-  const cap = $("capsule"); cap.style.width = w + "px"; cap.style.left = (196.5 - w / 2) + "px";
-  $("diff").style.width = (diffW * g2) + "px";   // the span takes up room only as the capsule widens, so the city stays centred
-  const diffIn = outCubic(P(t, T_DIFF + 0.15, 0.4));
-  $("diff").style.opacity = diffIn; $("diff").style.transform = `translateX(${(1 - diffIn) * -6}px)`;
+  // capsule sized to the full city line, centred under the avatar
+  const cap = $("capsule"); cap.style.width = W_FULL + "px"; cap.style.left = (196.5 - W_FULL / 2) + "px";
   // hold: finger down, capsule presses, popover springs in, messages dim; finger up reverses it
   const down = outCubic(P(t, T_DOWN, 0.25)), up = outCubic(P(t, T_UP, 0.3));
   const press = down * (1 - up);
