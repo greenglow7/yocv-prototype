@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages: the flight in the header (concept animation)</title>
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0a0b10; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; width: 1080px; height: 1920px;
+    background: radial-gradient(900px 760px at 50% 14%, #2c3150 0%, #15182a 48%, #0a0b10 100%); }
+  .caption { position: absolute; top: 150px; left: 0; width: 1080px; padding: 0 90px; box-sizing: border-box; text-align: center;
+    color: #fff; font-size: 54px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.15; opacity: 0; }
+  .caption .dim { color: rgba(255,255,255,.55); }
+  #disclaimer { position: absolute; bottom: 52px; left: 0; width: 1080px; text-align: center; color: rgba(255,255,255,.4); font-size: 22px; }
+  #phone { position: absolute; left: 196px; top: 330px; width: 393px; height: 852px; transform-origin: 0 0; }
+  #frame { position: absolute; left: -12px; top: -12px; width: 417px; height: 876px; border-radius: 59px; background: #1a1a1e;
+    box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.14) inset; }
+  #screen { position: absolute; inset: 0; border-radius: 47px; overflow: hidden; background: #000; }
+  #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
+  #status-right { position: absolute; left: 290px; top: 20px; }
+  #behind { position: absolute; left: 190px; top: 48px; width: 187px; height: 40px; border-radius: 20px; background: #1E8CFF; opacity: .2; }
+  /* floating glass header */
+  .glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
+  #back { left: 15.5px; top: 59.5px; width: 43px; height: 43px; border-radius: 22px; }
+  #back svg { position: absolute; left: 14px; top: 11px; }
+  #facetime { left: 333px; top: 63px; width: 45px; height: 36px; border-radius: 18px; }
+  #facetime svg { position: absolute; left: 11px; top: 10px; }
+  #capsule { top: 112px; height: 52px; border-radius: 22px; overflow: hidden; transform-origin: 50% 50%; }
+  #name-row { position: absolute; left: 0; top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
+  #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
+  #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
+  #sub-inner { display: inline-block; white-space: nowrap; }
+  #sub-inner svg { vertical-align: -2px; margin-right: 4px; }
+  #touch { position: absolute; left: 164.5px; top: 106px; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16); box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
+  #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
+  /* hold popover */
+  #popover { position: absolute; left: 38.5px; top: 178px; width: 316px; height: 164px; white-space: nowrap; border-radius: 22px; background: rgba(30,30,33,.97);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 18px 40px rgba(0,0,0,.5); transform-origin: 50% 0%; opacity: 0; }
+  #popover .big { position: absolute; left: 18px; top: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.5px; color: #fff; line-height: 36px; }
+  #popover .l1 { position: absolute; left: 18px; top: 54px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #popover .l2 { position: absolute; left: 18px; top: 74px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #popover .rbig { position: absolute; right: 18px; top: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.5px; color: #fff; line-height: 36px; }
+  #popover .r1 { position: absolute; right: 18px; top: 54px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #popover .r2 { position: absolute; right: 18px; top: 74px; font-size: 13px; color: #30D158; line-height: 16px; }
+  #popover .rule { position: absolute; left: 18px; top: 104px; width: 280px; height: .5px; background: rgba(255,255,255,.12); }
+  #route { position: absolute; left: 18px; top: 118px; width: 280px; height: 30px; }
+  #route .ap { position: absolute; top: 6px; font-size: 13px; font-weight: 600; color: #fff; line-height: 16px; }
+  #route .ap.from { left: 0; } #route .ap.to { right: 0; }
+  #route .track { position: absolute; left: 44px; right: 44px; top: 13px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.16); }
+  #route .done { position: absolute; left: 44px; top: 13px; height: 2px; border-radius: 1px; background: #1E8CFF; }
+  #route .dot { position: absolute; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.5); }
+  #route .dot.a { left: 41px; background: #1E8CFF; } #route .dot.b { right: 41px; }
+  #plane { position: absolute; top: 3px; width: 22px; height: 22px; }
+  /* messages */
+  #messages { position: absolute; left: 0; top: 180px; width: 393px; }
+  #timestamp { text-align: center; font-size: 11px; color: #8E8E93; line-height: 14px; margin-bottom: 7px; }
+  #timestamp b { font-weight: 600; }
+  .row { display: flex; padding: 0 16px; margin-top: 8px; }
+  .row.sent { justify-content: flex-end; }
+  .bubble { position: relative; max-width: 282px; padding: 9px 14px; border-radius: 20px; font-size: 17px; line-height: 22px; color: #fff; }
+  .recv .bubble { background: #262628; transform-origin: 0% 100%; }
+  .sent .bubble { background: #1E8CFF; transform-origin: 100% 100%; }
+  .dd { text-decoration: underline; text-decoration-color: rgba(255,255,255,.45); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .tail { position: absolute; bottom: 0; width: 16px; height: 12px; }
+  .recv .tail { left: -2px; } .sent .tail { right: -2px; }
+  #m2 { opacity: 0; }
+  #delivered { text-align: right; padding-right: 18px; font-size: 11px; color: #8E8E93; margin-top: 3px; opacity: 0; }
+  /* composer */
+  #plus { position: absolute; left: 16px; top: 788px; width: 38px; height: 38px; border-radius: 19px; background: #1C1C1E; }
+  #field { position: absolute; left: 66px; top: 786px; width: 311px; height: 43px; border-radius: 21.5px; border: 1px solid #3A3A3C; box-sizing: border-box; background: #101012; }
+  #placeholder, #draft { position: absolute; left: 17px; top: 9px; font-size: 17px; line-height: 22px; white-space: pre; }
+  #placeholder { color: #6E6E73; } #draft { color: #fff; }
+  #cursor { display: inline-block; width: 2px; height: 21px; background: #1E8CFF; vertical-align: -4px; margin-left: 1px; border-radius: 1px; opacity: 0; }
+  #mic { position: absolute; right: 13px; top: 9px; }
+  #send { position: absolute; right: 5px; top: 5px; width: 31px; height: 31px; border-radius: 16px; background: #1E8CFF; transform: scale(0); }
+  #home { position: absolute; left: 127px; top: 841px; width: 139px; height: 5px; border-radius: 2.5px; background: #fff; }
+  /* still mode (?still=1): the phone screen alone fills a 393 x 852 viewport, for PNG exports */
+  html.still, html.still body { width: 393px; height: 852px; background: #000; }
+  html.still #stage { width: 393px; height: 852px; background: none; opacity: 1 !important; }
+  html.still .caption, html.still #disclaimer, html.still #frame { display: none; }
+  html.still #phone { left: 0; top: 0; transform: none !important; }
+  html.still #screen { border-radius: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Nathan's on a flight.</div>
+  <div class="caption" id="cap2">Hold for where<br><span class="dim">the plane is.</span></div>
+  <div class="caption" id="cap3">Dinner at 8, then.<br><span class="dim">No "landed yet?" needed.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="behind"></div>
+      <div id="messages">
+        <div id="timestamp"><b>Today</b> 9:41 AM</div>
+        <div class="row recv"><div class="bubble" id="m1">Boarding! <span class="dd">UA 523</span> to SFO, see you tonight<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#262628"/></svg></div></div>
+        <div class="row sent"><div class="bubble" id="m2">Dinner's at 8. I'll grab you at T3<svg class="tail" viewBox="0 0 16 12"><path d="M1 1 Q4 12 16 12 Q7 10 1 1 Z" fill="#1E8CFF"/></svg></div></div>
+        <div id="delivered">Delivered</div>
+      </div>
+
+      <div id="status-time">3:20</div>
+      <svg id="status-right" width="80" height="16" viewBox="290 20 80 16">
+        <rect x="294" y="31" width="3.5" height="4" rx="1" fill="#fff"/><rect x="299" y="29" width="3.5" height="6" rx="1" fill="#fff"/><rect x="304" y="27" width="3.5" height="8" rx="1" fill="#fff"/><rect x="309" y="25" width="3.5" height="10" rx="1" fill="#fff"/>
+        <text x="318" y="35" font-size="12" font-weight="600" fill="#fff" font-family="-apple-system, system-ui">5G</text>
+        <rect x="340" y="23" width="25" height="12.5" rx="4" stroke="#fff" stroke-opacity="0.35" stroke-width="1" fill="none"/><rect x="341.5" y="24.5" width="22" height="9.5" rx="2.5" fill="#fff"/><rect x="366" y="27" width="1.5" height="4.5" rx="0.75" fill="#fff" fill-opacity="0.4"/>
+      </svg>
+
+      <div class="glass" id="back"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 1 L1 10 L10 19" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="glass" id="facetime"><svg width="24" height="15" viewBox="0 0 24 15"><rect x="1" y="1" width="15" height="13" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M16 5 L23 1 L23 14 L16 10 Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+      <div id="touch"></div>
+      <div class="glass" id="capsule">
+        <div id="name-row"><span id="name">Nathan</span><svg width="6" height="10" viewBox="0 0 6 10"><path d="M1 1 L5 5 L1 9" stroke="#8E8E93" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div id="sub"><span id="sub-inner"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#8E8E93"/></svg>In the air · lands 6:40 PM</span></div>
+      </div>
+      <div id="avatar">N</div>
+      <div id="popover">
+        <div class="big">6:40 PM</div>
+        <div class="l1">Lands SFO · Terminal 3</div>
+        <div class="l2">UA 523 · JFK to SFO</div>
+        <div class="rbig">3h 20m</div>
+        <div class="r1">remaining</div>
+        <div class="r2">On time</div>
+        <div class="rule"></div>
+        <div id="route">
+          <span class="ap from">JFK</span><span class="ap to">SFO</span>
+          <div class="track"></div><div class="done" id="done"></div>
+          <div class="dot a"></div><div class="dot b"></div>
+          <svg id="plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#fff" transform="rotate(90 12 12)"/></svg>
+        </div>
+      </div>
+
+      <div id="plus"><svg width="38" height="38" viewBox="0 0 38 38"><path d="M19 11 V27 M11 19 H27" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div id="field">
+        <div id="placeholder">iMessage</div>
+        <div id="draft"><span id="draft-text"></span><span id="cursor"></span></div>
+        <svg id="mic" width="16" height="22" viewBox="350 784 16 22"><rect x="354" y="786" width="8" height="13" rx="4" fill="none" stroke="#8E8E93" stroke-width="1.8"/><path d="M351 795 a7 7 0 0 0 14 0 M358 802 V806 M354 806 H362" fill="none" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div id="send"><svg width="31" height="31" viewBox="0 0 28 28"><path d="M14 21 V8 M8 14 L14 8 L20 14" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div id="home"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. People, messages and the flight are fictional.</div>
+</div>
+
+<script>
+// Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
+const DURATION = 9.0;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const P = (t, start, dur) => clamp((t - start) / dur, 0, 1);
+const outCubic = p => 1 - Math.pow(1 - p, 3);
+const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
+
+const q = new URLSearchParams(location.search);
+if (q.has("still")) document.documentElement.classList.add("still");
+
+// The boarding text, the flight line under the name and the plane are all on screen from the first frame.
+const CAPTIONS = [["cap1", 0.4, 1.8], ["cap2", 2.0, 5.5], ["cap3", 5.9, 8.6]];
+const T_DOWN = 1.9, T_POP = 2.25, T_UP = 5.6;  // finger down, popover, finger up
+const T_TYPE = 5.9, TYPE_DUR = 1.1;           // the reply is typed
+const T_SEND = 7.3;                           // and sent
+const DRAFT = "Dinner's at 8. I'll grab you at T3";
+const PROGRESS = 0.58;                        // how far along the route the plane is
+// capsule geometry, measured from the rendered text at load
+const W_FULL = $("sub-inner").offsetWidth + 32;
+const TRACK = 280 - 88;                       // route track length between the airport labels
+
+function seek(t) {
+  t = ((t % DURATION) + DURATION) % DURATION;
+  $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, DURATION - 0.5, 0.5));
+  const rise = outCubic(P(t, 0, 0.9));
+  const zoom = 1.75 + 0.035 * (t / DURATION);
+  $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${zoom})`;
+  for (const [id, s, e] of CAPTIONS) {
+    const pin = outCubic(P(t, s, 0.45));
+    const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;
+  }
+  // capsule sized to the flight line, centred under the avatar
+  const cap = $("capsule"); cap.style.width = W_FULL + "px"; cap.style.left = (196.5 - W_FULL / 2) + "px";
+  // hold: finger down, capsule presses, popover springs in, messages dim; finger up reverses it
+  const down = outCubic(P(t, T_DOWN, 0.25)), up = outCubic(P(t, T_UP, 0.3));
+  const press = down * (1 - up);
+  $("touch").style.opacity = 0.9 * press; $("touch").style.transform = `scale(${0.6 + 0.4 * press})`;
+  cap.style.transform = `scale(${1 + 0.04 * press})`; cap.style.background = `rgba(${42 + 9 * press},${42 + 9 * press},${45 + 9 * press},.92)`;
+  const popIn = back(P(t, T_POP, 0.45)) * (1 - up);
+  $("popover").style.opacity = Math.min(1, P(t, T_POP, 0.2) * 3) * (1 - up);
+  $("popover").style.transform = `scale(${0.9 + 0.1 * popIn})`;
+  const dim = 1 - 0.65 * Math.min(outCubic(P(t, T_POP, 0.3)), 1 - up);
+  $("messages").style.opacity = dim; $("messages").style.filter = `blur(${(1 - dim) * 3}px)`;
+  // the route draws itself as the card lands, then the plane bobs gently
+  const drawn = outCubic(P(t, T_POP + 0.15, 0.6)) * PROGRESS;
+  $("done").style.width = (drawn * TRACK) + "px";
+  $("plane").style.left = (44 + drawn * TRACK - 11) + "px";
+  $("plane").style.transform = `translateY(${Math.sin(t * 2.2) * 1.2}px)`;
+  // composer: type the reply after the hold, then send it
+  const typed = Math.floor(DRAFT.length * P(t, T_TYPE, TYPE_DUR) + 1e-6);
+  const sent = t >= T_SEND;
+  const n = sent ? 0 : typed;
+  $("draft-text").textContent = DRAFT.slice(0, n);
+  $("placeholder").style.opacity = n > 0 ? 0 : 1;
+  const busy = t >= T_TYPE && t < T_TYPE + TYPE_DUR;
+  const focused = t >= T_TYPE - 0.2 && !sent;
+  $("cursor").style.opacity = focused && (busy || Math.floor((t - T_TYPE) * 2) % 2 === 0) ? 1 : 0;
+  $("send").style.transform = `scale(${n > 0 ? back(P(t, T_TYPE, 0.3)) : 0})`;
+  $("mic").style.opacity = n > 0 ? 0 : 1;
+  const b = P(t, T_SEND, 0.45);
+  $("m2").style.opacity = Math.min(1, b * 3); $("m2").style.transform = `scale(${0.55 + 0.45 * back(b)})`;
+  $("delivered").style.opacity = P(t, T_SEND + 0.5, 0.3);
+  return t;
+}
+window.seek = seek; window.DURATION = DURATION;
+if (q.has("t")) seek(parseFloat(q.get("t")));
+else { const t0 = performance.now(); (function loop() { seek((performance.now() - t0) / 1000); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>

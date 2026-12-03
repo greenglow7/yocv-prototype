@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Renders mockups/imessage-time-zone/animation.html to an MP4, frame by frame, through
+// Renders a concept animation page (default mockups/imessage-time-zone/animation.html) to an MP4, frame by frame, through
 // headless Chrome's DevTools protocol. Node built-ins only (global WebSocket, Node 22+).
 //
 //   node scripts/render-imessage-video.js                 full render, 30 fps, encodes with ffmpeg
 //   node scripts/render-imessage-video.js --only 1.5,6.3  a few PNG stills, no video
-//   options: --fps 30  --scale 2  --out presentation/video/imessage-time-zone.mp4  --frames <dir>  --no-encode
+//   options: --page mockups/<concept>/animation.html  --fps 30  --scale 2  --out presentation/video/<name>.mp4  --frames <dir>  --no-encode
 'use strict';
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -18,7 +18,7 @@ const OUT = path.resolve(opt('out', 'presentation/video/imessage-time-zone.mp4')
 const FRAMES = path.resolve(opt('frames', path.join(process.env.TMPDIR || '/tmp', 'imessage-frames')));
 const ONLY = opt('only', '') ? opt('only').split(',').map(Number) : null;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PAGE = 'file://' + path.resolve('mockups/imessage-time-zone/animation.html');
+const PAGE = 'file://' + path.resolve(opt('page', 'mockups/imessage-time-zone/animation.html'));
 const SCALE = Number(opt('scale', 1));   // device scale factor: 2 renders 2160 x 3840
 const W = 1080, H = 1920;
 
