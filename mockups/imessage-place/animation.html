@@ -29,7 +29,7 @@
   #name-row { position: absolute; left: 0; top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
   #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
   #sub { position: absolute; left: 0; top: 29px; width: 100%; text-align: center; font-size: 14px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
-  #capsule.plain { height: 40px; } #capsule.plain #name-row { top: 10px; }
+  #capsule.plain { height: 44px; } #capsule.plain #name-row { top: 13px; }
   #touch { position: absolute; left: 121px; top: 197px; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16); box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
   #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
   /* hold popover, anchored under the held bubble */
@@ -149,7 +149,9 @@ const T_TYPE = 5.9, TYPE_DUR = 1.0;           // the reply is typed
 const T_SEND = 7.2;                           // and sent
 const DRAFT = "Closes at 6! Mine instead?";
 // capsule geometry, measured from the rendered name at load
-const W_FULL = $("name-row").scrollWidth + 36;
+// capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
+const NAME_W = $("name").offsetWidth + 16;        // name, gap, chevron and the row's 4 pt left pad
+const W_FULL = NAME_W + 48;                       // plain capsule: the name alone
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;

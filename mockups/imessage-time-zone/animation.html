@@ -142,7 +142,9 @@ const T_DOWN = 1.9, T_POP = 2.25, T_UP = 5.6;  // finger down, popover, finger u
 const T_DELETE = 6.1, DELETE_DUR = 0.6;       // the draft is deleted
 const DRAFT = "You up? Quick question";
 // capsule geometry, measured from the rendered text at load
-const W_FULL = $("city").offsetWidth + $("diff").offsetWidth + 32;
+// capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
+const NAME_W = $("name").offsetWidth + 16;        // name, gap, chevron and the row's 4 pt left pad
+const W_FULL = Math.max(NAME_W + 48, $("city").offsetWidth + $("diff").offsetWidth + 32, 150);
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;

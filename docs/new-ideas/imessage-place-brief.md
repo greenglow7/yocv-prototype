@@ -51,7 +51,7 @@ The viewer sees it closes in 35 minutes and replies "Closes at 6! Mine instead?"
 
 ## Visual spec
 
-Same system as the other two concepts. Card 316 by 196 pt, anchored 13 pt under the bubble and aligned to its left edge, 22 pt radius, `#1E1E21` at 97 percent. Green `#30D158` for `Open`. Buttons 136 by 40 pt, white at 8 percent, blue `#1E8CFF` text.
+Same system as the other two concepts. The plain name capsule is 44 pt tall and as wide as the name and its chevron plus 24 pt either side. Card 316 by 196 pt, anchored 13 pt under the bubble and aligned to its left edge, 22 pt radius, `#1E1E21` at 97 percent. Green `#30D158` for `Open`. Buttons 136 by 40 pt, white at 8 percent, blue `#1E8CFF` text.
 
 ## The concept video
 

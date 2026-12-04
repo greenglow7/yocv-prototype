@@ -155,7 +155,9 @@ const T_DELETE = 5.9, DELETE_DUR = 0.4;                        // the draft goes
 const T_TYPE2 = 6.5, TYPE2_DUR = 1.0, D2 = "No stress, see you there";
 const T_SEND = 7.8;                                            // and the kinder one is sent
 // capsule geometry, measured from the rendered text at load
-const W_FULL = $("sub-inner").offsetWidth + 32;
+// capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
+const NAME_W = $("name").offsetWidth + 16;        // name, gap, chevron and the row's 4 pt left pad
+const W_FULL = Math.max(NAME_W + 48, $("sub-inner").offsetWidth + 32, 150);
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;

@@ -163,7 +163,9 @@ const T_SEND = 7.3;                           // and sent
 const DRAFT = "Dinner's at 8. I'll grab you at T3";
 const PROGRESS = 0.58;                        // how far along the route the plane is
 // capsule geometry, measured from the rendered text at load
-const W_FULL = $("sub-inner").offsetWidth + 32;
+// capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
+const NAME_W = $("name").offsetWidth + 16;        // name, gap, chevron and the row's 4 pt left pad
+const W_FULL = Math.max(NAME_W + 48, $("sub-inner").offsetWidth + 32, 150);
 const TRACK = 280 - 88;                       // route track length between the airport labels
 
 function seek(t) {

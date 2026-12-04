@@ -54,7 +54,7 @@ The impatient draft is deleted and a kinder one is sent.
 
 ## Visual spec
 
-Same system as the other concepts. Capsule 52 pt tall with the battery glyph at 16 by 13 pt. Card 316 by 164 pt. Red `#FF453A` for the level and the glyph fill.
+Same system as the other concepts. Capsule 52 pt tall with the battery glyph at 16 by 13 pt. The capsule is never narrower than 150 pt, so a short line does not pinch the name. Card 316 by 164 pt. Red `#FF453A` for the level and the glyph fill.
 
 ## The concept video
 
