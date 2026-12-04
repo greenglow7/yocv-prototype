@@ -38,29 +38,38 @@ function confirmedLearning(record,include,copy){
   return out;
 }
 
-// Returns {record} or {status, code, fields, message} for the first thing the server will not stand behind.
 // Each CV entry is matched to one session entry (used once) whose answers every bullet passes; its months are printed
 // from that session entry, never from the browser, and the place is left out (it is often the person's town).
-function buildCheck({session,cv,checkBullet,copy,checkId,nowMs,monthsOf,hasContact}){
-  const refuse=(fields,message,status=400,code='invalid_input')=>({status,code,fields,message});
-  if(!session.entries||!session.skills)return refuse([],copy.errVerifyReview,409,'not_reviewed');
+// Returns {experience} or {status, code, fields, message}. Shared by the CV check and the Yo-ID check.
+function checkedExperience({session,experience:lines,checkBullet,copy,monthsOf}){
+  const refuse=fields=>({status:400,code:'invalid_input',fields,message:copy.errVerifyLine});
   const experience=[],used=new Set();
-  for(const [i,e] of list(cv.experience).entries()){
+  for(const [i,e] of list(lines).entries()){
     const title=trim(e?.title),bullets=list(e?.bullets).map(trim);
-    if(!title||!bullets.length||bullets.length>MAX_BULLETS)return refuse(['cv.experience.'+i],copy.errVerifyLine);
+    if(!title||!bullets.length||bullets.length>MAX_BULLETS)return refuse(['cv.experience.'+i]);
     const dup=bullets.findIndex((b,j)=>bullets.indexOf(b)!==j);
-    if(dup>=0)return refuse(['cv.experience.'+i+'.bullets.'+dup],copy.errVerifyLine);
-    const candidates=session.entries.map((x,k)=>({x,k})).filter(({x,k})=>!used.has(k)&&trim(x.title)===title);
-    if(!candidates.length)return refuse(['cv.experience.'+i],copy.errVerifyLine);
+    if(dup>=0)return refuse(['cv.experience.'+i+'.bullets.'+dup]);
+    const candidates=list(session.entries).map((x,k)=>({x,k})).filter(({x,k})=>!used.has(k)&&trim(x.title)===title);
+    if(!candidates.length)return refuse(['cv.experience.'+i]);
     const passes=({x},text)=>checkBullet({text,sourceQuote:x.what.trim()},{fields:fieldsOf(x),role:session.role}).ok;
     const match=candidates.find(c=>bullets.every(b=>passes(c,b)));
     if(!match){
       const j=bullets.findIndex(b=>!candidates.some(c=>passes(c,b)));
-      return refuse(['cv.experience.'+i+(j>=0?'.bullets.'+j:'')],copy.errVerifyLine);
+      return refuse(['cv.experience.'+i+(j>=0?'.bullets.'+j:'')]);
     }
     used.add(match.k);
     experience.push({title,months:monthsOf(match.x.months),bullets});
   }
+  return {experience};
+}
+
+// Returns {record} or {status, code, fields, message} for the first thing the server will not stand behind.
+function buildCheck({session,cv,checkBullet,copy,checkId,nowMs,monthsOf,hasContact}){
+  const refuse=(fields,message,status=400,code='invalid_input')=>({status,code,fields,message});
+  if(!session.entries||!session.skills)return refuse([],copy.errVerifyReview,409,'not_reviewed');
+  const checked=checkedExperience({session,experience:list(cv.experience),checkBullet,copy,monthsOf});
+  if(!checked.experience)return checked;
+  const {experience}=checked;
   const skills=[];
   for(const [i,k] of list(cv.skills).entries()){
     const known=session.skills.find(s=>s.name===trim(k?.name));
@@ -127,4 +136,4 @@ function createCheckStore(dir){
   };
 }
 
-module.exports={buildCheck,checkPage,createCheckStore,confirmedLearning,CHECK_ID,CHECK_DAYS,MAX_CHECKS_PER_SESSION};
+module.exports={buildCheck,checkPage,createCheckStore,confirmedLearning,checkedExperience,CHECK_ID,CHECK_DAYS,MAX_CHECKS_PER_SESSION};

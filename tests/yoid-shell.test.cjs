@@ -25,9 +25,12 @@ test('index.html is the Yo-ID shell',()=>{
   assert.ok(!/©|All Rights Reserved|Terms of Service|Privacy Policy|help@yoma/.test(html));
   assert.ok(html.includes('A Yoma concept'),'the concept line survives in About');
 });
-test('yoid.js signs in on load, routes by hash and keeps one key in sessionStorage',()=>{
+test('yoid.js signs in on load, routes by hash and keeps two keys in sessionStorage',()=>{
   assert.match(js,/sessionStorage\.getItem\('yoid\.person'\)/);assert.match(js,/sessionStorage\.setItem\('yoid\.person'/);assert.match(js,/sessionStorage\.removeItem\('yoid\.person'\)/);
-  assert.equal((js.match(/sessionStorage\.setItem\(/g)||[]).length,1,'one key');
+  const keys=[...js.matchAll(/sessionStorage\.setItem\('([\w.]+)'/g)].map(m=>m[1]);
+  assert.equal((js.match(/sessionStorage\.setItem\(/g)||[]).length,2,'two keys');
+  assert.deepEqual(keys,['yoid.person','yoid.qr']);
+  assert.match(js,/sessionStorage\.removeItem\('yoid\.qr'\)/);
   assert.ok(js.includes("searchParams.get('as')")&&js.includes('history.replaceState'),'?as= handled and dropped');
   for(const r of ['#/','#/wallet','#/passport','#/opportunities','#/skills','#/cv'])assert.ok(js.includes("'"+r+"'"),r);
   assert.ok(js.includes("addEventListener('hashchange'"));
@@ -93,4 +96,14 @@ test('a hash that is not a route (the skip link #main) keeps the current tab',()
   assert.deepEqual(run('#/nowhere',{tab:'#/cv',step:1}),{tab:'#/',step:0},'an unknown route still falls back to the overview');
   assert.deepEqual(run('#/cv/3',{tab:'#/'}),{tab:'#/cv',step:2});
   assert.deepEqual(run('',{tab:'#/wallet'}),{tab:'#/',step:0});
+});
+test('the Yo-ID QR: one dialog, checkCv on YoCVApp, and the QR comes from the server as an image',()=>{
+  assert.ok(html.includes('<dialog id="yoid-qr-dialog" aria-labelledby="yoid-qr-title">')&&html.includes('<div id="yoid-qr-body"></div>'));
+  assert.ok(html.indexOf('id="yoid-qr-dialog"')>html.indexOf('id="show-qr-dialog"'));
+  assert.match(app,/function checkCv\(\)/);
+  assert.match(app,/window\.YoCVApp=\{[^}]*\bcheckCv\b[^}]*\}/);
+  assert.ok(!/qrSvg\(/.test(js),'yoid.js never draws a QR itself');
+  assert.ok(js.includes('data:image/svg+xml;utf8,')&&js.includes('encodeURIComponent'));
+  assert.ok(!/withdrawSecret[^;]*setItem|setItem[^;]*withdrawSecret/.test(js),'the withdraw secret never reaches storage');
+  assert.ok(css.includes('.qr-actions{')&&/#show-qr-body,#yoid-qr-body\{text-align:center\}/.test(css));
 });

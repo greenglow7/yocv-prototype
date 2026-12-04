@@ -135,7 +135,8 @@ function createApp({config,provider,yoma,roleSkills,core,rootDir=__dirname,maxIn
   const cardRouter=card?createCardRouter({config,accountSource:card.accountSource,provider,store:card.store,key:card.key,yoma,publicUrl:cardBase,now,random:card.random,readJSONBody,maxInFlight,outbox:card.outbox??null,transcriber:card.transcriber}):null;
   const cvRouter=createCvRouter({config,provider,core,yoma,roleSkills,accountSource:card?.accountSource??createAccountSource({config,yoma,now}),
     cardStore:card?.store??null,vouchStore:cardRouter?.vouch?.vouchStore??null,chipSkills:require('./data/chip-skills.json'),now,readJSONBody,maxInFlight,
-    signKey:card?.key??null,checkStore:card?.store?.dir?createCheckStore(path.join(card.store.dir,'cv-checks')):null,publicUrl:cardBase});
+    signKey:card?.key??null,checkStore:card?.store?.dir?createCheckStore(path.join(card.store.dir,'cv-checks')):null,publicUrl:cardBase,
+    yoidStore:card?.store?.dir?createCheckStore(path.join(card.store.dir,'yoid-checks')):null});
 
   async function status(res){
     let reachable=false;
