@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Messages with a local-time line: mock-up</title>
+<title>Messages: time difference next to a shared location (mock-up)</title>
 <style>
-  body { margin: 0; padding: 32px 24px; font-family: -apple-system, system-ui, sans-serif; background: #f2f2f7; color: #111; }
+  body { margin: 0; padding: 32px 24px; font-family: -apple-system, system-ui, sans-serif; background: #0b0b0e; color: #eee; }
   h1 { font-size: 22px; margin: 0 0 6px; }
   p { max-width: 70ch; line-height: 1.45; }
   .states { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 24px; }
   figure { margin: 0; width: 300px; }
-  figure img { width: 300px; height: auto; display: block; border-radius: 36px; box-shadow: 0 8px 30px rgba(0,0,0,.14); }
-  figcaption { font-size: 14px; line-height: 1.4; margin-top: 10px; color: #333; }
-  figcaption b { display: block; color: #111; }
-  .note { font-size: 13px; color: #555; margin-top: 28px; }
+  figure img { width: 300px; height: auto; display: block; border-radius: 36px; box-shadow: 0 8px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); }
+  figcaption { font-size: 14px; line-height: 1.4; margin-top: 10px; color: #bbb; }
+  figcaption b { display: block; color: #fff; }
+  .note { font-size: 13px; color: #999; margin-top: 28px; }
 </style>
 </head>
 <body>
-<h1>Messages with a local-time line</h1>
-<p>A concept mock-up, not a real Apple feature. When someone has shared their location with you, the conversation header shows their city, their local time, and how far ahead of or behind you they are. The people and messages are fictional. Brief: <code>docs/new-ideas/imessage-time-zone-brief.md</code>.</p>
+<h1>Messages: the time difference next to a shared location</h1>
+<p>A concept mock-up, not a real Apple feature. iOS 26 Messages already shows a shared location under the person's name in the header capsule. This adds how far ahead or behind you they are, right next to the city, and a hold on the capsule for their local time and the weather there. Dark mode, Cape Town to Berkeley. The people and messages are fictional. Brief: <code>docs/new-ideas/imessage-time-zone-brief.md</code>.</p>
 <div class="states">
-  <figure><a href="1-daytime.svg"><img src="1-daytime.svg" alt="State 1: Nairobi, Kenya, 6:42 PM, 11 hours ahead of you"></a>
-    <figcaption><b>1. Different time zone, daytime for them</b>The two added lines under the name are the whole feature.</figcaption></figure>
-  <figure><a href="2-late-night.svg"><img src="2-late-night.svg" alt="State 2: 11:58 PM, 11 hours ahead, It's late for Amara"></a>
-    <figcaption><b>2. Late night for them</b>A quiet note, no alert, at the moment it saves you from a mistake.</figcaption></figure>
-  <figure><a href="3-no-location.svg"><img src="3-no-location.svg" alt="State 3: location not shared, standard header"></a>
-    <figcaption><b>3. Location not shared</b>Today's header, unchanged. The feature adds nothing when it has nothing to add.</figcaption></figure>
+  <figure><a href="1-today.svg"><img src="1-today.svg" alt="State 1: today, the capsule shows Nathan and Cape Town, South Africa"></a>
+    <figcaption><b>1. Today</b>What iOS 26 shows now: the name and the shared city in a floating capsule.</figcaption></figure>
+  <figure><a href="2-inline-difference.svg"><img src="2-inline-difference.svg" alt="State 2: Cape Town, South Africa, +10 hrs"></a>
+    <figcaption><b>2. The difference, inline</b>"+10 hrs" after the city. That is the whole inline feature.</figcaption></figure>
+  <figure><a href="3-hold-for-time.svg"><img src="3-hold-for-time.svg" alt="State 3: hold the capsule for 11:47 PM, the zone, 10 hours ahead of you, 63 degrees and clear, It's late there"></a>
+    <figcaption><b>3. Hold for their time</b>Press and hold the capsule: their local time, their zone, the weather there, and a note when it is late.</figcaption></figure>
 </div>
 <p class="note">The animated concept video is <a href="../../presentation/video/imessage-time-zone.mp4">presentation/video/imessage-time-zone.mp4</a>; its source is <a href="animation.html">animation.html</a>, which plays live in a browser. Each state is a plain SVG. Drag one into Figma and it imports as editable layers with live text. PNG exports at 3x are in <code>presentation/screenshots/imessage-time-zone/</code>.</p>
 </body>

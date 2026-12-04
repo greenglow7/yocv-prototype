@@ -4,7 +4,7 @@
 //
 //   node scripts/render-imessage-video.js                 full render, 30 fps, encodes with ffmpeg
 //   node scripts/render-imessage-video.js --only 1.5,6.3  a few PNG stills, no video
-//   options: --fps 30  --out presentation/video/imessage-time-zone.mp4  --frames <dir>  --no-encode
+//   options: --fps 30  --scale 2  --out presentation/video/imessage-time-zone.mp4  --frames <dir>  --no-encode
 'use strict';
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -19,6 +19,7 @@ const FRAMES = path.resolve(opt('frames', path.join(process.env.TMPDIR || '/tmp'
 const ONLY = opt('only', '') ? opt('only').split(',').map(Number) : null;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PAGE = 'file://' + path.resolve('mockups/imessage-time-zone/animation.html');
+const SCALE = Number(opt('scale', 1));   // device scale factor: 2 renders 2160 x 3840
 const W = 1080, H = 1920;
 
 async function main() {
@@ -51,7 +52,7 @@ async function main() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Page.enable', {}, sessionId);
-    await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: false }, sessionId);
     const loaded = once('Page.loadEventFired', sessionId);
     await send('Page.navigate', { url: PAGE + '?t=0' }, sessionId);
     await loaded;
