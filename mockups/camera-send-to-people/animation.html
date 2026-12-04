@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camera: send to everyone in it (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  #vf { position: absolute; left: 0; top: 108px; width: 393px; height: 524px; border-radius: 26px; overflow: hidden; }
+  .ctl { position: absolute; top: 58px; width: 36px; height: 36px; border-radius: 18px; background: rgba(255,255,255,.14); }
+  #zoom { position: absolute; left: 130.5px; top: 574px; width: 132px; height: 40px; border-radius: 20px; background: rgba(0,0,0,.42); font-size: 13px; font-weight: 600; }
+  #zoom span { position: absolute; top: 5px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 15px; }
+  #zoom .on { background: rgba(0,0,0,.5); color: #FFD60A; }
+  .mode { position: absolute; top: 648px; width: 90px; text-align: center; font-size: 13px; font-weight: 600; letter-spacing: .6px; color: rgba(255,255,255,.7); }
+  .mode.on { color: #FFD60A; }
+  #shutter { position: absolute; left: 158.5px; top: 704px; width: 76px; height: 76px; border-radius: 38px; box-shadow: 0 0 0 4px #fff inset; }
+  #shutter::after { content: ""; position: absolute; left: 7px; top: 7px; width: 62px; height: 62px; border-radius: 31px; background: #fff; }
+  #flip { position: absolute; right: 28px; top: 718px; width: 48px; height: 48px; border-radius: 24px; background: rgba(255,255,255,.14); }
+  #target { position: absolute; left: 28px; top: 718px; width: 48px; height: 48px; border-radius: 11px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.35); transform-origin: 50% 50%; }
+  #faces { position: absolute; left: 60px; top: 705px; height: 26px; white-space: nowrap; }
+  #faces .avatar { width: 22px; height: 22px; line-height: 22px; font-size: 11px; box-shadow: 0 0 0 2px #000; margin-right: -7px; }
+  #sent { left: 20px; top: 670px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; transform-origin: 20% 100%; opacity: 0; }
+  #sent svg { vertical-align: -3px; margin-right: 5px; }
+  #card { left: 20px; top: 496px; height: 200px; transform-origin: 12% 100%; }
+  #preview { position: absolute; left: 18px; top: 16px; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; }
+  #card .title { left: 82px; top: 20px; } #card .sub { left: 82px; top: 44px; }
+  .person { position: absolute; top: 96px; font-size: 15px; font-weight: 600; line-height: 26px; }
+  .person .avatar { width: 26px; height: 26px; line-height: 26px; font-size: 13px; margin-right: 7px; vertical-align: top; }
+  #send { left: 18px; top: 140px; width: 280px; background: #1E8CFF; color: #fff; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2858"/><stop offset=".45" stop-color="#8E4A7E"/><stop offset=".68" stop-color="#E77A62"/><stop offset=".8" stop-color="#F7B267"/></linearGradient>
+    <g id="pic">
+      <rect width="393" height="524" fill="url(#sky)"/>
+      <circle cx="330" cy="258" r="34" fill="#FFE3A0" opacity=".9"/>
+      <path d="M0 392 Q70 352 150 380 T300 366 T393 384 V524 H0 Z" fill="#3B2C5C"/>
+      <path d="M0 430 Q120 404 230 424 T393 416 V524 H0 Z" fill="#241B3D"/>
+      <!-- three friends, drawn flat -->
+      <path d="M52 524 V420 Q52 372 112 372 Q172 372 172 420 V524 Z" fill="#E6B24A"/>
+      <path d="M222 524 V424 Q222 376 282 376 Q342 376 342 424 V524 Z" fill="#D95B5B"/>
+      <path d="M132 524 V408 Q132 356 196 356 Q260 356 260 408 V524 Z" fill="#3E7CB1"/>
+      <circle cx="112" cy="326" r="31" fill="#E9B998"/><path d="M80 322 Q82 290 112 290 Q142 290 144 322 Q128 304 80 322 Z" fill="#2A1B14"/>
+      <circle cx="282" cy="330" r="31" fill="#F1CDAE"/><path d="M250 332 Q246 292 282 292 Q318 292 314 332 Q306 310 282 308 Q258 310 250 332 Z" fill="#B5652E"/>
+      <circle cx="196" cy="306" r="33" fill="#8C5A3C"/><path d="M162 302 Q162 266 196 266 Q230 266 230 302 Q214 284 162 302 Z" fill="#17110E"/>
+      <path d="M100 336 Q112 346 124 336 M270 340 Q282 350 294 340 M183 318 Q196 330 209 318" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+    </g>
+  </defs>
+</svg>
+<div id="stage">
+  <div class="caption" id="cap1">Group photo, taken.</div>
+  <div class="caption" id="cap2">Hold the thumbnail.<br><span class="dim">It knows who's in it.</span></div>
+  <div class="caption" id="cap3">Sent to all three.<br><span class="dim">Before anyone asks.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <div class="ctl" style="left:20px"><svg width="36" height="36" viewBox="0 0 36 36"><path d="M20 8 L12 20 H18 L16 28 L24 16 H18 Z" fill="#fff"/></svg></div>
+        <div class="ctl" style="right:20px"><svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="8.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="18" cy="18" r="3.2" fill="#fff"/></svg></div>
+        <div id="vf"><svg width="393" height="524" viewBox="0 0 393 524"><use href="#pic"/></svg></div>
+        <div id="zoom"><span style="left:8px">.5</span><span class="on" style="left:51px">1×</span><span style="left:94px">2</span></div>
+        <div class="mode" style="left:61.5px">VIDEO</div><div class="mode on" style="left:151.5px">PHOTO</div><div class="mode" style="left:246.5px">PORTRAIT</div>
+        <div id="shutter"></div>
+        <div id="flip"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21 a9.5 9.5 0 0 1 17 -3 M33 27 a9.5 9.5 0 0 1 -17 3"/><path d="M32.5 12.5 V18 H27 M15.5 35.5 V30 H21"/></svg></div>
+      </div>
+
+      <div id="target"><svg width="48" height="48" viewBox="46 216 300 300" preserveAspectRatio="xMidYMid slice"><use href="#pic"/></svg></div>
+      <div id="faces"><span class="avatar av-n">N</span><span class="avatar av-m">M</span><span class="avatar av-j">J</span></div>
+      <div class="glass" id="sent"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#30D158"/><path d="M4.6 8.3 L7 10.6 L11.4 5.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Delivered to 3</div>
+
+      <div id="card">
+        <div id="preview"><svg width="52" height="52" viewBox="46 216 300 300" preserveAspectRatio="xMidYMid slice"><use href="#pic"/></svg></div>
+        <div class="title">Send to everyone in it</div>
+        <div class="sub">3 people recognised</div>
+        <div class="rule" style="top:84px"></div>
+        <div class="person" style="left:18px"><span class="avatar av-n">N</span>Nathan</div>
+        <div class="person" style="left:124px"><span class="avatar av-m">M</span>Maya</div>
+        <div class="person" style="left:216px"><span class="avatar av-j">J</span>Jo</div>
+        <div class="pill" id="send">Send to 3</div>
+      </div>
+      <div id="touch"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. The people and the photo are illustrations.</div>
+</div>
+
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, chrome, run, back, P, T } = Concept;
+chrome("6:48");
+run({
+  duration: 9.0,
+  hold: [52, 742],           // on the thumbnail of the photo just taken
+  tap: [178, 658],           // on "Send to 3"
+  render(t, b) {
+    $("content").style.opacity = 1 - 0.6 * b.open; $("content").style.filter = `blur(${3 * b.open}px)`;
+    $("target").style.transform = `scale(${1 + 0.1 * b.lifted + 0.04 * b.press1})`;
+    $("send").style.transform = `scale(${1 - 0.04 * b.press2})`; $("send").style.filter = `brightness(${1 - 0.18 * b.press2})`;
+    // after the tap a small pill above the thumbnail confirms it
+    const p = P(t, T.DONE, 0.45);
+    $("sent").style.opacity = Math.min(1, p * 3); $("sent").style.transform = `scale(${0.6 + 0.4 * back(p)})`;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+# Clock concept: skip tomorrow's alarm
+
+Date: 2026-12-03. Status: new idea, first of five concepts outside Messages. Mock-up as an animation page in `mockups/clock-skip-alarm/` and a concept video in the same format as the Messages series.
+
+## The idea
+
+A repeating alarm knows when tomorrow is a day off in your calendar. It says so under its label, and a press and hold offers to skip that one morning.
+
+- Today: `7:00 AM` / `Work, every weekday`
+- Concept: `7:00 AM` / `Work, every weekday` / `Labor Day tomorrow`
+
+## The problem it solves
+
+Everyone has been woken at 7 on a holiday. The other failure is worse: you turn the alarm off the night before and forget to turn it back on. A one-day skip fixes both, because the alarm stays on.
+
+## The states
+
+1. **The line.** The alarm row carries an orange line with a calendar glyph: `Labor Day tomorrow`. It shows only when the next ring falls on an all-day holiday or a day marked off in the calendar.
+2. **Hold the alarm.** The row lifts, the list falls back, and a card springs out under it.
+3. **Skipped.** The line becomes `Skipped Mon · next Tue 7:00 AM`. The switch stays green.
+
+The card:
+
+| Line | Text |
+|---|---|
+| Title | `Tomorrow is Labor Day` |
+| Source | `From your calendar · Mon, Sep 7` |
+| Big | `Tue 7:00 AM` |
+| Under it | `next ring if you skip tomorrow` |
+| Buttons | `Skip tomorrow` (orange) and `Keep it` |
+
+## Rules
+
+- The line appears the evening before, never earlier. It is passive and sends no notification.
+- A skip applies to one ring. The repeat rule is untouched.
+- A skipped alarm can be brought back with the same hold: the button reads `Ring tomorrow after all`.
+- The nearest real feature is the Sleep schedule, which can change the next wake-up only. Regular alarms cannot do this as far as the author knows; check the current iOS before posting.
+
+## The concept video
+
+`presentation/video/clock-skip-alarm.mp4`, 9 seconds, 2160 × 3840 at 30 frames a second.
+
+| Time | What happens | Caption |
+|---|---|---|
+| 0.0 | The phone rises in. The alarm list is up and the 7:00 alarm already carries `Labor Day tomorrow`. | Alarm set for 7. Tomorrow's a holiday. |
+| 1.9 | A finger lands on the alarm. | Hold the alarm. It knows you're off. |
+| 2.25 | The card springs out. The finger lifts at 3.0 and the card stays. | |
+| 5.15 | A tap on `Skip tomorrow`. The card closes at 5.5. | |
+| 5.65 | The line changes to `Skipped Mon · next Tue 7:00 AM`. | Skipped once. Back on Tuesday by itself. |
+| 8.5 | Fade to black, ready to loop. | |
+
+```sh
+node scripts/render-imessage-video.js --page mockups/clock-skip-alarm/animation.html --scale 2 --out presentation/video/clock-skip-alarm.mp4
+```
+
+## Files
+
+```
+docs/new-ideas/clock-skip-alarm-brief.md            this brief
+mockups/clock-skip-alarm/animation.html             the scene; also the source of the stills
+mockups/concept-shared/stage.css, stage.js          the stage, the captions and the hold-then-tap beats, shared by all five
+presentation/screenshots/clock-skip-alarm/*.png     stills at 1179 × 2556 (before, hold, after)
+presentation/video/clock-skip-alarm.mp4             the concept video
+```
+
+## Assumptions
+
+- It is Sunday 6 September 2026, 10:30 PM. Labor Day is Monday 7 September 2026.
+- The alarms and the calendar are fictional.

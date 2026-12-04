@@ -1,0 +1,72 @@
+// Shared stage logic for the Apple concept videos. Every visual state is a pure function of t (seconds),
+// so frames can be rendered out of order. A scene page calls Concept.run({ duration, captions, hold, tap, render }).
+(function () {
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const P = (t, start, dur) => clamp((t - start) / dur, 0, 1);
+  const outCubic = p => 1 - Math.pow(1 - p, 3);
+  const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
+  const lerp = (a, b, p) => a + (b - a) * p;
+
+  // The beats every clip in the series shares.
+  const T = { DOWN: 1.9, POP: 2.25, LIFT: 3.0, TAP: 5.15, CLOSE: 5.5, DONE: 5.65 };
+
+  // Status bar and home indicator, the same on every screen.
+  function chrome(time, opts) {
+    const o = opts || {};
+    const s = $("screen");
+    s.insertAdjacentHTML("beforeend",
+      `<div id="status-time">${time}</div>
+       <svg id="status-right" width="80" height="16" viewBox="290 20 80 16">
+        <rect x="294" y="31" width="3.5" height="4" rx="1" fill="#fff"/><rect x="299" y="29" width="3.5" height="6" rx="1" fill="#fff"/><rect x="304" y="27" width="3.5" height="8" rx="1" fill="#fff"/><rect x="309" y="25" width="3.5" height="10" rx="1" fill="#fff"/>
+        <text x="318" y="35" font-size="12" font-weight="600" fill="#fff" font-family="-apple-system, system-ui">5G</text>
+        <rect x="340" y="23" width="25" height="12.5" rx="4" stroke="#fff" stroke-opacity="0.35" stroke-width="1" fill="none"/><rect x="341.5" y="24.5" width="22" height="9.5" rx="2.5" fill="#fff"/><rect x="366" y="27" width="1.5" height="4.5" rx="0.75" fill="#fff" fill-opacity="0.4"/>
+       </svg>` + (o.home === false ? "" : `<div id="home"></div>`));
+  }
+
+  // Shared hold-then-tap state: press on the target, the card springs out and stays, a tap on its button, the card closes.
+  function beats(t) {
+    const press1 = outCubic(P(t, T.DOWN, 0.25)) * (1 - outCubic(P(t, T.LIFT, 0.25)));
+    const press2 = outCubic(P(t, T.TAP, 0.16)) * (1 - outCubic(P(t, T.TAP + 0.3, 0.2)));
+    const close = outCubic(P(t, T.CLOSE, 0.25));
+    const open = Math.min(outCubic(P(t, T.POP, 0.3)), 1 - close);       // 0..1, how present the card is
+    const cardOpacity = Math.min(1, P(t, T.POP, 0.2) * 3) * (1 - close);
+    const cardScale = (0.9 + 0.1 * back(P(t, T.POP, 0.45))) * (1 - 0.05 * close);
+    const lifted = Math.max(press1, open);                               // the held element stays lifted while the card is up
+    const done = outCubic(P(t, T.DONE, 0.45));                           // the result settling in
+    return { press1, press2, close, open, cardOpacity, cardScale, lifted, done };
+  }
+
+  function run(scene) {
+    const q = new URLSearchParams(location.search);
+    if (q.has("still")) document.documentElement.classList.add("still");
+    const D = scene.duration || 9.0;
+    const caps = scene.captions || [["cap1", 0.4, 1.8], ["cap2", 2.0, 5.5], ["cap3", 5.9, D - 0.4]];
+    const touch = $("touch"), card = $("card");
+    function seek(t) {
+      t = ((t % D) + D) % D;
+      $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, D - 0.5, 0.5));
+      const rise = outCubic(P(t, 0, 0.9));
+      $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${1.75 + 0.035 * (t / D)})`;
+      for (const [id, s, e] of caps) {
+        const pin = outCubic(P(t, s, 0.45));
+        const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;
+      }
+      const b = beats(t);
+      // one finger: first on the hold target, later on the card's button
+      const second = t >= T.TAP - 0.15;
+      const [x, y] = second ? scene.tap : scene.hold;
+      const press = second ? b.press2 : b.press1;
+      touch.style.left = (x - 32) + "px"; touch.style.top = (y - 32) + "px";
+      touch.style.opacity = 0.9 * press; touch.style.transform = `scale(${0.6 + 0.4 * press})`;
+      card.style.opacity = b.cardOpacity; card.style.transform = `scale(${b.cardScale})`;
+      scene.render(t, b);
+      return t;
+    }
+    window.seek = seek; window.DURATION = D;
+    if (q.has("t")) seek(parseFloat(q.get("t")));
+    else { const t0 = performance.now(); (function loop() { seek((performance.now() - t0) / 1000); requestAnimationFrame(loop); })(); }
+  }
+
+  window.Concept = { $, clamp, P, outCubic, back, lerp, T, chrome, beats, run };
+})();

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallet: split a payment where it sits (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  .nav { top: 56px; width: 44px; height: 44px; border-radius: 22px; }
+  #paycard { position: absolute; left: 24px; top: 110px; width: 345px; height: 190px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(135deg, #12806C 0%, #0B5563 55%, #0A3550 100%); box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset; }
+  #paycard::before { content: ""; position: absolute; left: 190px; top: -90px; width: 280px; height: 280px; border-radius: 140px; background: rgba(255,255,255,.07); }
+  #paycard::after { content: ""; position: absolute; left: 120px; top: 60px; width: 300px; height: 300px; border-radius: 150px; background: rgba(255,255,255,.05); }
+  #paycard .nm { position: absolute; left: 20px; bottom: 18px; font-size: 19px; font-weight: 600; z-index: 1; }
+  #paycard .no { position: absolute; right: 20px; bottom: 19px; font-size: 15px; color: rgba(255,255,255,.8); letter-spacing: 1px; z-index: 1; }
+  #heading { left: 20px; top: 322px; font-size: 22px; font-weight: 700; }
+  #group { position: absolute; left: 16px; top: 362px; width: 361px; height: 378px; border-radius: 16px; background: #1C1C1E; }
+  .tx { position: absolute; left: 16px; width: 361px; height: 72px; }
+  .tx .ico { position: absolute; left: 14px; top: 16px; width: 40px; height: 40px; border-radius: 10px; font-size: 19px; font-weight: 600; line-height: 40px; text-align: center; }
+  .tx .nm { position: absolute; left: 66px; top: 15px; font-size: 17px; font-weight: 600; line-height: 22px; }
+  .tx .sb { position: absolute; left: 66px; top: 38px; font-size: 13px; color: #8E8E93; line-height: 18px; }
+  .tx .amt { position: absolute; right: 34px; top: 24px; font-size: 17px; line-height: 22px; }
+  .tx .chev { position: absolute; right: 14px; top: 29px; }
+  .tx .sep { position: absolute; left: 66px; right: 0; top: 0; height: .5px; background: rgba(255,255,255,.12); }
+  #target { top: 362px; height: 90px; border-radius: 16px; transform-origin: 50% 50%; }
+  .line { position: absolute; left: 66px; top: 60px; font-size: 13px; line-height: 18px; color: #8E8E93; white-space: nowrap; }
+  .line .avatar { width: 18px; height: 18px; line-height: 18px; font-size: 10px; margin-right: 6px; vertical-align: top; }
+  .line svg { vertical-align: -3px; margin-right: 6px; }
+  #line-b { opacity: 0; }
+  #card { left: 30px; top: 460px; height: 196px; transform-origin: 20% 0%; }
+  .share { position: absolute; top: 82px; }
+  .share .avatar { position: absolute; left: 0; top: 2px; width: 36px; height: 36px; line-height: 36px; font-size: 16px; }
+  .share .who { position: absolute; left: 46px; top: 0; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  .share .amt { position: absolute; left: 46px; top: 17px; font-size: 20px; font-weight: 600; line-height: 24px; letter-spacing: -0.2px; }
+  #request { left: 18px; top: 136px; width: 280px; background: #fff; color: #000; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Dinner was $85.60.<br><span class="dim">You paid.</span></div>
+  <div class="caption" id="cap2">Hold the payment.<br><span class="dim">Split it right there.</span></div>
+  <div class="caption" id="cap3">Requested.<br><span class="dim">No math, no awkward text.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <div class="glass nav" style="left:16px"><svg width="44" height="44" viewBox="0 0 44 44"><path d="M25 13 L16 22 L25 31" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="glass nav" style="right:16px"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="14" cy="22" r="2.2" fill="#fff"/><circle cx="22" cy="22" r="2.2" fill="#fff"/><circle cx="30" cy="22" r="2.2" fill="#fff"/></svg></div>
+        <div id="paycard"><div class="nm">Everyday</div><div class="no">•••• 4417</div></div>
+        <div class="abs" id="heading">Latest Transactions</div>
+        <div id="group"></div>
+        <div class="tx" style="top:452px"><div class="sep"></div><div class="ico" style="background:#6B4A2E">E</div><div class="nm">Elmwood Roasters</div><div class="sb">Coffee · Yesterday</div><div class="amt">$5.75</div><svg class="chev" width="7" height="13" viewBox="0 0 7 13"><path d="M1 1 L6 6.5 L1 12" stroke="#5A5A5F" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tx" style="top:524px"><div class="sep"></div><div class="ico" style="background:#2D5FA8">B</div><div class="nm">Bay Transit</div><div class="sb">Transit · Monday</div><div class="amt">$3.20</div><svg class="chev" width="7" height="13" viewBox="0 0 7 13"><path d="M1 1 L6 6.5 L1 12" stroke="#5A5A5F" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tx" style="top:596px"><div class="sep"></div><div class="ico" style="background:#2E7D4F">C</div><div class="nm">Corner Market</div><div class="sb">Groceries · Monday</div><div class="amt">$23.18</div><svg class="chev" width="7" height="13" viewBox="0 0 7 13"><path d="M1 1 L6 6.5 L1 12" stroke="#5A5A5F" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tx" style="top:668px"><div class="sep"></div><div class="ico" style="background:#B5722A">P</div><div class="nm">Page Turner Books</div><div class="sb">Books · Sunday</div><div class="amt">$18.40</div><svg class="chev" width="7" height="13" viewBox="0 0 7 13"><path d="M1 1 L6 6.5 L1 12" stroke="#5A5A5F" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+
+      <div class="tx" id="target">
+        <div class="ico" style="background:#7A3E5B">F</div>
+        <div class="nm">Fig &amp; Thistle</div>
+        <div class="sb">Dinner · Yesterday</div>
+        <div class="line" id="line-a"><span class="avatar av-n">N</span>With Nathan</div>
+        <div class="line" id="line-b"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#30D158"/><path d="M4.6 8.3 L7 10.6 L11.4 5.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Requested $42.80 from Nathan</div>
+        <div class="amt">$85.60</div>
+        <svg class="chev" width="7" height="13" viewBox="0 0 7 13"><path d="M1 1 L6 6.5 L1 12" stroke="#5A5A5F" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div id="card">
+        <div class="title">Split $85.60</div>
+        <div class="sub">Fig &amp; Thistle · with Nathan</div>
+        <div class="rule" style="top:68px"></div>
+        <div class="share" style="left:18px"><span class="avatar av-y">Me</span><div class="who">You</div><div class="amt">$42.80</div></div>
+        <div class="share" style="left:166px"><span class="avatar av-n">N</span><div class="who">Nathan</div><div class="amt">$42.80</div></div>
+        <div class="pill" id="request">Request $42.80</div>
+      </div>
+      <div id="touch"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. People, places and amounts are fictional.</div>
+</div>
+
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, chrome, run } = Concept;
+chrome("9:12");
+run({
+  duration: 9.0,
+  hold: [150, 407],          // on the dinner payment
+  tap: [188, 618],           // on "Request $42.80"
+  render(t, b) {
+    $("content").style.opacity = 1 - 0.65 * b.open; $("content").style.filter = `blur(${3 * b.open}px)`;
+    const g = b.lifted;
+    $("target").style.background = `rgba(${28 + 16 * g},${28 + 16 * g},${30 + 16 * g},${g})`;
+    $("target").style.transform = `scale(${1 + 0.012 * b.lifted + 0.012 * b.press1})`;
+    $("request").style.transform = `scale(${1 - 0.04 * b.press2})`; $("request").style.filter = `brightness(${1 - 0.2 * b.press2})`;
+    $("line-a").style.opacity = 1 - b.done; $("line-b").style.opacity = b.done;
+    $("line-b").style.transform = `translateY(${(1 - b.done) * 6}px)`;
+  }
+});
+</script>
+</body>
+</html>

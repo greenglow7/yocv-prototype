@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clock: skip tomorrow's alarm (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  #edit { left: 16px; top: 56px; height: 44px; padding: 0 18px; border-radius: 22px; font-size: 17px; line-height: 44px; }
+  #add { right: 16px; top: 56px; width: 44px; height: 44px; border-radius: 22px; }
+  #title { left: 20px; top: 110px; font-size: 34px; font-weight: 700; letter-spacing: .3px; }
+  .alarm { position: absolute; left: 8px; width: 377px; height: 104px; border-radius: 22px; }
+  .alarm .time { position: absolute; left: 12px; top: 6px; font-size: 58px; font-weight: 300; line-height: 64px; letter-spacing: -1px; }
+  .alarm .time small { font-size: 30px; font-weight: 300; margin-left: 3px; letter-spacing: 0; }
+  .alarm .label { position: absolute; left: 14px; top: 72px; font-size: 15px; line-height: 18px; }
+  .alarm.off { color: #8E8E93; }
+  .toggle { position: absolute; right: 12px; top: 26px; width: 51px; height: 31px; border-radius: 16px; background: #30D158; }
+  .toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; }
+  .off .toggle { background: #39393D; } .off .toggle::after { right: auto; left: 2px; }
+  .sep { position: absolute; left: 20px; right: 0; height: .5px; background: rgba(255,255,255,.14); }
+  #target { top: 166px; height: 126px; transform-origin: 50% 50%; }
+  .line { position: absolute; left: 14px; top: 96px; font-size: 14px; line-height: 18px; color: #FF9F0A; white-space: nowrap; }
+  .line svg { vertical-align: -2px; margin-right: 5px; }
+  #line-b { opacity: 0; }
+  #tabs { left: 24px; top: 762px; width: 345px; height: 62px; border-radius: 31px; }
+  .tab { position: absolute; top: 4px; width: 84px; height: 54px; border-radius: 27px; text-align: center; font-size: 10px; font-weight: 500; color: #fff; }
+  .tab svg { display: block; margin: 7px auto 2px; }
+  .tab.on { background: rgba(255,255,255,.1); color: #FF9F0A; }
+  #card { left: 20px; top: 300px; height: 200px; transform-origin: 15% 0%; }
+  #card .big { position: absolute; left: 18px; top: 80px; font-size: 26px; font-weight: 600; letter-spacing: -0.4px; line-height: 30px; }
+  #card .l1 { position: absolute; left: 18px; top: 113px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #skip { left: 18px; top: 140px; width: 136px; background: #FF9F0A; color: #000; }
+  #keep { left: 162px; top: 140px; width: 136px; background: rgba(255,255,255,.1); color: #fff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Alarm set for 7.<br><span class="dim">Tomorrow's a holiday.</span></div>
+  <div class="caption" id="cap2">Hold the alarm.<br><span class="dim">It knows you're off.</span></div>
+  <div class="caption" id="cap3">Skipped once.<br><span class="dim">Back on Tuesday by itself.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <div class="glass" id="edit">Edit</div>
+        <div class="glass" id="add"><svg width="44" height="44" viewBox="0 0 44 44"><path d="M22 14 V30 M14 22 H30" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+        <div class="abs" id="title">Alarms</div>
+        <div class="sep" style="top:293px"></div>
+        <div class="alarm off" style="top:294px"><div class="time">8:30<small>AM</small></div><div class="label">Weekends</div><div class="toggle"></div></div>
+        <div class="sep" style="top:398px"></div>
+        <div class="alarm" style="top:399px"><div class="time">6:15<small>AM</small></div><div class="label">Gym, Tue and Thu</div><div class="toggle"></div></div>
+        <div class="sep" style="top:503px"></div>
+        <div class="alarm off" style="top:504px"><div class="time">9:45<small>PM</small></div><div class="label">Wind down, every day</div><div class="toggle"></div></div>
+        <div class="sep" style="top:608px"></div>
+        <div class="glass" id="tabs">
+          <div class="tab" style="left:5px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12 H21"/></svg>World Clock</div>
+          <div class="tab on" style="left:89px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF9F0A" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9 V13 L15 15 M4.5 5.5 L7.5 3 M19.5 5.5 L16.5 3"/></svg>Alarms</div>
+          <div class="tab" style="left:173px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5 V9 M10 3 H14 M12 3 V6"/></svg>Stopwatch</div>
+          <div class="tab" style="left:257px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 12 L15.5 7.5 M12 3.5 V6"/></svg>Timers</div>
+        </div>
+      </div>
+
+      <div class="alarm" id="target">
+        <div class="time">7:00<small>AM</small></div>
+        <div class="label">Work, every weekday</div>
+        <div class="line" id="line-a"><svg width="13" height="13" viewBox="0 0 13 13"><rect x="1" y="2" width="11" height="10" rx="2.5" fill="none" stroke="#FF9F0A" stroke-width="1.4"/><path d="M1.5 5.2 H11.5 M4 .8 V3 M9 .8 V3" stroke="#FF9F0A" stroke-width="1.4" stroke-linecap="round"/></svg>Labor Day tomorrow</div>
+        <div class="line" id="line-b"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.6" fill="none" stroke="#FF9F0A" stroke-width="1.4"/><path d="M3.8 6.7 L5.8 8.6 L9.3 4.6" fill="none" stroke="#FF9F0A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Skipped Mon · next Tue 7:00 AM</div>
+        <div class="toggle"></div>
+      </div>
+
+      <div id="card">
+        <div class="title">Tomorrow is Labor Day</div>
+        <div class="sub">From your calendar · Mon, Sep 7</div>
+        <div class="rule" style="top:68px"></div>
+        <div class="big">Tue 7:00 AM</div>
+        <div class="l1">next ring if you skip tomorrow</div>
+        <div class="pill" id="skip">Skip tomorrow</div>
+        <div class="pill" id="keep">Keep it</div>
+      </div>
+      <div id="touch"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. The alarms and the calendar are fictional.</div>
+</div>
+
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, chrome, run } = Concept;
+chrome("10:30");
+run({
+  duration: 9.0,
+  hold: [150, 218],          // on the 7:00 alarm
+  tap: [106, 462],           // on "Skip tomorrow"
+  render(t, b) {
+    // the list falls back while the held alarm lifts
+    $("content").style.opacity = 1 - 0.65 * b.open; $("content").style.filter = `blur(${3 * b.open}px)`;
+    const g = 28 * b.lifted;
+    $("target").style.background = `rgba(${g + 2},${g + 2},${g + 4},${b.lifted})`;
+    $("target").style.transform = `scale(${1 + 0.012 * b.lifted + 0.012 * b.press1})`;
+    $("skip").style.transform = `scale(${1 - 0.05 * b.press2})`; $("skip").style.filter = `brightness(${1 - 0.18 * b.press2})`;
+    // the line under the label changes once the skip is confirmed
+    $("line-a").style.opacity = 1 - b.done; $("line-b").style.opacity = b.done;
+    $("line-b").style.transform = `translateY(${(1 - b.done) * 6}px)`;
+  }
+});
+</script>
+</body>
+</html>

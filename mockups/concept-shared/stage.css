@@ -1,0 +1,40 @@
+/* Shared stage for the Apple concept videos: backdrop, captions, phone, status bar, hold card, touch ring, still mode. */
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0a0b10; }
+body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; width: 1080px; height: 1920px;
+  background: radial-gradient(900px 760px at 50% 14%, #2c3150 0%, #15182a 48%, #0a0b10 100%); }
+.caption { position: absolute; top: 150px; left: 0; width: 1080px; padding: 0 90px; box-sizing: border-box; text-align: center;
+  color: #fff; font-size: 54px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.15; opacity: 0; }
+.caption .dim { color: rgba(255,255,255,.55); }
+#disclaimer { position: absolute; bottom: 52px; left: 0; width: 1080px; text-align: center; color: rgba(255,255,255,.4); font-size: 22px; }
+#phone { position: absolute; left: 196px; top: 330px; width: 393px; height: 852px; transform-origin: 0 0; }
+#frame { position: absolute; left: -12px; top: -12px; width: 417px; height: 876px; border-radius: 59px; background: #1a1a1e;
+  box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.14) inset; }
+#screen { position: absolute; inset: 0; border-radius: 47px; overflow: hidden; background: #000; color: #fff; }
+#content { position: absolute; inset: 0; }
+#status-time { position: absolute; left: 26px; top: 20px; width: 56px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
+#status-right { position: absolute; left: 290px; top: 20px; }
+#home { position: absolute; left: 127px; top: 841px; width: 139px; height: 5px; border-radius: 2.5px; background: #fff; }
+.glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
+.abs { position: absolute; }
+.gray { color: #8E8E93; }
+.avatar { display: inline-block; border-radius: 50%; color: #fff; text-align: center; font-weight: 500; }
+.av-n { background: linear-gradient(#5E6BAA, #3B4477); }
+.av-m { background: linear-gradient(#C9735B, #9A4A3A); }
+.av-j { background: linear-gradient(#4E9A7A, #2F6B54); }
+.av-y { background: linear-gradient(#8E8E93, #5A5A60); }
+/* the card that springs out on hold */
+#card { position: absolute; width: 316px; white-space: nowrap; border-radius: 22px; background: rgba(30,30,33,.97);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 18px 40px rgba(0,0,0,.5); opacity: 0; }
+#card .title { position: absolute; left: 18px; top: 16px; font-size: 17px; font-weight: 600; line-height: 20px; }
+#card .sub { position: absolute; left: 18px; top: 40px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+#card .rule { position: absolute; left: 18px; right: 18px; height: .5px; background: rgba(255,255,255,.12); }
+.pill { position: absolute; height: 44px; border-radius: 22px; font-size: 16px; font-weight: 600; line-height: 44px; text-align: center; }
+#touch { position: absolute; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16);
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
+/* still mode (?still=1): the phone screen alone fills a 393 x 852 viewport, for PNG exports */
+html.still, html.still body { width: 393px; height: 852px; background: #000; }
+html.still #stage { width: 393px; height: 852px; background: none; opacity: 1 !important; }
+html.still .caption, html.still #disclaimer, html.still #frame { display: none; }
+html.still #phone { left: 0; top: 0; transform: none !important; }
+html.still #screen { border-radius: 0; }

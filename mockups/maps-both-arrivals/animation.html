@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maps: both arrival times (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  #map { position: absolute; left: 0; top: 0; }
+  #banner { position: absolute; left: 12px; top: 56px; width: 369px; height: 86px; border-radius: 24px; background: #1C1C1E; box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 10px 24px rgba(0,0,0,.4); }
+  #banner svg { position: absolute; left: 20px; top: 21px; }
+  #banner .dist { position: absolute; left: 82px; top: 11px; font-size: 30px; font-weight: 700; line-height: 36px; letter-spacing: -0.4px; }
+  #banner .road { position: absolute; left: 82px; top: 48px; font-size: 19px; line-height: 24px; color: rgba(255,255,255,.72); }
+  #target { position: absolute; left: 12px; top: 712px; width: 369px; height: 116px; border-radius: 28px; background: rgba(30,30,33,.97); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 -6px 24px rgba(0,0,0,.35); transform-origin: 50% 50%; }
+  .stat { position: absolute; top: 10px; }
+  .stat b { display: block; font-size: 30px; font-weight: 600; line-height: 34px; letter-spacing: -0.4px; }
+  .stat span { display: block; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #end { right: 14px; top: 13px; width: 72px; background: #FF453A; color: #fff; font-size: 17px; }
+  #target .rule { position: absolute; left: 20px; right: 20px; top: 70px; height: .5px; background: rgba(255,255,255,.12); }
+  .line { position: absolute; left: 20px; top: 81px; font-size: 14px; line-height: 22px; white-space: nowrap; }
+  .line .avatar { width: 22px; height: 22px; line-height: 22px; font-size: 11px; margin-right: 8px; vertical-align: top; }
+  .line svg { vertical-align: -4px; margin-right: 8px; }
+  #line-b { opacity: 0; }
+  #card { left: 12px; top: 496px; width: 369px; height: 206px; transform-origin: 50% 100%; }
+  .who { position: absolute; left: 18px; font-size: 15px; line-height: 20px; }
+  .at { position: absolute; right: 18px; font-size: 15px; font-weight: 600; line-height: 20px; }
+  .track { position: absolute; left: 86px; width: 190px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); }
+  .fill { height: 8px; border-radius: 4px; }
+  #card .note { position: absolute; left: 18px; top: 114px; font-size: 13px; color: #8E8E93; line-height: 16px; }
+  #send { left: 18px; top: 146px; width: 333px; background: rgba(255,255,255,.1); color: #3B9BFF; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Meeting Nathan.<br><span class="dim">Who gets there first?</span></div>
+  <div class="caption" id="cap2">Hold your arrival time.<br><span class="dim">See theirs next to it.</span></div>
+  <div class="caption" id="cap3">One tap tells them.<br><span class="dim">"Running 8 min behind."</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <svg id="map" width="393" height="852" viewBox="0 0 393 852">
+          <rect width="393" height="852" fill="#1a1c21"/>
+          <g transform="rotate(-9 196 440)">
+            <rect x="166" y="316" width="68" height="88" rx="8" fill="#1e2b24"/>
+            <rect x="-60" y="676" width="194" height="150" rx="10" fill="#17222e"/>
+            <g stroke="#2a2e36" stroke-linecap="round" fill="none">
+              <path d="M-80 190 H480 M-80 300 H480 M-80 420 H480 M-80 540 H480 M-80 660 H480 M-80 80 H480 M-80 790 H480" stroke-width="13"/>
+              <path d="M60 -60 V920 M150 -60 V920 M250 -60 V920 M340 -60 V920 M-20 -60 V920 M430 -60 V920" stroke-width="13"/>
+              <path d="M105 190 V300 M295 300 V420 M200 420 V540 M105 540 V660 M295 540 V660" stroke-width="7"/>
+            </g>
+            <text x="262" y="556" font-size="10" fill="#6b7280" font-family="-apple-system, system-ui">College Ave</text>
+            <text x="66" y="436" font-size="10" fill="#6b7280" font-family="-apple-system, system-ui" transform="rotate(-90 66 436)" dx="-40">Ashby St</text>
+            <!-- the way Nathan came, and what he has left -->
+            <path d="M60 190 H250 V300" stroke="#8E7CF0" stroke-width="4" stroke-opacity=".35" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/>
+            <path id="nleft" d="M250 300 H340" stroke="#8E7CF0" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <!-- your route -->
+            <path d="M150 640 V540 H340 V300" stroke="#0B4F9E" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M150 640 V540 H340 V300" stroke="#1E8CFF" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <g transform="translate(340 300) rotate(9)">
+              <circle r="12" fill="#FF453A" stroke="#fff" stroke-width="2.5"/><circle r="4" fill="#fff"/>
+              <text x="-18" y="-18" text-anchor="end" font-size="12" font-weight="600" fill="#fff" stroke="#1a1c21" stroke-width="3" paint-order="stroke" font-family="-apple-system, system-ui">Elmwood Roasters</text>
+            </g>
+            <g id="npin" transform="translate(262 300) rotate(9)">
+              <circle r="15" fill="#4A568F" stroke="#fff" stroke-width="2.5"/>
+              <text y="5" text-anchor="middle" font-size="14" font-weight="500" fill="#fff" font-family="-apple-system, system-ui">N</text>
+            </g>
+            <g transform="translate(150 640) rotate(9)">
+              <circle id="halo" r="26" fill="#1E8CFF" opacity=".18"/>
+              <circle r="15" fill="#fff"/><path d="M0 -9 L7 7 L0 3.5 L-7 7 Z" fill="#1E8CFF" transform="rotate(-9)"/>
+            </g>
+          </g>
+        </svg>
+        <div id="banner">
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 38 V20 Q12 14 18 14 H34 M26 5 L35 14 L26 23"/></svg>
+          <div class="dist">300 ft</div><div class="road">College Ave</div>
+        </div>
+      </div>
+
+      <div id="target">
+        <div class="stat" style="left:20px"><b>6:12</b><span>arrival</span></div>
+        <div class="stat" style="left:120px"><b>9</b><span>min</span></div>
+        <div class="stat" style="left:176px"><b>2.1</b><span>mi</span></div>
+        <div class="pill" id="end">End</div>
+        <div class="rule"></div>
+        <div class="line" id="line-a"><span class="avatar av-n">N</span>Nathan arrives 6:04 <span class="gray">· 8 min before you</span></div>
+        <div class="line" id="line-b"><svg width="22" height="22" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#30D158"/><path d="M4.6 8.3 L7 10.6 L11.4 5.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Sent to Nathan <span class="gray">· Delivered</span></div>
+      </div>
+
+      <div id="card">
+        <div class="title">Meeting at Elmwood Roasters</div>
+        <div class="who" style="top:50px">You</div><div class="track" style="top:56px"><div class="fill" id="bar-you" style="background:#1E8CFF"></div></div><div class="at" style="top:50px">6:12 PM</div>
+        <div class="who" style="top:80px">Nathan</div><div class="track" style="top:86px"><div class="fill" id="bar-n" style="background:#8E7CF0"></div></div><div class="at" style="top:80px">6:04 PM</div>
+        <div class="note">Nathan arrives 8 min before you</div>
+        <div class="pill" id="send">Send "Running 8 min behind"</div>
+      </div>
+      <div id="touch"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. People, places and times are fictional.</div>
+</div>
+
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, chrome, run, outCubic, P, T, lerp } = Concept;
+chrome("6:03");
+const DURATION = 9.0;
+run({
+  duration: DURATION,
+  hold: [150, 746],          // on the arrival bar
+  tap: [196, 664],           // on the one-tap message
+  render(t, b) {
+    $("content").style.opacity = 1 - 0.55 * b.open; $("content").style.filter = `blur(${2.5 * b.open}px)`;
+    $("target").style.transform = `scale(${1 + 0.012 * b.press1})`;
+    // Nathan closes in on the pin while you watch; your own puck breathes
+    const nx = lerp(256, 304, t / DURATION);
+    $("npin").setAttribute("transform", `translate(${nx} 300) rotate(9)`);
+    $("nleft").setAttribute("d", `M${nx} 300 H340`);
+    $("halo").setAttribute("r", 24 + 4 * Math.sin(t * 2.4));
+    // the two bars draw as the card lands: nine minutes against one
+    const draw = outCubic(P(t, T.POP + 0.15, 0.6));
+    $("bar-you").style.width = (190 * draw) + "px"; $("bar-n").style.width = (190 / 9 * draw) + "px";
+    $("send").style.transform = `scale(${1 - 0.03 * b.press2})`; $("send").style.background = `rgba(255,255,255,${0.1 + 0.1 * b.press2})`;
+    $("line-a").style.opacity = 1 - b.done; $("line-b").style.opacity = b.done;
+    $("line-b").style.transform = `translateY(${(1 - b.done) * 6}px)`;
+  }
+});
+</script>
+</body>
+</html>

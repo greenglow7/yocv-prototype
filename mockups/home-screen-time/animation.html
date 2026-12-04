@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Screen: today's time on the long-press menu (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  #wall { position: absolute; inset: 0; background: linear-gradient(162deg, #16234F 0%, #4A3486 42%, #B9507C 76%, #F0966A 100%); }
+  .app { position: absolute; width: 62px; height: 62px; }
+  .app svg { display: block; border-radius: 14.5px; }
+  .app .lb { position: absolute; left: -14px; top: 67px; width: 90px; text-align: center; font-size: 12px; line-height: 15px; color: #fff; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  #search { position: absolute; left: 156.5px; top: 712px; width: 80px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.2); font-size: 13px; line-height: 30px; text-align: center; }
+  #search svg { vertical-align: -1.5px; margin-right: 4px; }
+  #dock { position: absolute; left: 12px; top: 750px; width: 369px; height: 90px; border-radius: 36px; background: rgba(255,255,255,.18); box-shadow: 0 0 0 1px rgba(255,255,255,.1) inset; }
+  #target { transform-origin: 50% 50%; }
+  #paused { position: absolute; left: 0; top: 0; width: 62px; height: 62px; border-radius: 14.5px; background: rgba(0,0,0,.55); opacity: 0; }
+  #paused svg { margin: 18px; border-radius: 0; }
+  #lb-b { opacity: 0; }
+  #lb-b svg { display: inline; vertical-align: -1.5px; margin-right: 3px; border-radius: 0; }
+  #card { left: 27px; top: 258px; width: 262px; height: 264px; border-radius: 24px; background: rgba(44,44,48,.95); transform-origin: 45% 0%; overflow: hidden; }
+  #card .big { position: absolute; left: 16px; top: 12px; font-size: 28px; font-weight: 600; letter-spacing: -0.4px; line-height: 32px; }
+  #card .big span { font-size: 15px; font-weight: 400; color: #8E8E93; letter-spacing: 0; margin-left: 5px; }
+  #card .over { position: absolute; left: 16px; top: 50px; font-size: 13px; line-height: 16px; color: #FF9F0A; }
+  #card .over svg { vertical-align: -1px; margin-right: 4px; }
+  #bars { position: absolute; left: 176px; top: 14px; width: 70px; height: 32px; }
+  #bars i { position: absolute; bottom: 0; width: 6px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  #band { position: absolute; left: 0; top: 80px; width: 262px; height: 8px; background: rgba(0,0,0,.3); }
+  .item { position: absolute; left: 0; width: 262px; height: 44px; font-size: 17px; line-height: 44px; text-indent: 16px; box-shadow: 0 -.5px 0 rgba(255,255,255,.1); }
+  .item svg { position: absolute; right: 16px; top: 11px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">You open it<br><span class="dim">without thinking.</span></div>
+  <div class="caption" id="cap2">Hold the icon.<br><span class="dim">Today's time, right there.</span></div>
+  <div class="caption" id="cap3">Paused until tomorrow.<br><span class="dim">Two hours was enough.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <div id="wall"></div>
+        <div id="grid"></div>
+        <div id="search"><svg width="11" height="11" viewBox="0 0 11 11"><circle cx="4.5" cy="4.5" r="3.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M7.2 7.2 L10 10" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>Search</div>
+        <div id="dock"></div>
+      </div>
+
+      <div class="app" id="target" style="left:119.3px;top:182px">
+        <svg width="62" height="62" viewBox="0 0 62 62"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4F86"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><rect width="62" height="62" fill="url(#lg)"/><path d="M31 31 C25 21 12 22 12 31 C12 40 25 41 31 31 C37 21 50 22 50 31 C50 40 37 41 31 31 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>
+        <div id="paused"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 H20 M6 23 H20 M8 3 V7 C8 10 13 11 13 13 C13 15 8 16 8 19 V23 M18 3 V7 C18 10 13 11 13 13 C13 15 18 16 18 19 V23"/></svg></div>
+        <div class="lb" id="lb-a">Loop</div>
+        <div class="lb" id="lb-b"><svg width="9" height="11" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 H20 M6 23 H20 M8 3 V7 C8 10 13 11 13 13 C13 15 8 16 8 19 V23 M18 3 V7 C18 10 13 11 13 13 C13 15 18 16 18 19 V23"/></svg>Loop</div>
+      </div>
+
+      <div id="card">
+        <div class="big">2h 14m<span>today</span></div>
+        <div class="over"><svg width="10" height="11" viewBox="0 0 10 11"><path d="M5 10 V1.5 M1.2 5 L5 1.2 L8.8 5" fill="none" stroke="#FF9F0A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>47 min over your average</div>
+        <div id="bars"></div>
+        <div id="band"></div>
+        <div class="item" id="pause" style="top:88px;box-shadow:none">Pause until tomorrow<svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 H20 M6 23 H20 M8 3 V7 C8 10 13 11 13 13 C13 15 8 16 8 19 V23 M18 3 V7 C18 10 13 11 13 13 C13 15 18 16 18 19 V23"/></svg></div>
+        <div class="item" style="top:132px">Edit Home Screen<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.7"><rect x="5" y="2" width="12" height="18" rx="3"/><path d="M8.5 7 H13.5 M8.5 10.5 H13.5" stroke-linecap="round"/></svg></div>
+        <div class="item" style="top:176px">Share App<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 13.5 V2.5 M7 6 L11 2.2 L15 6 M6.5 10 H5 V19.5 H17 V10 H15.5"/></svg></div>
+        <div class="item" style="top:220px;color:#FF453A">Remove App<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#FF453A" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="8.5"/><path d="M7 11 H15"/></svg></div>
+      </div>
+      <div id="touch"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. The apps and the numbers are fictional.</div>
+</div>
+
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, chrome, run } = Concept;
+// Generic app tiles, drawn flat. [label, tile background, glyph]
+const G = {
+  Calendar: ['#fff', '<text x="31" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#FF3B30">SUN</text><text x="31" y="50" text-anchor="middle" font-size="33" font-weight="300" fill="#000">6</text>'],
+  Photos: ['#fff', [0, 60, 120, 180, 240, 300].map((a, i) => `<circle cx="${31 + 12 * Math.cos(a * Math.PI / 180)}" cy="${31 + 12 * Math.sin(a * Math.PI / 180)}" r="9.5" fill="${['#FF9F0A', '#FFD60A', '#30D158', '#32ADE6', '#5E5CE6', '#FF375F'][i]}" opacity=".82"/>`).join('')],
+  Camera: ['#77777C', '<rect x="10" y="19" width="42" height="28" rx="7" fill="#2C2C2E"/><rect x="23" y="13" width="16" height="9" rx="3" fill="#2C2C2E"/><circle cx="31" cy="33" r="9.5" fill="#1C1C1E" stroke="#8E8E93" stroke-width="2.5"/><circle cx="45" cy="25" r="1.8" fill="#FFD60A"/>'],
+  Maps: ['#E7EBDD', '<path d="M-4 44 L66 20" stroke="#fff" stroke-width="10"/><path d="M20 -4 L34 66" stroke="#FFD60A" stroke-width="7"/><rect x="38" y="34" width="30" height="30" fill="#A8D88F"/><circle cx="24" cy="24" r="9" fill="#1E8CFF" stroke="#fff" stroke-width="2.5"/><path d="M24 19 L28 28 L24 26 L20 28 Z" fill="#fff"/>'],
+  Clock: ['#000', '<circle cx="31" cy="31" r="24" fill="#fff"/><path d="M31 31 V15 M31 31 L41 37" stroke="#000" stroke-width="3" stroke-linecap="round"/><path d="M31 31 L20 44" stroke="#FF9F0A" stroke-width="1.5" stroke-linecap="round"/><circle cx="31" cy="31" r="2.2" fill="#000"/>'],
+  Weather: ['#3F8FE8', '<circle cx="23" cy="24" r="10" fill="#FFD60A"/><circle cx="29" cy="39" r="9" fill="#fff"/><circle cx="40" cy="36" r="11" fill="#fff"/><rect x="22" y="38" width="28" height="10" rx="5" fill="#fff"/>'],
+  Notes: ['#fff', '<rect width="62" height="17" fill="#FFD60A"/><path d="M11 28 H51 M11 37 H51 M11 46 H38" stroke="#C7C7CC" stroke-width="2.5" stroke-linecap="round"/>'],
+  Mail: ['#2E8BF0', '<rect x="11" y="18" width="40" height="27" rx="5" fill="#fff"/><path d="M13 21 L31 34 L49 21" fill="none" stroke="#2E8BF0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'],
+  Reminders: ['#fff', '<circle cx="16" cy="19" r="4.5" fill="#1E8CFF"/><circle cx="16" cy="31" r="4.5" fill="#FF453A"/><circle cx="16" cy="43" r="4.5" fill="#FF9F0A"/><path d="M26 19 H50 M26 31 H50 M26 43 H44" stroke="#C7C7CC" stroke-width="2.5" stroke-linecap="round"/>'],
+  Wallet: ['#000', '<rect x="10" y="15" width="42" height="14" rx="4" fill="#32ADE6"/><rect x="10" y="22" width="42" height="14" rx="4" fill="#FFD60A"/><rect x="10" y="29" width="42" height="14" rx="4" fill="#30D158"/><rect x="10" y="36" width="42" height="13" rx="4" fill="#FF453A"/>'],
+  Settings: ['#6E6E73', '<circle cx="31" cy="31" r="17" fill="none" stroke="#E5E5EA" stroke-width="7" stroke-dasharray="6.4 4.28"/><circle cx="31" cy="31" r="14" fill="none" stroke="#E5E5EA" stroke-width="3"/><circle cx="31" cy="31" r="5" fill="#E5E5EA"/>'],
+  Files: ['#fff', '<path d="M11 21 Q11 17 15 17 H25 L29 21 H47 Q51 21 51 25 V43 Q51 47 47 47 H15 Q11 47 11 43 Z" fill="#32ADE6"/>'],
+  Health: ['#fff', '<path d="M31 46 C14 35 15 20 24 20 C28 20 30 23 31 25 C32 23 34 20 38 20 C47 20 48 35 31 46 Z" fill="#FF375F"/>'],
+  Phone: ['#30D158', '<path transform="translate(13 13) scale(1.5)" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" fill="#fff"/>'],
+  Browser: ['#fff', '<circle cx="31" cy="31" r="21" fill="#2E8BF0"/><path d="M40 22 L34 34 L28 28 Z" fill="#FF453A"/><path d="M22 40 L28 28 L34 34 Z" fill="#fff"/>'],
+  Messages: ['#30D158', '<ellipse cx="31" cy="29" rx="19" ry="15.5" fill="#fff"/><path d="M19 39 Q18 46 13 49 Q22 49 27 43 Z" fill="#fff"/>'],
+  Music: ['#FF375F', '<path d="M26 42 V19 L44 15 V38" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="21.5" cy="42" rx="5.5" ry="4.5" fill="#fff"/><ellipse cx="39.5" cy="38" rx="5.5" ry="4.5" fill="#fff"/>'],
+};
+const tile = (name, x, y, label) => `<div class="app" style="left:${x}px;top:${y}px"><svg width="62" height="62" viewBox="0 0 62 62" font-family="-apple-system, system-ui"><rect width="62" height="62" fill="${G[name][0]}"/>${G[name][1]}</svg>${label ? `<div class="lb">${name}</div>` : ''}</div>`;
+const X = [27, 119.3, 211.7, 304], Y = [84, 182, 280, 378];
+const ROWS = [['Calendar', 'Photos', 'Camera', 'Maps'], ['Clock', null, 'Weather', 'Notes'], ['Mail', 'Reminders', 'Wallet', 'Settings'], ['Files', 'Health']];
+$("grid").innerHTML = ROWS.map((r, j) => r.map((n, i) => n ? tile(n, X[i], Y[j], true) : '').join('')).join('');
+$("dock").innerHTML = ['Phone', 'Browser', 'Messages', 'Music'].map((n, i) => tile(n, X[i] - 12, 14, false)).join('');
+// the week of screen time, today last and highest
+$("bars").innerHTML = [13, 17, 10, 19, 15, 21, 32].map((h, i) => `<i style="left:${i * 10}px;height:${h}px${i === 6 ? ';background:#FF9F0A' : ''}"></i>`).join('');
+chrome("11:42", { home: false });
+run({
+  duration: 9.0,
+  hold: [150, 213],          // on the app icon
+  tap: [137, 368],           // on "Pause until tomorrow"
+  render(t, b) {
+    // the Home Screen blurs back behind the menu, as it does today
+    $("content").style.filter = `blur(${7 * b.open}px) brightness(${1 - 0.35 * b.open})`;
+    $("target").style.transform = `scale(${1 + 0.07 * b.lifted + 0.03 * b.press1})`;
+    $("pause").style.background = `rgba(255,255,255,${0.14 * b.press2})`;
+    // paused: the icon dims under an hourglass and the label carries one too
+    $("paused").style.opacity = b.done;
+    $("lb-a").style.opacity = (1 - b.open) * (1 - b.done); $("lb-b").style.opacity = (1 - b.open) * b.done;
+  }
+});
+</script>
+</body>
+</html>
