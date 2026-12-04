@@ -14,6 +14,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica
 #content { position: absolute; inset: 0; }
 #status-time { position: absolute; left: 26px; top: 20px; width: 56px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
 #status-right { position: absolute; left: 290px; top: 20px; }
+/* Dynamic Island */
+#island { position: absolute; left: 133.5px; top: 11px; width: 126px; height: 37px; border-radius: 18.5px; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.07); }
+#island::after { content: ""; position: absolute; right: 12px; top: 12.5px; width: 12px; height: 12px; border-radius: 6px; background: radial-gradient(circle at 35% 35%, #27314f, #0a0c15 62%); box-shadow: 0 0 0 1px rgba(255,255,255,.05); }
+/* the line that names the concept, on screen for the whole clip */
+#kicker { position: absolute; top: 94px; left: 0; width: 1080px; text-align: center; color: rgba(255,255,255,.45); font-size: 24px; font-weight: 600; letter-spacing: 3.5px; text-transform: uppercase; }
+html.still #kicker { display: none; }
 #home { position: absolute; left: 127px; top: 841px; width: 139px; height: 5px; border-radius: 2.5px; background: #fff; }
 .glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
 .abs { position: absolute; }

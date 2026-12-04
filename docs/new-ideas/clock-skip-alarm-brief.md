@@ -38,16 +38,18 @@ The card:
 
 ## The concept video
 
-`presentation/video/clock-skip-alarm.mp4`, 9 seconds, 2160 × 3840 at 30 frames a second.
+`presentation/video/clock-skip-alarm.mp4`, 12.5 seconds, 2160 × 3840 at 30 frames a second.
+
+It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The alarm list is up and the 7:00 alarm already carries `Labor Day tomorrow`. | Alarm set for 7. Tomorrow's a holiday. |
-| 1.9 | A finger lands on the alarm. | Hold the alarm. It knows you're off. |
-| 2.25 | The card springs out. The finger lifts at 3.0 and the card stays. | |
-| 5.15 | A tap on `Skip tomorrow`. The card closes at 5.5. | |
-| 5.65 | The line changes to `Skipped Mon · next Tue 7:00 AM`. | Skipped once. Back on Tuesday by itself. |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. The alarm list is up and the 7:00 alarm already carries `Labor Day tomorrow`. | Your 7:00 alarm knows tomorrow is a holiday. |
+| 2.6 | A finger lands on the alarm. | Hold the alarm to skip just tomorrow. |
+| 2.95 | The card springs out. The finger lifts at 3.7 and the card stays. | |
+| 7.3 | A tap on `Skip tomorrow`. The card closes at 7.65. | |
+| 7.8 | The line changes to `Skipped Mon · next Tue 7:00 AM`. | Skipped once. Back on Tuesday by itself. |
+| 12.0 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/clock-skip-alarm/animation.html --scale 2 --out presentation/video/clock-skip-alarm.mp4

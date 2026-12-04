@@ -34,8 +34,8 @@
 </head>
 <body>
 <div id="stage">
-  <div class="caption" id="cap1">Alarm set for 7.<br><span class="dim">Tomorrow's a holiday.</span></div>
-  <div class="caption" id="cap2">Hold the alarm.<br><span class="dim">It knows you're off.</span></div>
+  <div class="caption" id="cap1">Your 7:00 alarm knows<br><span class="dim">tomorrow is a holiday.</span></div>
+  <div class="caption" id="cap2">Hold the alarm<br><span class="dim">to skip just tomorrow.</span></div>
   <div class="caption" id="cap3">Skipped once.<br><span class="dim">Back on Tuesday by itself.</span></div>
 
   <div id="phone">
@@ -88,7 +88,8 @@
 const { $, chrome, run } = Concept;
 chrome("10:30");
 run({
-  duration: 9.0,
+  title: "Clock · Skip tomorrow's alarm",
+  duration: 12.5,
   hold: [150, 218],          // on the 7:00 alarm
   tap: [106, 462],           // on "Skip tomorrow"
   render(t, b) {

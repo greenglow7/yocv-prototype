@@ -55,23 +55,25 @@ Same system as the other two concepts. The plain name capsule is 44 pt tall and 
 
 ## The concept video
 
-`presentation/video/imessage-place.mp4` is a 9 second vertical clip, 2160 × 3840 at 30 frames a second, in the shared format: nothing introduced in stages, the hold before two seconds, a positive payoff.
+`presentation/video/imessage-place.mp4` is a 12 second vertical clip, 2160 × 3840 at 30 frames a second, in the shared format: nothing introduced in stages, the hold before three seconds, a positive payoff.
+
+Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The suggestion is in the thread with the place name underlined. | Nathan suggests a place. |
-| 1.9 | A finger lands on the place name. The bubble lifts. | Hold the name. Open, closing time, how far. |
-| 2.25 | The card springs out under the bubble. The header dims. | |
-| 5.6 | The finger lifts. | |
-| 5.9 to 6.9 | The viewer types `Closes at 6! Mine instead?`. | It closes in 35 minutes. Good to know before you leave. |
-| 7.2 | The message sends. `Delivered`. | |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. The suggestion is in the thread with the place name underlined. | Nathan suggests a place. Is it even open? |
+| 2.6 | A finger lands on the place name. The bubble lifts. | Hold the place name for hours and distance. |
+| 2.95 | The card springs out under the bubble. The header dims. | |
+| 7.3 | The finger lifts. | |
+| 7.7 to 8.9 | The viewer types `Closes at 6! Mine instead?`. | It closes in 35 minutes. Good to know before you leave. |
+| 9.3 | The message sends. `Delivered`. | |
+| 11.5 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/imessage-place/animation.html --scale 2 --out presentation/video/imessage-place.mp4
 ```
 
-Stills come from the same page with `?t=3.5&still=1` at a device scale of 3.
+Stills come from the same page with `?t=5.0&still=1` at a device scale of 3.
 
 ## Files
 
@@ -79,7 +81,7 @@ Stills come from the same page with `?t=3.5&still=1` at a device scale of 3.
 docs/new-ideas/imessage-place-brief.md                  this brief
 mockups/imessage-place/animation.html                   the scene; also the source of the stills
 presentation/screenshots/imessage-place/*.png           stills at 1179 × 2556 (suggestion, card, reply)
-presentation/video/imessage-place.mp4                   the concept video, 9 s, 2160 × 3840
+presentation/video/imessage-place.mp4                   the concept video, 12 s, 2160 × 3840
 ```
 
 ## Out of scope

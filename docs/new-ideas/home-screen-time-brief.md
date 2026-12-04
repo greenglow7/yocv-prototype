@@ -35,16 +35,18 @@ The menu:
 
 ## The concept video
 
-`presentation/video/home-screen-time.mp4`, 9 seconds, 2160 × 3840 at 30 frames a second.
+`presentation/video/home-screen-time.mp4`, 12.5 seconds, 2160 × 3840 at 30 frames a second.
+
+It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in on a Home Screen. | You open it without thinking. |
-| 1.9 | A finger lands on the Loop icon. | Hold the icon. Today's time, right there. |
-| 2.25 | The Home Screen blurs back and the menu springs out. The finger lifts at 3.0 and the menu stays. | |
-| 5.15 | A tap on `Pause until tomorrow`. The menu closes at 5.5. | |
-| 5.65 | The icon dims under an hourglass. | Paused until tomorrow. Two hours was enough. |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in on a Home Screen. | That app you open without thinking. |
+| 2.6 | A finger lands on the Loop icon. | Hold its icon to see today's screen time. |
+| 2.95 | The Home Screen blurs back and the menu springs out. The finger lifts at 3.7 and the menu stays. | |
+| 7.3 | A tap on `Pause until tomorrow`. The menu closes at 7.65. | |
+| 7.8 | The icon dims under an hourglass. | Paused until tomorrow. Two hours was enough. |
+| 12.0 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/home-screen-time/animation.html --scale 2 --out presentation/video/home-screen-time.mp4

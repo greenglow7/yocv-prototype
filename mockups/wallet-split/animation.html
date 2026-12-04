@@ -36,9 +36,9 @@
 </head>
 <body>
 <div id="stage">
-  <div class="caption" id="cap1">Dinner was $85.60.<br><span class="dim">You paid.</span></div>
-  <div class="caption" id="cap2">Hold the payment.<br><span class="dim">Split it right there.</span></div>
-  <div class="caption" id="cap3">Requested.<br><span class="dim">No math, no awkward text.</span></div>
+  <div class="caption" id="cap1">You paid for dinner.<br><span class="dim">Wallet sees it was with Nathan.</span></div>
+  <div class="caption" id="cap2">Hold the payment<br><span class="dim">to split it right there.</span></div>
+  <div class="caption" id="cap3">$42.80 requested.<br><span class="dim">No math, no awkward text.</span></div>
 
   <div id="phone">
     <div id="frame"></div>
@@ -67,7 +67,7 @@
 
       <div id="card">
         <div class="title">Split $85.60</div>
-        <div class="sub">Fig &amp; Thistle · with Nathan</div>
+        <div class="sub">From your calendar · Dinner with Nathan</div>
         <div class="rule" style="top:68px"></div>
         <div class="share" style="left:18px"><span class="avatar av-y">Me</span><div class="who">You</div><div class="amt">$42.80</div></div>
         <div class="share" style="left:166px"><span class="avatar av-n">N</span><div class="who">Nathan</div><div class="amt">$42.80</div></div>
@@ -84,7 +84,8 @@
 const { $, chrome, run } = Concept;
 chrome("9:12");
 run({
-  duration: 9.0,
+  title: "Wallet · Split a payment",
+  duration: 12.5,
   hold: [150, 407],          // on the dinner payment
   tap: [188, 618],           // on "Request $42.80"
   render(t, b) {

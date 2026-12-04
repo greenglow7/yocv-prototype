@@ -35,16 +35,18 @@ The card:
 
 ## The concept video
 
-`presentation/video/camera-send-to-people.mp4`, 9 seconds, 2160 × 3840 at 30 frames a second.
+`presentation/video/camera-send-to-people.mp4`, 12.5 seconds, 2160 × 3840 at 30 frames a second.
+
+It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The camera is open, the photo has just been taken, and three avatars sit on the thumbnail. | Group photo, taken. |
-| 1.9 | A finger lands on the thumbnail. | Hold the thumbnail. It knows who's in it. |
-| 2.25 | The card springs up. The finger lifts at 3.0 and the card stays. | |
-| 5.15 | A tap on `Send to 3`. The card closes at 5.5. | |
-| 5.65 | `Delivered to 3` springs in above the thumbnail. | Sent to all three. Before anyone asks. |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. The camera is open, the photo has just been taken, and three avatars sit on the thumbnail. | Group photo, just taken. The camera sees who's in it. |
+| 2.6 | A finger lands on the thumbnail. | Hold the thumbnail to send it to all of them. |
+| 2.95 | The card springs up. The finger lifts at 3.7 and the card stays. | |
+| 7.3 | A tap on `Send to 3`. The card closes at 7.65. | |
+| 7.8 | `Delivered to 3` springs in above the thumbnail. | Sent to all three. Before anyone asks. |
+| 12.0 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/camera-send-to-people/animation.html --scale 2 --out presentation/video/camera-send-to-people.mp4

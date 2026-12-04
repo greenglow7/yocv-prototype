@@ -94,27 +94,29 @@ The mock-up is three plain SVG files, one per state, in `mockups/imessage-time-z
 
 ## The concept video
 
-`presentation/video/imessage-time-zone.mp4` is an 8.5 second vertical clip, 2160 × 3840 at 30 frames a second (rendered at a device scale of 2 so the 13 and 14 pt text stays crisp), in the style of the animated feature concepts posted on X: a phone on a dark gradient, a caption on top, iOS-style spring motion, a slow push-in, and a clean fade for looping.
+`presentation/video/imessage-time-zone.mp4` is a 12 second vertical clip, 2160 × 3840 at 30 frames a second (rendered at a device scale of 2 so the 13 and 14 pt text stays crisp), in the style of the animated feature concepts posted on X: a phone on a dark gradient, a caption on top, iOS-style spring motion, a slow push-in, and a clean fade for looping.
 
-It is cut for attention: no messages arrive one by one and nothing is introduced in stages. The thread, the shared city and `+10 hrs` are all on screen in the first frame, and the finger is on the capsule before two seconds are up. The hold card is the clip.
+It is cut for attention: no messages arrive one by one and nothing is introduced in stages. The thread, the shared city and `+10 hrs` are all on screen in the first frame, and the finger is on the capsule before three seconds are up. The hold card is the clip.
 
 The beats, in seconds:
 
+Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The thread is already there, and the capsule already reads Nathan and `Cape Town, South Africa · +10 hrs`. | Texting a friend ten hours away. |
-| 0.6 to 1.6 | The viewer types `You up? Quick question`. | |
-| 1.9 | A finger lands on the capsule. It presses and lightens. | Hold their location for their time and weather. |
-| 2.25 | The card springs down: `11:47 PM`, the zone, `10 hours ahead of you`, `63°` Clear, `H:77° L:59°`, `It's late there`. The conversation dims and blurs. | |
-| 5.6 | The finger lifts. The card goes away. | |
-| 6.1 | The draft is deleted letter by letter. The cursor blinks over the empty field. | It's 11:47 PM there. So you wait until morning. |
-| 8.0 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. The thread is already there, and the capsule already reads Nathan and `Cape Town, South Africa · +10 hrs`. | Nathan is ten hours ahead. It says so under the name. |
+| 0.8 to 2.0 | The viewer types `You up? Quick question`. | |
+| 2.6 | A finger lands on the capsule. It presses and lightens. | Hold their location for their time and weather. |
+| 2.95 | The card springs down: `11:47 PM`, the zone, `10 hours ahead of you`, `63°` Clear, `H:77° L:59°`, `It's late there`. The conversation dims and blurs. | |
+| 7.3 | The finger lifts. The card goes away. | |
+| 7.9 | The draft is deleted letter by letter. The cursor blinks over the empty field. | It's 11:47 PM there. So you wait until morning. |
+| 11.5 | Fade to black, ready to loop. | |
 
 How it is made: `mockups/imessage-time-zone/animation.html` draws the whole scene in HTML and CSS. Every visual state is a pure function of a time value, `seek(t)`, so frames can be rendered in any order and the result is identical on every run. Opened in a browser with no query string it plays live; with `?t=6.5` it shows that instant. `scripts/render-imessage-video.js` starts headless Chrome, drives it over the DevTools protocol with Node's built-in WebSocket, captures one PNG per frame, and encodes them with ffmpeg (libx264, crf 18). A full render takes about two minutes on a laptop.
 
 ```sh
 node scripts/render-imessage-video.js                      # full render to presentation/video/
-node scripts/render-imessage-video.js --only 1.0,3.5,6.4   # stills for checking a beat
+node scripts/render-imessage-video.js --only 1.0,5.0,8.2   # stills for checking a beat
 ```
 
 To change a beat, edit the constants at the top of the script block in `animation.html` and render again. ffmpeg is the one tool outside Node and Chrome; install it with Homebrew.
@@ -130,7 +132,7 @@ mockups/imessage-time-zone/3-hold-for-time.svg          State 3, hold the capsul
 mockups/imessage-time-zone/animation.html               the concept animation, seek(t) driven
 scripts/render-imessage-video.js                        renders the animation to MP4
 presentation/screenshots/imessage-time-zone/*.png       3x exports, one per state
-presentation/video/imessage-time-zone.mp4               the concept video, 8.5 s, 2160 × 3840
+presentation/video/imessage-time-zone.mp4               the concept video, 12 s, 2160 × 3840
 ```
 
 ## Done when

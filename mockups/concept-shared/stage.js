@@ -9,14 +9,15 @@
   const lerp = (a, b, p) => a + (b - a) * p;
 
   // The beats every clip in the series shares.
-  const T = { DOWN: 1.9, POP: 2.25, LIFT: 3.0, TAP: 5.15, CLOSE: 5.5, DONE: 5.65 };
+  // The hold comes early because the new thing is on screen from the first frame; the card then stays up long enough to read.
+  const T = { DOWN: 2.6, POP: 2.95, LIFT: 3.7, TAP: 7.3, CLOSE: 7.65, DONE: 7.8 };
 
   // Status bar and home indicator, the same on every screen.
   function chrome(time, opts) {
     const o = opts || {};
     const s = $("screen");
     s.insertAdjacentHTML("beforeend",
-      `<div id="status-time">${time}</div>
+      `<div id="island"></div><div id="status-time">${time}</div>
        <svg id="status-right" width="80" height="16" viewBox="290 20 80 16">
         <rect x="294" y="31" width="3.5" height="4" rx="1" fill="#fff"/><rect x="299" y="29" width="3.5" height="6" rx="1" fill="#fff"/><rect x="304" y="27" width="3.5" height="8" rx="1" fill="#fff"/><rect x="309" y="25" width="3.5" height="10" rx="1" fill="#fff"/>
         <text x="318" y="35" font-size="12" font-weight="600" fill="#fff" font-family="-apple-system, system-ui">5G</text>
@@ -40,8 +41,9 @@
   function run(scene) {
     const q = new URLSearchParams(location.search);
     if (q.has("still")) document.documentElement.classList.add("still");
-    const D = scene.duration || 9.0;
-    const caps = scene.captions || [["cap1", 0.4, 1.8], ["cap2", 2.0, 5.5], ["cap3", 5.9, D - 0.4]];
+    const D = scene.duration || 12.5;
+    const caps = scene.captions || [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.6], ["cap3", 8.0, D - 0.4]];
+    if (scene.title) $("stage").insertAdjacentHTML("afterbegin", `<div id="kicker">${scene.title}</div>`);
     const touch = $("touch"), card = $("card");
     function seek(t) {
       t = ((t % D) + D) % D;

@@ -58,25 +58,27 @@ Same system as the other concepts. Capsule 52 pt tall with the battery glyph at 
 
 ## The concept video
 
-`presentation/video/imessage-battery.mp4` is a 9.5 second vertical clip, 2160 × 3840 at 30 frames a second, in the shared format.
+`presentation/video/imessage-battery.mp4` is a 12.5 second vertical clip, 2160 × 3840 at 30 frames a second, in the shared format.
+
+Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. `Still on for 6?`, `Delivered`, and the capsule already reads `Phone at 3%`. | No reply for twenty minutes. |
-| 0.5 to 1.1 | The viewer types `Hello???`. | |
-| 1.9 | A finger lands on the capsule. | Hold the name. Their battery, shared with you. |
-| 2.25 | The card springs down. | |
-| 5.6 | The finger lifts. | |
-| 5.9 | `Hello???` is deleted. | 3%. Not ghosting you. So you don't double-text. |
-| 6.5 to 7.5 | The viewer types `No stress, see you there`. | |
-| 7.8 | It sends. `Delivered` moves under it. | |
-| 9.0 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. `Still on for 6?`, `Delivered`, and the capsule already reads `Phone at 3%`. | No reply for twenty minutes. Their phone is at 3%. |
+| 0.7 to 1.5 | The viewer types `Hello???`. | |
+| 2.6 | A finger lands on the capsule. | Hold the name for the battery they share. |
+| 2.95 | The card springs down. | |
+| 7.3 | The finger lifts. | |
+| 7.6 | `Hello???` is deleted. | Not ghosting you. So you don't double-text. |
+| 8.4 to 9.6 | The viewer types `No stress, see you there`. | |
+| 10.0 | It sends. `Delivered` moves under it. | |
+| 12.0 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/imessage-battery/animation.html --scale 2 --out presentation/video/imessage-battery.mp4
 ```
 
-Stills come from the same page with `?t=3.5&still=1` at a device scale of 3.
+Stills come from the same page with `?t=5.0&still=1` at a device scale of 3.
 
 ## Files
 
@@ -84,7 +86,7 @@ Stills come from the same page with `?t=3.5&still=1` at a device scale of 3.
 docs/new-ideas/imessage-battery-brief.md                this brief
 mockups/imessage-battery/animation.html                 the scene; also the source of the stills
 presentation/screenshots/imessage-battery/*.png         stills at 1179 × 2556 (line, card, reply)
-presentation/video/imessage-battery.mp4                 the concept video, 9.5 s, 2160 × 3840
+presentation/video/imessage-battery.mp4                 the concept video, 12.5 s, 2160 × 3840
 ```
 
 ## Out of scope

@@ -64,23 +64,25 @@ Identical to the time-zone concept: iOS 26 dark Messages, the glass capsule at 5
 
 ## The concept video
 
-`presentation/video/imessage-flight.mp4` is a 9 second vertical clip, 2160 × 3840 at 30 frames a second, cut like the revised time-zone clip: nothing is introduced in stages, the hold happens before two seconds are up, and the payoff is a positive action rather than a deleted draft.
+`presentation/video/imessage-flight.mp4` is a 12 second vertical clip, 2160 × 3840 at 30 frames a second, cut like the revised time-zone clip: nothing is introduced in stages, the hold happens before three seconds are up, and the payoff is a positive action rather than a deleted draft.
+
+Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The boarding text is in the thread and the capsule already reads `In the air · lands 6:40 PM`. | Nathan's on a flight. |
-| 1.9 | A finger lands on the capsule. | Hold for where the plane is. |
-| 2.25 | The card springs down and the route line draws itself to the plane's position. | |
-| 5.6 | The finger lifts. | |
-| 5.9 to 7.0 | The viewer types `Dinner's at 8. I'll grab you at T3`. | Dinner at 8, then. No "landed yet?" needed. |
-| 7.3 | The message sends and springs into the thread. `Delivered`. | |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. The boarding text is in the thread and the capsule already reads `In the air · lands 6:40 PM`. | Nathan's on a flight. The landing time is right there. |
+| 2.6 | A finger lands on the capsule. | Hold it to see where the plane is. |
+| 2.95 | The card springs down and the route line draws itself to the plane's position. | |
+| 7.3 | The finger lifts. | |
+| 7.7 to 9.0 | The viewer types `Dinner's at 8. I'll grab you at T3`. | Landing at 6:40. Dinner at 8, then. |
+| 9.4 | The message sends and springs into the thread. `Delivered`. | |
+| 11.5 | Fade to black, ready to loop. | |
 
-How it is made: `mockups/imessage-flight/animation.html`, the same deterministic `seek(t)` page as the first concept. `?t=3.5` shows an instant; `?still=1` drops the stage so the phone screen alone fills a 393 by 852 viewport, which is how the PNG stills are exported at a device scale of 3.
+How it is made: `mockups/imessage-flight/animation.html`, the same deterministic `seek(t)` page as the first concept. `?t=5.0` shows an instant; `?still=1` drops the stage so the phone screen alone fills a 393 by 852 viewport, which is how the PNG stills are exported at a device scale of 3.
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/imessage-flight/animation.html --scale 2 --out presentation/video/imessage-flight.mp4
-node scripts/render-imessage-video.js --page mockups/imessage-flight/animation.html --only 1.0,3.5,7.8 --frames /tmp/flight-check
+node scripts/render-imessage-video.js --page mockups/imessage-flight/animation.html --only 1.0,5.0,11.0 --frames /tmp/flight-check
 ```
 
 ## Files
@@ -89,14 +91,14 @@ node scripts/render-imessage-video.js --page mockups/imessage-flight/animation.h
 docs/new-ideas/imessage-flight-brief.md                 this brief
 mockups/imessage-flight/animation.html                  the scene; also the source of the stills
 presentation/screenshots/imessage-flight/*.png          stills at 1179 × 2556 (the flight line, the card, the reply)
-presentation/video/imessage-flight.mp4                  the concept video, 9 s, 2160 × 3840
+presentation/video/imessage-flight.mp4                  the concept video, 12 s, 2160 × 3840
 scripts/render-imessage-video.js                        shared renderer, now takes --page
 ```
 
 ## Done when
 
 - The header line and the card read correctly at a glance in the stills.
-- The video gets to the card before 2.5 seconds and ends on the sent reply.
+- The video gets to the card before 3 seconds and ends on the sent reply.
 - The brief, the stills and the video agree on every string and time.
 
 ## Out of scope

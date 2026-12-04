@@ -31,9 +31,9 @@
 </head>
 <body>
 <div id="stage">
-  <div class="caption" id="cap1">Meeting Nathan.<br><span class="dim">Who gets there first?</span></div>
-  <div class="caption" id="cap2">Hold your arrival time.<br><span class="dim">See theirs next to it.</span></div>
-  <div class="caption" id="cap3">One tap tells them.<br><span class="dim">"Running 8 min behind."</span></div>
+  <div class="caption" id="cap1">Meeting Nathan.<br><span class="dim">Their arrival sits under yours.</span></div>
+  <div class="caption" id="cap2">Hold your arrival time<br><span class="dim">to compare the two.</span></div>
+  <div class="caption" id="cap3">One tap says<br><span class="dim">you're 8 minutes behind.</span></div>
 
   <div id="phone">
     <div id="frame"></div>
@@ -104,8 +104,9 @@
 <script>
 const { $, chrome, run, outCubic, P, T, lerp } = Concept;
 chrome("6:03");
-const DURATION = 9.0;
+const DURATION = 12.5;
 run({
+  title: "Maps · Both arrival times",
   duration: DURATION,
   hold: [150, 746],          // on the arrival bar
   tap: [196, 664],           // on the one-tap message

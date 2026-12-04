@@ -49,8 +49,8 @@
   </defs>
 </svg>
 <div id="stage">
-  <div class="caption" id="cap1">Group photo, taken.</div>
-  <div class="caption" id="cap2">Hold the thumbnail.<br><span class="dim">It knows who's in it.</span></div>
+  <div class="caption" id="cap1">Group photo, just taken.<br><span class="dim">The camera sees who's in it.</span></div>
+  <div class="caption" id="cap2">Hold the thumbnail<br><span class="dim">to send it to all of them.</span></div>
   <div class="caption" id="cap3">Sent to all three.<br><span class="dim">Before anyone asks.</span></div>
 
   <div id="phone">
@@ -91,7 +91,8 @@
 const { $, chrome, run, back, P, T } = Concept;
 chrome("6:48");
 run({
-  duration: 9.0,
+  title: "Camera · Send to everyone in it",
+  duration: 12.5,
   hold: [52, 742],           // on the thumbnail of the photo just taken
   tap: [178, 658],           // on "Send to 3"
   render(t, b) {

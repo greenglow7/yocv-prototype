@@ -16,6 +16,12 @@
   #frame { position: absolute; left: -12px; top: -12px; width: 417px; height: 876px; border-radius: 59px; background: #1a1a1e;
     box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.14) inset; }
   #screen { position: absolute; inset: 0; border-radius: 47px; overflow: hidden; background: #000; }
+  /* Dynamic Island */
+  #island { position: absolute; left: 133.5px; top: 11px; width: 126px; height: 37px; border-radius: 18.5px; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.07); }
+  #island::after { content: ""; position: absolute; right: 12px; top: 12.5px; width: 12px; height: 12px; border-radius: 6px; background: radial-gradient(circle at 35% 35%, #27314f, #0a0c15 62%); box-shadow: 0 0 0 1px rgba(255,255,255,.05); }
+  /* the line that names the concept, on screen for the whole clip */
+  #kicker { position: absolute; top: 94px; left: 0; width: 1080px; text-align: center; color: rgba(255,255,255,.45); font-size: 24px; font-weight: 600; letter-spacing: 3.5px; text-transform: uppercase; }
+  html.still #kicker { display: none; }
   #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
   #status-right { position: absolute; left: 290px; top: 20px; }
   #behind { position: absolute; left: 190px; top: 48px; width: 187px; height: 40px; border-radius: 20px; background: #1E8CFF; opacity: .2; }
@@ -70,7 +76,8 @@
 </head>
 <body>
 <div id="stage">
-  <div class="caption" id="cap1">Texting a friend<br><span class="dim">ten hours away.</span></div>
+  <div id="kicker">Messages · Their time zone</div>
+  <div class="caption" id="cap1">Nathan is ten hours ahead.<br><span class="dim">It says so under the name.</span></div>
   <div class="caption" id="cap2">Hold their location<br><span class="dim">for their time and weather.</span></div>
   <div class="caption" id="cap3">It's 11:47 PM there.<br><span class="dim">So you wait until morning.</span></div>
 
@@ -86,6 +93,7 @@
         <div id="delivered">Delivered</div>
       </div>
 
+      <div id="island"></div>
       <div id="status-time">1:47</div>
       <svg id="status-right" width="80" height="16" viewBox="290 20 80 16">
         <rect x="294" y="31" width="3.5" height="4" rx="1" fill="#fff"/><rect x="299" y="29" width="3.5" height="6" rx="1" fill="#fff"/><rect x="304" y="27" width="3.5" height="8" rx="1" fill="#fff"/><rect x="309" y="25" width="3.5" height="10" rx="1" fill="#fff"/>
@@ -128,7 +136,7 @@
 
 <script>
 // Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
-const DURATION = 8.5;
+const DURATION = 12.0;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const P = (t, start, dur) => clamp((t - start) / dur, 0, 1);
@@ -136,10 +144,10 @@ const outCubic = p => 1 - Math.pow(1 - p, 3);
 const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
 
 // The thread, the shared city and "+10 hrs" are all on screen from the first frame; the clip goes straight to the hold.
-const CAPTIONS = [["cap1", 0.4, 1.8], ["cap2", 2.0, 5.5], ["cap3", 5.9, 8.1]];
-const T_TYPE = 0.6, TYPE_DUR = 1.0;           // a draft is typed
-const T_DOWN = 1.9, T_POP = 2.25, T_UP = 5.6;  // finger down, popover, finger up
-const T_DELETE = 6.1, DELETE_DUR = 0.6;       // the draft is deleted
+const CAPTIONS = [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 11.6]];
+const T_TYPE = 0.8, TYPE_DUR = 1.2;           // a draft is typed
+const T_DOWN = 2.6, T_POP = 2.95, T_UP = 7.3;  // finger down, popover, finger up
+const T_DELETE = 7.9, DELETE_DUR = 0.7;       // the draft is deleted
 const DRAFT = "You up? Quick question";
 // capsule geometry, measured from the rendered text at load
 // capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side

@@ -38,16 +38,18 @@ The card:
 
 ## The concept video
 
-`presentation/video/maps-both-arrivals.mp4`, 9 seconds, 2160 × 3840 at 30 frames a second.
+`presentation/video/maps-both-arrivals.mp4`, 12.5 seconds, 2160 × 3840 at 30 frames a second.
+
+It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. Navigation is running and the bar already reads `Nathan arrives 6:04`. His pin closes in on the destination. | Meeting Nathan. Who gets there first? |
-| 1.9 | A finger lands on the arrival bar. | Hold your arrival time. See theirs next to it. |
-| 2.25 | The card springs up and the two bars draw. The finger lifts at 3.0 and the card stays. | |
-| 5.15 | A tap on the message button. The card closes at 5.5. | |
-| 5.65 | The row changes to `Sent to Nathan · Delivered`. | One tap tells them. "Running 8 min behind." |
-| 8.5 | Fade to black, ready to loop. | |
+| 0.0 | The phone rises in. Navigation is running and the bar already reads `Nathan arrives 6:04`. His pin closes in on the destination. | Meeting Nathan. Their arrival sits under yours. |
+| 2.6 | A finger lands on the arrival bar. | Hold your arrival time to compare the two. |
+| 2.95 | The card springs up and the two bars draw. The finger lifts at 3.7 and the card stays. | |
+| 7.3 | A tap on the message button. The card closes at 7.65. | |
+| 7.8 | The row changes to `Sent to Nathan · Delivered`. | One tap says you're 8 minutes behind. |
+| 12.0 | Fade to black, ready to loop. | |
 
 ```sh
 node scripts/render-imessage-video.js --page mockups/maps-both-arrivals/animation.html --scale 2 --out presentation/video/maps-both-arrivals.mp4
