@@ -131,7 +131,7 @@
     addSkill:'Add a skill',addSkillLabel:'A skill from the list for this role',addSkillChoose:'Choose a skill',addSkillHelp:'A skill you add yourself carries the label Self-stated.',
     profileWaiting:'The profile line appears once every line and skill has a decision.',profileNone:'No profile line could be built from what you accepted.',
     reviewPending:'Decide on every line and skill, and accept at least one line, to continue.',continueCv:'Continue to your CV',
-    cvLead:'Print your CV or save the downloads.',cvNotReady:'Finish the review first. Every line needs a decision.',
+    cvLead:'Download your CV, or double-click it to edit it as a document.',cvNotReady:'Finish the review first. Every line needs a decision.',
     // printCv is off the page (spec 2026-12-01 section 7) and stays here until the README and demo script stop naming it.
     printCv:'Print or save as PDF',downloadText:'Download text',downloadRecordHtml:'Download evidence record (HTML)',downloadRecordJson:'Download evidence record (JSON)',downloadDocx:'Download Word file',
     downloadPdf:'Download PDF',downloadDone:'Download prepared. Check your browser downloads.',

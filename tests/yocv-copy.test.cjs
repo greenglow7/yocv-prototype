@@ -90,3 +90,7 @@ test('the edit-as-a-document copy matches plan 2026-12-04 Task 2, and the old Ed
   for(const k of ['editCv','editCvLead','editCvFixed','editCvLine','leaveOutLine','saveCv','cancelEdit','editApplied','keepOneLine'])assert.equal(typeof c[k],'string','kept: '+k);
   assert.ok(!/—|n't|'re |'ll |it's/.test(Object.values(want).join('\n')),'no em dash or contraction');
 });
+test('the final step lead describes the downloads and editing, and does not mention printing',()=>{
+  assert.ok(!/Print/.test(COPY.en.cvLead),'cvLead must not say Print');
+  assert.equal(COPY.en.cvLead,'Download your CV, or double-click it to edit it as a document.');
+});
