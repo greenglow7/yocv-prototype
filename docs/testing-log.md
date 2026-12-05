@@ -321,3 +321,20 @@ Environment: macOS, Node v25.8.1, the `yoid-qr` worktree served by `node server.
 | 20 | Revoke after a server restart on a QR made before it (`AFA4-BFBB`, secret gone, no live entry on the server) | Pass after fix (bb09732). The server answers 403; the shell drops the QR and the toast reads `This QR was made before the server restarted. It cannot be revoked from here and ends on 1 March 2027. You can make a new one.`; the card offers **Make my QR** again. Before the fix the QR stayed on the card with the wrong-secret message. The older check runs to its expiry, as the README says. |
 | 21 | Make my QR after that restart | Pass. Code `1786-BB59`, dialog open, the page answers 200 on `127.0.0.1` and on the Wi-Fi address. |
 | 22 | Session timeout recovery (`session_expired` on Make my QR or Revoke) | Covered by `tests/yoid-flows.test.cjs` only (a scripted 410 then success): the shell re-opens the record once and retries without the CV lines. Not reproduced by waiting 30 minutes in the browser. |
+
+# Edit as a document, 2026-12-04
+
+Branch `yocv-edit-doc`, sample mode. Spec `docs/superpowers/specs/2026-12-04-yocv-edit-in-place-design.md`, plan `docs/superpowers/plans/2026-12-04-yocv-edit-doc.md`. Row 1 was run by the implementer; the browser rows are for the controller (browser pane at 375 and 1280 px) and read "Not run yet" until done. The phone keyboard row needs a real phone.
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | `npm test` | Pass on 59be675 plus the docs of this section: `ℹ tests 746`, `ℹ pass 744`, `ℹ fail 0`, `ℹ skipped 2` (the two credential-gated model tests), twice in a row. One earlier run the same day showed `ℹ fail 1` and did not repeat; the failing test was not captured. |
+| 2 | Double-click the finished CV and type (profile line, a bullet, the name) | Not run yet (controller). Expect the bar `Editing your CV. What you type here is yours and is not checked.` with **Done** and **Undo all changes**, the caret where the double-click landed, and Edit CV reading Done. |
+| 3 | Enter in a bullet makes a new bullet | Not run yet (controller). |
+| 4 | Backspace at the start of an empty bullet removes it; emptying every bullet of an entry and the whole Skills list | Not run yet (controller). Covered in `tests/cv-paper.test.cjs` (Review Focus 1): the entry and the section leave the CV, the record keeps the generated lines. |
+| 5 | Done, then the PDF, the Word file and the text download | Not run yet (controller). Expect `Your CV is saved as you typed it.` and the typed lines in all three files. |
+| 6 | **Undo all changes** | Not run yet (controller). Expect `Back to the generated CV.` and the generated paper. |
+| 7 | Back to Your work after a hand edit, then forward again | Not run yet (controller). Expect the notice `Your hand-edited CV was replaced because the lines changed. You can edit it again.` once, and the generated CV. Covered by string tests in `tests/cv-app.test.cjs`. |
+| 8 | A hand-edited line refused by a new QR (a line with a number she did not give), then the line fixed | Not run yet in the browser (controller). Covered by the route test in `tests/cv-verify.test.cjs` (Review Focus 4): 400 `invalid_input` naming `cv.experience.0.bullets.1`; with only the passing line the check is made and its record holds it. Expect the page to name the typed line in quotes with the way out (edit it or Undo all changes). |
+| 9 | The phone keyboard path (double-tap, type, the sticky Done above the keyboard) | Not run yet: needs a real phone on the same Wi-Fi. |
+| 10 | The removed highlight on Review | Not run yet in the browser (controller). `tests/cv-app.test.cjs` checks app.js holds no `<mark` and no `marked(`; the server still returns `highlight` on each proposal (`tests/cv-draft.test.cjs`, `tests/cv-sentence.test.cjs`). README and the demo script no longer say the number is highlighted. |

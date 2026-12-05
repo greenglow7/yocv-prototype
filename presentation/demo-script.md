@@ -46,7 +46,7 @@ OPENAI_STRUCTURED_OUTPUT=json_object
 
 ## 1:45 to 2:45: The bullet next to her words, and the refused one
 
-**Do:** on Review, show the suggested bullet next to her answer, with **about 20 customers a week** highlighted. Switch to the `/demo/cv-rejected` tab: a suggestion that tried **over 50** customers a week, refused as `invented_number`, and the template wording shown instead.
+**Do:** on Review, show the suggested bullet next to her answer, holding **about 20 customers a week** from her own words. Switch to the `/demo/cv-rejected` tab: a suggestion that tried **over 50** customers a week, refused as `invented_number`, and the template wording shown instead.
 
 **Say:** "Every line is checked against her own words. A number she did not give is refused, and the refusal is recorded. The refused example is prepared, not a live call, and it runs through the same checks."
 
@@ -58,9 +58,9 @@ OPENAI_STRUCTURED_OUTPUT=json_object
 
 ## 3:30 to 4:30: The CV, the QR check and the Job Application
 
-**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV**. Click **Edit CV**, change one word in the profile line, and click **Save**. Click **Try another version**, then **Shorter** and **Show me**, and accept one proposed line. Click **Download PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
+**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV**. Double-click the CV, change one word in the profile line, and click **Done**. Click **Try another version**, then **Shorter** and **Show me**, and accept one proposed line. Click **Download PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
 
-**Say:** "She can still change any line here, and every change runs the same checks as Review. Try another version proposes new wording beside the old, and nothing changes until she accepts it. The PDF comes from our server, with no browser header on it. This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
+**Say:** "After it is generated, the CV is hers to edit like a document. What she types is not checked on the page, the record shows what she changed, and the QR check still checks every line on the server. Try another version proposes new wording beside the old, and nothing changes until she accepts it. The PDF comes from our server, with no browser header on it. This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
 
 **Optional, 45 seconds: the employer scans the QR.** Click **Make a QR code for employers**, then **Show it on my phone**, and scan it with a phone, or click **Open the employer view**. Needs `HOST=0.0.0.0` and `YOCARD_PUBLIC_URL=http://<laptop LAN IP>:4173` for a real phone scan.
 
