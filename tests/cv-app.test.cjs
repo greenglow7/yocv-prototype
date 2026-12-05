@@ -153,3 +153,12 @@ test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one ro
   const rest=s.slice(start+1),body=rest.slice(0,Math.min(...['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0)));
   assert.ok(!body.includes('refreshProfile'));
 });
+test('plan 2026-12-04 Task 1: suggested lines show without the number highlight, the data keeps it',()=>{
+  const s=read('app.js');
+  assert.ok(!s.includes('<mark'),'no <mark> on the review page');
+  assert.ok(!s.includes('marked('),'the marked helper is gone');
+  assert.ok(s.includes('claim-text">${E(edited??p.text)}'),'the proposal renders its escaped text');
+  // Review Focus 5: the proposal data still carries highlight.
+  assert.ok(s.includes('highlight:bullet.highlight'),'proposals keep highlight');
+  assert.ok(/highlight/.test(read('tests/cv-draft.test.cjs'))&&/highlight/.test(read('tests/cv-sentence.test.cjs')),'the data tests still assert highlight');
+});
