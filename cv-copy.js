@@ -114,7 +114,7 @@
     editUndone:'Back to the generated CV.',editReplaced:'Your hand-edited CV was replaced because the lines changed. You can edit it again.',editHint:'Double-click the CV to edit it as a document.',
     editEscapeTitle:'Finish editing?',editEscapeCopy:'Done keeps what you typed.',editKeep:'Keep editing',
     recordManualEdit:'Edited by hand after generation',recordManualChecks:'{changed} line(s) changed by hand; {failed} would not pass the checks.',recordManualText:'The CV as typed',
-    errVerifyEdited:'This line you typed does not pass the checks, so the QR code cannot be made with it: {line} Edit it or choose Undo all changes, then make the QR code again.',
+    errVerifyEdited:'The QR code cannot be made with this line you typed: "{line}". Edit it or choose Undo all changes, then make the QR code again.',
     // Try another version (spec 2026-12-01 sections 6 and 8). The keys after tryApplied are plan additions for the dialog.
     tryAnother:'Try another version',tryShorter:'Shorter',trySkill:'Emphasise a skill',tryCustom:'Your own instruction',
     tryCustomHelp:'It cannot add anything you did not say.',tryGenerate:'Show me',tryCurrent:'Current',tryProposed:'Proposed',

@@ -213,6 +213,8 @@ test('plan 2026-12-04 review: a refused hand-edited line is named, with the way 
   assert.equal(named(cv,['cv.skills.1']),copy.errVerifyEdited.replace('{line}','Patience'));
   assert.equal(named(cv,['cv.experience.0']),copy.errVerifyEdited.replace('{line}','Braiding'));
   assert.equal(named(cv,['cv.name']),'');assert.equal(named(cv,[]),'');
+  assert.equal(named(cv,['cv.skills.1']),'The QR code cannot be made with this line you typed: "Patience". Edit it or choose Undo all changes, then make the QR code again.','the line sits in quotes and ends its sentence');
+  assert.ok(!/pass|check/.test(copy.errVerifyEdited.replace('{line}','')),'no reason is claimed: a typed skill is refused because the session never returned it, not because a check failed');
   assert.ok(!copy.errVerifyEdited.includes('Review')&&copy.errVerifyEdited.includes(copy.editUndoAll),'the way out keeps the edit');
   const qr=lift(s,'makeQr');
   assert.ok(/state\.manualCv&&e\.code==='invalid_input'&&editedLineRefused\(cv,e\.fields\)/.test(qr),'only a hand-edited CV gets the named line');
