@@ -251,3 +251,12 @@ test('plan 2026-12-04 review: a refused hand-edited line is named, with the way 
   assert.ok(/state\.manualCv&&e\.code==='invalid_input'&&editedLineRefused\(cv,e\.fields\)/.test(qr),'only a hand-edited CV gets the named line');
   assert.ok(lift(s,'post').includes('fields:'),'the refused fields reach the page');
 });
+test('the CV step and the Yo-ID shell do not share a click action',()=>{
+  const a=read('app.js'),y=read('yoid.js');
+  assert.ok(a.includes('data-action="make-cv-qr"')&&a.includes("action==='make-cv-qr'"));
+  assert.ok(!a.includes('data-action="make-qr"')&&!a.includes("action==='make-qr'"),'make-qr belongs to the shell');
+  const rendered=new Set([...a.matchAll(/data-action="([^"]+)"/g)].map(m=>m[1]));
+  const handled=new Set([...y.matchAll(/case '([^']+)'/g)].map(m=>m[1]));
+  const both=[...rendered].filter(x=>handled.has(x));
+  assert.deepEqual(both,[],'one click would run both handlers: '+both.join(', '));
+});

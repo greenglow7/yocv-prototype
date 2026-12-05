@@ -100,8 +100,8 @@ test('Step 4 can show the QR full screen on the phone, with who can see it',()=>
   assert.ok(copy.showWho.startsWith('Who can see this: anyone with the link'),'the honesty line, word for word');
   const html=read('index.html'),app=read('app.js'),css=read('styles.css');
   assert.ok(/<dialog id="show-qr-dialog"[^>]*aria-labelledby="show-qr-title"/.test(html),'the dialog is in the page');
-  assert.ok(app.includes('data-action="show-qr"')&&app.includes('copy.verifyShow'),'the button sits under the QR');
-  assert.ok(app.includes("action==='show-qr'")&&app.includes('show-qr-dialog'),'the button opens the dialog');
+  assert.ok(app.includes('data-action="show-cv-qr"')&&app.includes('copy.verifyShow'),'the button sits under the QR');
+  assert.ok(app.includes("action==='show-cv-qr'")&&app.includes('show-qr-dialog'),'the button opens the dialog');
   for(const k of ['copy.showTitle','copy.showCopy','copy.showWho'])assert.ok(app.includes(k),k);
   assert.ok(/\.show-qr-img\{[^}]*width:min\(/.test(css),'the QR fills the phone width, up to a cap');
 });
