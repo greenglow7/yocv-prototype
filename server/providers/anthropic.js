@@ -5,7 +5,7 @@
 // retry and the status mapping still exist once. No sampling parameters are
 // sent: the current API version rejects temperature, top_p and top_k.
 const {ProviderError,messages}=require('./errors.js');
-const {CV_SCHEMA_NAME,buildCvSchema,buildCvMessages}=require('./schema.js');
+const {CV_SCHEMA_NAME,buildCvSchema,buildCvMessages,buildRewriteMessages}=require('./schema.js');
 const {matchesSchema}=require('./schema-check.js');
 const {callChatCompletions}=require('./openai-compatible.js');
 
@@ -101,6 +101,14 @@ function createAnthropicProvider(anthropicConfig,{fetch=globalThis.fetch,sleep,t
       const reply=!schema.properties.skills&&Array.isArray(output?.skills)&&!output.skills.length?{bullets:output.bullets}:output;
       if(!matchesSchema(reply,schema).ok)throw bad();
       return {bullets:reply.bullets,skills:reply.skills||[]};
+    },
+    // One rewritten bullet for Try another version (spec 2026-12-01 section 6): the CV schema with no menu, one bullet back.
+    async rewriteBullet(input,{signal}={}){
+      const schema=buildCvSchema([]);
+      const output=await provider.complete({schemaName:CV_SCHEMA_NAME,schema,messages:buildRewriteMessages(input),maxTokens:400},{signal,check:false});
+      const reply=Array.isArray(output?.skills)&&!output.skills.length?{bullets:output.bullets}:output;
+      if(!matchesSchema(reply,schema).ok||!reply.bullets.length)throw bad();
+      return reply.bullets[0];
     }
   };
   return provider;

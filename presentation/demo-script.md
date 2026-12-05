@@ -58,9 +58,9 @@ OPENAI_STRUCTURED_OUTPUT=json_object
 
 ## 3:30 to 4:30: The CV, the QR check and the Job Application
 
-**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV** and **Print or save as PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
+**Do:** accept the lines and the skills, then accept the profile line. Click **Continue to your CV**. Click **Edit CV**, change one word in the profile line, and click **Save**. Click **Try another version**, then **Shorter** and **Show me**, and accept one proposed line. Click **Download PDF**. Click **Make a QR code for employers**, then **Send my application** on **Apply to Solar Installation Assistant (Trainee)**. Point at **On your Yo-ID**: the CV check and the **Job Application**, under her YoID `yoid-ng-7f3a0123`.
 
-**Say:** "This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
+**Say:** "She can still change any line here, and every change runs the same checks as Review. Try another version proposes new wording beside the old, and nothing changes until she accepts it. The PDF comes from our server, with no browser header on it. This is the Job Application, the handoff back to Sunrise Solar, who wrote the job with RoleMap. It is a mock-up, and the page says nothing was sent. In Yoma it would be written to her YoID."
 
 **Optional, 45 seconds: the employer scans the QR.** Click **Make a QR code for employers**, then **Show it on my phone**, and scan it with a phone, or click **Open the employer view**. Needs `HOST=0.0.0.0` and `YOCARD_PUBLIC_URL=http://<laptop LAN IP>:4173` for a real phone scan.
 
@@ -79,6 +79,48 @@ OPENAI_STRUCTURED_OUTPUT=json_object
 **Say:** "The integration pack follows Yoma's own patterns. It shows where this CV replaces the coming soon tile. Not operated by Yoma or UNICEF."
 
 If the model call fails live (the app shows `provider_timeout` or "The server did not answer in time"): take the Claude or Ollama lines out of `.env`, restart in sample mode, say which mode the label shows, and show a saved evidence record from `reports/` for the live beat. The checks are the same in both modes.
+
+---
+
+# Yo-ID QR: two-minute beat for an informal employer
+
+The person is **Thandi Mokoena**, a hairdresser. She is a fictional sample persona, and so are her three customer vouches.
+
+## Preparation
+
+1. Run `node scripts/seed-demo.js` once. It gives Thandi her three customer vouches.
+2. Start the server so a phone can reach it: `HOST=0.0.0.0 YOCARD_PUBLIC_URL=http://<LAN IP>:4173 YOVOUCH_SIM=1 npm start`.
+3. Open `http://<LAN IP>:4173/?as=thandi` on the laptop. Keep a phone on the same Wi-Fi in hand.
+
+## 0:00 to 0:20: Her Yo-ID
+
+**Do:** open the Overview, signed in as **Thandi Mokoena**. Point at the card **My Yo-ID QR**.
+
+**Say:** "A shop owner will not read a CV on a laptop. She needs one thing she can show on her phone. This card makes it."
+
+## 0:20 to 0:40: Make my QR
+
+**Do:** press **Make my QR**. The dialog shows the QR and the check code.
+
+**Say:** "The server builds the check from her Yoma record and her vouches, signs it and keeps it for 90 days. She did not fill in a form."
+
+## 0:40 to 1:20: The employer scans it
+
+**Do:** scan the QR with the phone. Read the three blocks aloud, in order.
+
+**Say:** "Confirmed from Yoma: Yoma recorded these courses and credentials. Vouched for by other people: her customers confirmed these skills, Yoma did not. Self-declared reads Nothing in this group: she has not reviewed her work on the CV tab yet. Once she has, her own words go there, checked by nobody."
+
+## 1:20 to 1:40: What the page does not claim
+
+**Do:** scroll to the notice and the footer. Change nothing.
+
+**Say:** "The page shows what Yoma holds. It does not vouch for her. Her phone number and her town are not on it. The people here are fictional sample accounts, and the footer says so."
+
+## 1:40 to 2:00: Revoke
+
+**Do:** press **Revoke** on the laptop and confirm. Reload the page on the phone.
+
+**Say:** "The page now says she revoked it. The employer sees nothing else. She can make a new QR at any time."
 
 ---
 

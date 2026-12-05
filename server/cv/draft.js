@@ -42,14 +42,19 @@ async function draftEntry({role,entry,index,provider,menu,learningTitles=[],know
   const bullets=(Array.isArray(out?.bullets)?out.bullets:[]).map(b=>({...b,text:core.restoreNames(str(b?.text),map).trim(),sourceQuote:core.restoreNames(str(b?.sourceQuote),map)}));
   for(const b of bullets.slice(MAX_BULLETS))rejected.push({kind:'bullet',text:b.text,reason:'over_limit'});
   const {kept,rejected:refused}=checkBullets(bullets.slice(0,MAX_BULLETS),ctx);
-  rejected.push(...refused.map(r=>({kind:'bullet',text:r.text,reason:r.reason})));
-  let proposals=kept.map(b=>proposal(b,local?'template':'model',false,checkBullet(b,ctx).checks,fields));
+  // The local provider cut its bullets on masked answers, where '[name1]' can be shorter than the name it hides.
+  // If any of them is refused after restoring, the template is rebuilt from the answers as typed, as offline does.
+  const rebuild=local&&refused.length>0;
+  if(!rebuild)rejected.push(...refused.map(r=>({kind:'bullet',text:r.text,reason:r.reason})));
+  let proposals=rebuild?[]:kept.map(b=>proposal(b,local?'template':'model',false,checkBullet(b,ctx).checks,fields));
+  // The template fallback (spec 2026-12-01 section 5): every template bullet that passes, up to MAX_BULLETS.
   if(!proposals.length){
-    const t=core.templateBullet(fields,RULES,{nowIso});
-    const b=t&&{text:t.text,sourceQuote:fields.what.trim(),sourceFields:t.sourceFields,usedNumbers:core.numbersIn(t.text).map(n=>n.raw)};
-    const r=b&&checkBullet(b,ctx);
-    if(r&&r.ok)proposals=[proposal(b,'template',!local,r.checks,fields)];
-    else if(b&&!rejected.some(x=>x.text===b.text))rejected.push({kind:'bullet',text:b.text,reason:r.reason});
+    for(const t of core.templateBullets(fields,RULES,{nowIso}).slice(0,MAX_BULLETS)){
+      const b={text:t.text,sourceQuote:fields.what.trim(),sourceFields:t.sourceFields,usedNumbers:core.numbersIn(t.text).map(n=>n.raw)};
+      const r=checkBullet(b,ctx);
+      if(r.ok)proposals.push(proposal(b,'template',!local,r.checks,fields));
+      else if(!rejected.some(x=>x.text===b.text))rejected.push({kind:'bullet',text:b.text,reason:r.reason});
+    }
   }
   // Skills: on the menu, quoted from the person's own answers, no inflation stem, one per menu entry.
   const source=[fields.title,fields.what,fields.forWhom,fields.outcome].join('\n'),skills=[],seen=new Set();
@@ -60,7 +65,7 @@ async function draftEntry({role,entry,index,provider,menu,learningTitles=[],know
     seen.add(hit.id);
     skills.push({name:hit.name,yomaSkill:{id:hit.id,name:hit.name,infoURL:hit.infoURL??null},sourceQuote});
   }
-  return {index,proposals,rejected,skills,needsDetail:!proposals.length};
+  return {index,proposals,rejected,skills,needsDetail:!proposals.length,noLineReason:core.noLineReason(proposals,rejected)};
 }
 
 async function draftEntries({role,entries,provider,menu,learningTitles,known,now=Date.now,signal}={}){
@@ -71,4 +76,4 @@ async function draftEntries({role,entries,provider,menu,learningTitles,known,now
   return {entries:drafts,generation};
 }
 
-module.exports={MAX_BULLETS,draftEntry,draftEntries};
+module.exports={MAX_BULLETS,draftEntry,draftEntries,fieldsOf,highlightOf};

@@ -81,9 +81,9 @@ test('offlineReview runs from the browser files alone, with no server and no /ap
 test('app.js runs Steps 3 and 4 on the new routes',()=>{
   const s=read('app.js');
   for(const route of ['/api/cv/review','/api/cv/check','/api/cv/skills','/api/yoma/opportunities'])assert.ok(s.includes(route),route);
-  assert.ok(s.includes('window.print()')&&s.includes('offlineReview')&&s.includes('profileInput'));
+  assert.ok(!s.includes('window.print(')&&s.includes('offlineReview')&&s.includes('profileInput'),'the browser print goes (spec 2026-12-01 section 7)');
   assert.ok(/renderCvHtml\([^;\n]*headingLevel:\s*2/.test(s),'the on-page paper keeps one h1');
-  for(const k of ['copy.printCv','copy.downloadText','copy.downloadRecordHtml','copy.downloadRecordJson'])assert.ok(s.includes(k),k);
+  for(const k of ['copy.downloadPdf','copy.downloadText','copy.downloadRecordHtml','copy.downloadRecordJson'])assert.ok(s.includes(k),k);
   for(const k of ['copy.accept','copy.edit','copy.leaveOut','copy.templateWording'])assert.ok(s.includes(k),k);
   assert.ok(s.includes('session_expired')&&s.includes('skillNames'),'an expired session re-opens the record; the profile check sends the skill names');
 });
@@ -97,7 +97,8 @@ test('final review 7 and 8: every server request has a 30 s deadline with Retry,
 test('final review 9: the Word download sends no optional detail, and the page says so',()=>{
   const s=read('app.js');
   assert.ok(/optional:\{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''\}/.test(s.slice(s.indexOf('async function downloadDocx'))),'the four optional fields are blanked before the POST');
-  assert.ok(s.includes('copy.downloadDocxHelp')&&typeof copy.downloadDocxHelp==='string');
+  assert.ok(s.includes('copy.downloadHelp')&&typeof copy.downloadHelp==='string'&&copy.downloadHelp.includes('PDF')&&copy.downloadHelp.includes('Word'),'one help line names both files');
+  assert.ok(/optional:\{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''\}/.test(s.slice(s.indexOf('async function downloadPdf'))),'the PDF path blanks them too');
   assert.ok(copy.optionalHelp.includes('They stay in this browser.')&&read('index.html').includes('A photo and the other optional details stay in this browser.'),'the promise stays and is now true');
 });
 test('final review 10: the offline notice names what built the lines on the page',()=>{
@@ -109,4 +110,46 @@ test('final review 16: a Yoma profile without a name, phone or town prefills emp
   const s=read('app.js');
   assert.ok(/name:u\.displayName\?\?'',phone:u\.phoneNumber\?\?'',town:u\.city\?\?''/.test(s));
   assert.ok(!s.includes('state.contact.name.trim()')&&/String\(state\.contact\.name\?\?''\)\.trim\(\)/.test(s));
+});
+test('spec 2026-12-01 section 5: the no-line card names the entry and offers a way back to it',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.needsDetailFor','copy.needsDetailChecks','copy.goToEntry','data-goto-entry='])assert.ok(s.includes(k),k);
+  assert.ok(!s.includes('copy.needsDetail}'),'the old one-sentence notice is gone');
+  for(const k of ['needsDetailFor','needsDetailChecks','goToEntry'])assert.equal(typeof copy[k],'string',k);
+  assert.ok(copy.needsDetailFor.includes('{title}')&&copy.needsDetailChecks.includes('{title}'));
+});
+test('spec 2026-12-01 section 6: Edit CV on the final screen, with the same checks and no profile rebuild',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.editCv','copy.saveCv','copy.cancelEdit','copy.keepOneLine','applyCvEdits(','data-action="edit-cv"','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(s.includes(k),k);
+  const start=s.indexOf('async function saveCv');assert.ok(start>=0,'saveCv exists');
+  const rest=s.slice(start+1),ends=['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0),body=rest.slice(0,Math.min(...ends));
+  assert.ok(body.includes("checkText({kind:'bullet'")&&body.includes("checkText({kind:'profile'"),'the edit path runs both checks');
+  assert.ok(!body.includes('refreshProfile'),'the profile is frozen on the final screen');
+  // Review Focus 3: a refusal sets the errors and returns before applyCvEdits, so nothing is applied and the typed text stays.
+  assert.ok(body.indexOf('errors')<body.indexOf('applyCvEdits('),'refusals are shown before anything is applied');
+  for(const k of ['editCv','editCvLead','editCvFixed','saveCv','cancelEdit','editApplied','keepOneLine','leaveOutLine'])assert.equal(typeof copy[k],'string',k);
+  assert.equal(copy.keepOneLine,'Keep at least one line on the CV.');
+  assert.equal(copy.editCvFixed,'Titles, places and dates are changed in Your work.');
+});
+test('Edit CV draws a refused photo error, and leaving the form clears it',()=>{
+  const s=read('app.js');
+  const edit=s.split('\n').find(l=>l.includes('if(ui.cvEdit)return head(4'));
+  assert.ok(edit&&edit.includes('editCvHTML()+errorHTML()'),'the edit branch of cvStep renders errorHTML');
+  assert.ok(s.includes('o-photo')&&s.includes("showError(copy.errPhoto,'o-photo')"),'the photo refusal goes through showError');
+  const start=s.slice(s.indexOf('function startCvEdit'));assert.ok(start.slice(0,start.indexOf('\n}')).includes("ui.error=''"),'opening the form drops an old error');
+  assert.ok(/action==='cancel-cv'\)\{[^}]*ui\.error=''/.test(s),'Cancel drops the error');
+});
+test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one route and acceptRewrite',()=>{
+  const s=read('app.js');
+  for(const k of ['copy.tryAnother','copy.tryShorter','copy.trySkill','copy.tryCustom','copy.tryCustomHelp','copy.tryGenerate','copy.tryCurrent','copy.tryProposed','copy.tryNoChange','copy.tryNone','copy.tryOffline','copy.tryApplied',"'/api/cv/rewrite'",'acceptRewrite(','data-action="try-another"','data-accept-rewrite=','copy.tryAcceptAll','copy.tryDismiss'])assert.ok(s.includes(k),k);
+  assert.ok(s.includes('rewriteTemplate('),'offline, Shorter is built in this browser');
+  assert.ok(read('index.html').includes('<dialog id="rewrite-dialog"'));
+  for(const k of ['tryNoChange','tryAnother','tryShorter','trySkill','tryCustom','tryCustomHelp','tryGenerate','tryCurrent','tryProposed','tryAcceptAll','tryDismiss','tryNone','tryOffline','tryApplied','reason_skill_not_in_answer','reason_instruction_needs_model'])assert.equal(typeof copy[k],'string',k);
+  assert.equal(copy.tryAnother,'Try another version');assert.equal(copy.tryNoChange,'No change proposed');
+  assert.equal(copy.tryNone,'No line passed the checks. Your CV is unchanged.');
+  assert.equal(copy.reason_instruction_needs_model,'A custom instruction needs a model. This server runs in sample mode.');
+  // The accept path never rebuilds the profile (spec section 11, call 3).
+  const start=s.indexOf('function acceptRewriteKey');assert.ok(start>=0);
+  const rest=s.slice(start+1),body=rest.slice(0,Math.min(...['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0)));
+  assert.ok(!body.includes('refreshProfile'));
 });

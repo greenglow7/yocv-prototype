@@ -35,7 +35,7 @@ function makeDom(){
     getAttribute(k){return this.attrs[k]??null;}
     toggleAttribute(){}
     showModal(){this.open=true;}
-    close(){this.open=false;}
+    close(){const was=this.open;this.open=false;if(was)for(const fn of this.listeners.close||[])fn({type:'close'});}
     focus(){dom.activeElement=this;}
     contains(){return false;}
     closest(){return null;}
@@ -70,9 +70,9 @@ function stubApp(){
 }
 /* Boot the shell: online or with no server, at a hash, with the real app.js or the stub. The record read can be held
    back (net.hold) and released later (net.release()). */
-async function boot({online=true,hash='',app='real'}={}){
-  const dom=makeDom(),storage=new Map(),history=[],fetches=[];
-  const net={online,hold:false,release:null};
+async function boot({online=true,hash='',app='real',storage:seed=[]}={}){
+  const dom=makeDom(),storage=new Map(seed),history=[],fetches=[];
+  const net={online,hold:false,release:null,holdQr:false,releaseQr:null,holdWithdraw:false,releaseWithdraw:null,answers:{}};
   const cfg={copy,rules,roles:[],accounts:{source:'sample',personas},mode:{mode:'sample',provider:'local',model:null}};
   const ctx={
     document:dom.document,
@@ -82,6 +82,9 @@ async function boot({online=true,hash='',app='real'}={}){
     fetch:async(url,opts={})=>{
       fetches.push({url,opts});
       if(!net.online)throw new TypeError('Failed to fetch');
+      // A scripted answer for this URL, first in first out: {status, body}.
+      const next=net.answers[url]?.shift();
+      if(next)return {ok:next.status<400,status:next.status,json:async()=>next.body};
       if(url.startsWith('/api/cv/config'))return {ok:true,status:200,json:async()=>cfg};
       if(url.startsWith('/api/cv/menu'))return {ok:true,status:200,json:async()=>({menu:[],source:'none'})};
       if(url==='/api/cv/record'){
@@ -91,6 +94,12 @@ async function boot({online=true,hash='',app='real'}={}){
         if(!record)return {ok:false,status:404,json:async()=>({error:{code:'unknown_persona',message:'Unknown persona'}})};
         return {ok:true,status:200,json:async()=>({sessionId:'session-'+body.persona,record})};
       }
+      if(url==='/api/yoid/qr'){
+        if(net.holdQr)await new Promise(r=>{net.releaseQr=r;});
+        return {ok:true,status:200,json:async()=>({...QR,withdrawSecret:'s'})};
+      }
+      if(url==='/api/yoid/qr/0123456789abcdef/withdraw'){if(net.holdWithdraw)await new Promise(r=>{net.releaseWithdraw=r;});}
+      if(url==='/api/yoid/qr/0123456789abcdef/withdraw')return {ok:true,status:200,json:async()=>({checkId:QR.checkId,withdrawnAt:'2026-12-01T10:00:00Z'})};
       throw new Error('unexpected fetch '+url);
     },
     setTimeout:(fn,ms)=>{const t=setTimeout(fn,ms);t.unref?.();return t;},clearTimeout,setImmediate,URL,AbortController,console,
@@ -111,6 +120,7 @@ async function boot({online=true,hash='',app='real'}={}){
     show:route=>{ctx.location.hash=route;ctx.YoID.render();}};
 }
 // The first persona is Halima, the team's shared person (shared mock data, 2026-11-25).
+const QR={checkId:'0123456789abcdef',code:'0123-4567',url:'https://yocard.example/yoid-check/0123456789abcdef',qrSvg:'<svg xmlns="http://www.w3.org/2000/svg"></svg>',expiresAt:'2027-03-01T00:00:00Z'};
 const halimaTitle=()=>records.halima.completions[0].title;
 const closeButton=dialog=>({closest:sel=>sel==='.close-dialog'?{closest:()=>dialog}:null});
 const button=dataset=>({closest:sel=>sel==='button'?{disabled:false,dataset,closest:()=>null}:null});
@@ -260,4 +270,189 @@ test('Switch account keeps keyboard focus inside the drawer on open and on close
   s.dom.click(button({action:'switch'}));
   assert.ok(!s.drawer().includes('account-row'),'the list closed');
   assert.ok(s.dom.activeElement?.tag?.includes('data-action="switch"'),'focus back on the Switch account pill, got '+s.dom.activeElement?.tag);
+});
+
+/* The Yo-ID QR (spec 2026-12-01-yoid-qr, sections 5 and 10). */
+const posts=(s,url)=>s.fetches.filter(f=>f.url===url).map(f=>JSON.parse(f.opts.body));
+test('Yo-ID QR: Make my QR stores the QR for the person without the secret, shows the code and opens the dialog',async()=>{
+  const s=await boot();
+  assert.ok(s.tabView().includes('data-action="make-qr"')&&s.tabView().includes(copy.yoidQrTitle));
+  s.el('avatar-button').onclick();
+  assert.ok(s.drawer().includes('data-action="show-qr"')&&s.drawer().includes(copy.yoidQrTitle),'the pill in the user drawer');
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.deepEqual(posts(s,'/api/yoid/qr'),[{sessionId:'session-halima'}],'no CV lines yet, so no cv');
+  const kept=JSON.parse(s.storage.get('yoid.qr'));
+  assert.deepEqual(kept,{personId:'halima',...QR});
+  assert.ok(!s.storage.get('yoid.qr').includes('withdrawSecret'),'the secret stays in memory');
+  assert.equal(s.YoID.qr().code,'0123-4567');
+  assert.ok(s.tabView().includes('Code 0123-4567. Valid until 1 March 2027.')&&s.tabView().includes('data-action="revoke-qr"'));
+  assert.equal(s.el('yoid-qr-dialog').open,true);
+  const body=s.el('yoid-qr-body').innerHTML;
+  assert.ok(body.includes('src="data:image/svg+xml;utf8,'+encodeURIComponent(QR.qrSvg)+'"')&&body.includes('Check code 0123-4567'));
+  assert.ok(body.includes(copy.yoidQrPoint)&&body.includes(copy.showWho)&&body.includes('The check lasts until 1 March 2027.')&&body.includes('data-action="revoke-qr"'));
+  assert.equal(s.el('toast').textContent,copy.yoidQrDone);
+  assert.ok(s.drawer().includes(copy.yoidQrTitle));
+});
+test('Yo-ID QR: a reload keeps the QR of the same person and drops one of another person',async()=>{
+  const same=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  assert.equal(same.YoID.person().id,'halima');
+  assert.ok(same.tabView().includes('Code 0123-4567')&&!same.tabView().includes('data-action="make-qr"'));
+  assert.ok(same.storage.has('yoid.qr'));
+  const other=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'sipho',...QR})]]});
+  assert.equal(other.YoID.person().id,'halima');
+  assert.equal(other.storage.has('yoid.qr'),false,'the other person\'s QR is removed');
+  assert.equal(other.YoID.qr(),null);
+  assert.ok(other.tabView().includes('data-action="make-qr"')&&!other.tabView().includes('0123-4567'));
+});
+test('Yo-ID QR: Switch account and Sign out drop the QR',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.ok(s.storage.has('yoid.qr'));
+  s.YoID.chooseAccount('sipho');await settle();
+  assert.equal(s.YoID.person().id,'sipho');assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.YoID.qr(),null);
+  assert.ok(s.tabView().includes('data-action="make-qr"')&&!s.tabView().includes('0123-4567'));
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.ok(s.storage.has('yoid.qr'));
+  s.YoID.signOut();
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.YoID.qr(),null);assert.equal(s.storage.size,0);
+});
+test('Yo-ID QR: Revoke asks first, posts the secret, drops the QR and offers Make my QR again',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.dom.click(button({action:'revoke-qr'}));
+  assert.equal(s.el('confirm-dialog').open,true);
+  assert.equal(s.el('confirm-title').textContent,copy.yoidRevokeTitle);assert.equal(s.el('confirm-copy').textContent,copy.yoidRevokeCopy);assert.equal(s.el('confirm-action').textContent,copy.yoidQrRevoke);
+  assert.ok(s.storage.has('yoid.qr'),'nothing dropped before the answer');
+  s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,'/api/yoid/qr/0123456789abcdef/withdraw'),[{withdrawSecret:'s'}]);
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.YoID.qr(),null);
+  assert.equal(s.el('yoid-qr-dialog').open,false);
+  assert.ok(s.tabView().includes('data-action="make-qr"'));
+  assert.equal(s.el('toast').textContent,copy.yoidRevokeDone);
+});
+test('Yo-ID QR: after a reload the secret is gone, so Revoke posts the session id',async()=>{
+  const s=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  s.dom.click(button({action:'revoke-qr'}));
+  s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,'/api/yoid/qr/0123456789abcdef/withdraw'),[{sessionId:'session-halima'}]);
+  assert.equal(s.storage.has('yoid.qr'),false);
+});
+test('Yo-ID QR: a QR answer that arrives after a switch is dropped, and the new person can make one',async()=>{
+  const s=await boot({app:'stub'});
+  s.net.holdQr=true;
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.ok(s.net.releaseQr,'the QR request is pending');
+  assert.ok(s.tabView().includes(copy.yoidQrMaking));
+  s.YoID.chooseAccount('sipho');await settle();
+  assert.equal(s.YoID.person().id,'sipho');
+  assert.ok(s.tabView().includes('data-action="make-qr"')&&!s.tabView().includes(copy.yoidQrMaking),'Sipho is not waiting on Halima\'s request');
+  s.net.holdQr=false;s.net.releaseQr();await settle();
+  assert.equal(s.YoID.qr(),null);assert.equal(s.storage.has('yoid.qr'),false,'Halima\'s QR never lands under Sipho');
+  assert.equal(s.el('yoid-qr-dialog').open,false);
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.equal(JSON.parse(s.storage.get('yoid.qr')).personId,'sipho');
+  assert.deepEqual(posts(s,'/api/yoid/qr').map(b=>b.sessionId),['session-halima','session-sipho']);
+});
+test('Yo-ID QR: a QR answer that arrives after sign out is dropped without an error',async()=>{
+  const s=await boot({app:'stub'});
+  s.net.holdQr=true;
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.YoID.signOut();
+  s.net.holdQr=false;s.net.releaseQr();await settle();
+  assert.equal(s.YoID.qr(),null);assert.equal(s.storage.size,0);
+  assert.notEqual(s.el('toast').textContent,copy.yoidQrDone);assert.ok(!/Cannot read|TypeError/.test(s.el('toast').textContent));
+  assert.equal(s.el('yoid-qr-dialog').open,false);
+});
+test('Yo-ID QR: a revoke answer that arrives after a switch leaves the new person\'s QR alone',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.net.holdWithdraw=true;
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.ok(s.net.releaseWithdraw,'the withdraw is pending');
+  s.YoID.chooseAccount('sipho');await settle();
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.equal(s.YoID.qr().personId,'sipho');
+  s.net.holdWithdraw=false;s.net.releaseWithdraw();await settle();
+  assert.equal(s.YoID.qr()?.personId,'sipho','Sipho keeps his QR');
+  assert.equal(JSON.parse(s.storage.get('yoid.qr')).personId,'sipho');
+  assert.notEqual(s.el('toast').textContent,copy.yoidRevokeDone);
+});
+test('Yo-ID QR: focus returns to the card after the dialog closes and after Revoke',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.equal(s.el('yoid-qr-dialog').open,true);
+  s.el('yoid-qr-dialog').close();
+  assert.ok(s.dom.activeElement?.tag?.includes('data-action="show-qr"'),'Show my QR, got '+s.dom.activeElement?.tag);
+  s.YoID.render();s.dom.click(button({action:'show-qr'}));
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.ok(s.dom.activeElement?.tag?.includes('data-action="make-qr"'),'Make my QR, got '+s.dom.activeElement?.tag);
+});
+
+/* The final review's fix wave: a stranded QR after a restart, an ended session, and the Revoke dialog's cancel label. */
+const ENDED={status:410,body:{error:{code:'session_expired',message:'Your session ended. Open your Yoma record again.'}}};
+const WITHDRAW='/api/yoid/qr/0123456789abcdef/withdraw';
+test('Yo-ID QR: after a restart Revoke on an older QR answers forbidden; the QR is dropped and the person is told why',async()=>{
+  const s=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  s.net.answers[WITHDRAW]=[{status:403,body:{error:{code:'forbidden',message:'x'}}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,WITHDRAW),[{sessionId:'session-halima'}]);
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.YoID.qr(),null);
+  assert.ok(s.tabView().includes('data-action="make-qr"'));
+  assert.equal(s.el('toast').textContent,copy.yoidQrOrphan.replace('{date}','1 March 2027'));
+});
+test('Yo-ID QR: with the secret in memory a forbidden answer keeps the QR',async()=>{
+  const s=await boot({app:'stub'});
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.net.answers[WITHDRAW]=[{status:403,body:{error:{code:'forbidden',message:'x'}}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.ok(s.storage.has('yoid.qr'));assert.equal(s.el('toast').textContent,'x');
+});
+test('Yo-ID QR: an ended session re-opens the record once and makes the QR without the CV lines',async()=>{
+  const s=await boot({app:'stub'});
+  s.ctx.YoCVApp.checkCv=()=>({experience:[{title:'t',bullets:['b']}]});
+  const uses=s.stub.calls.filter(c=>c[0]==='useRecord').length;
+  s.net.answers['/api/yoid/qr']=[ENDED];
+  s.net.answers['/api/cv/record']=[{status:200,body:{sessionId:'session-new',record:records.halima}}];
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.deepEqual(posts(s,'/api/yoid/qr'),[{sessionId:'session-halima',cv:{experience:[{title:'t',bullets:['b']}]}},{sessionId:'session-new'}]);
+  assert.deepEqual(posts(s,'/api/cv/record'),[{persona:'halima'},{persona:'halima'}],'the record was opened again');
+  assert.equal(s.YoID.qr().code,'0123-4567');assert.equal(s.el('toast').textContent,copy.yoidQrDone);
+  assert.equal(s.stub.calls.filter(c=>c[0]==='useRecord').length,uses,'the CV app is left alone');
+  assert.equal(s.YoID.record(),records.halima);
+  s.net.answers['/api/yoid/qr']=[ENDED,ENDED];
+  s.YoID.signIn('sipho');await settle();
+  s.dom.click(button({action:'make-qr'}));await settle();
+  assert.equal(posts(s,'/api/yoid/qr').length,4,'one retry only');
+  assert.equal(s.YoID.qr(),null);assert.equal(s.el('toast').textContent,ENDED.body.error.message);
+});
+test('Yo-ID QR: an ended session on the session-path Revoke re-opens the record and retries once',async()=>{
+  const s=await boot({app:'stub',storage:[['yoid.person','halima'],['yoid.qr',JSON.stringify({personId:'halima',...QR})]]});
+  s.net.answers[WITHDRAW]=[ENDED];
+  s.net.answers['/api/cv/record']=[{status:200,body:{sessionId:'session-new',record:records.halima}}];
+  s.dom.click(button({action:'revoke-qr'}));s.el('confirm-action').onclick();await settle();
+  assert.deepEqual(posts(s,WITHDRAW),[{sessionId:'session-halima'},{sessionId:'session-new'}]);
+  assert.equal(posts(s,'/api/cv/record').length,2);
+  assert.equal(s.storage.has('yoid.qr'),false);assert.equal(s.el('toast').textContent,copy.yoidRevokeDone);
+});
+test('Yo-ID QR: a QR answer after a retry that a switch overtook is dropped',async()=>{
+  const s=await boot({app:'stub'});
+  s.net.answers['/api/yoid/qr']=[ENDED];
+  s.net.hold=true;
+  s.dom.click(button({action:'make-qr'}));await settle();
+  const release=s.net.release;assert.ok(release,'the record re-open is pending');
+  s.net.hold=false;
+  s.YoID.chooseAccount('sipho');await settle();
+  release();await settle();
+  assert.equal(s.YoID.person().id,'sipho');assert.equal(s.YoID.qr(),null);assert.equal(s.storage.has('yoid.qr'),false);
+});
+test('Yo-ID QR: the Revoke confirm reads Keep my QR, and the other confirms keep their own cancel label',async()=>{
+  const s=await boot({app:'stub'});
+  const cancel=s.el('confirm-cancel');cancel.textContent='Keep my draft';
+  s.dom.click(button({action:'make-qr'}));await settle();
+  s.dom.click(button({action:'revoke-qr'}));
+  assert.equal(cancel.textContent,copy.yoidRevokeKeep);
+  s.el('confirm-dialog').close();
+  s.stub.draft.step=1;s.stub.draft.dirty=true;
+  s.YoID.chooseAccount('sipho');
+  assert.equal(cancel.textContent,'Keep my draft');
 });

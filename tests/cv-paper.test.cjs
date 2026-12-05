@@ -154,3 +154,88 @@ test('shortQuote truncates long quotes for display and leaves short ones alone',
  assert.equal(core.shortQuote('abcdef',3),'abc…');
  assert.equal(core.shortQuote(undefined),'');
 });
+// Spec 2026-12-01 section 6: Edit CV on the final screen (plan Task 2, Review Focus 3 in tests/cv-app.test.cjs).
+test('applyCvEdits writes the self-entered fields and records edits as decisions',()=>{
+  const s0=sampleState(),key=Object.keys(s0.decisions).find(k=>/^\d+:\d+$/.test(k));
+  const {state:s1,error}=core.applyCvEdits(s0,{contact:{...s0.contact,phone:'+27 73 555 0100'},education:'Matric, 2020',optional:{...s0.optional,idNumber:''},profile:'Hairdresser with customer service recorded on Yoma.',bullets:{[key]:'Braided hair for women in my street a few times a week.'}});
+  assert.equal(error,null);
+  assert.equal(s1.contact.phone,'+27 73 555 0100');assert.equal(s1.contact.education,'Matric, 2020');
+  assert.deepEqual(s1.decisions[key],{decision:'edited',text:'Braided hair for women in my street a few times a week.'});
+  assert.deepEqual(s1.decisions.profile,{decision:'edited',text:'Hairdresser with customer service recorded on Yoma.'});
+  assert.equal(s0.decisions[key].decision,'accepted','the input state is untouched');
+  const cv=core.buildCv(s1,copy);
+  assert.ok(cv.experience.some(e=>e.bullets.includes('Braided hair for women in my street a few times a week.')));
+  assert.equal(cv.profile,'Hairdresser with customer service recorded on Yoma.');
+});
+// sampleState() prints one bullet, so a second accepted proposal is added here for the leave-one-out case.
+const twoLineState=()=>{
+  const s=sampleState(),d=s.review.entries[0];
+  d.proposals.push({...d.proposals[0],text:'Braided box braids and cornrows at home for women in my street.',sourceFields:['what'],usedNumbers:[],highlight:null});
+  s.decisions['0:1']={decision:'accepted'};return s;
+};
+test('applyCvEdits leaves a line out and refuses to leave the CV empty',()=>{
+  const s0=twoLineState(),keys=Object.keys(s0.decisions).filter(k=>/^\d+:\d+$/.test(k)&&s0.decisions[k].decision!=='left_out');
+  const one=core.applyCvEdits(s0,{bullets:{[keys[0]]:null}});
+  assert.equal(one.error,null);assert.equal(one.state.decisions[keys[0]].decision,'left_out');
+  const all=core.applyCvEdits(s0,{bullets:Object.fromEntries(keys.map(k=>[k,null]))});
+  assert.equal(all.error,'keep_one_line');assert.equal(all.state,s0);
+});
+test('an unchanged bullet text keeps its decision and the fingerprint',()=>{
+  const s0=sampleState(),key=Object.keys(s0.decisions).find(k=>/^\d+:\d+$/.test(k)&&s0.decisions[k].decision==='accepted');
+  const text=core.buildCv(s0,copy).experience.flatMap(e=>e.bullets)[0];
+  const {state:s1}=core.applyCvEdits(s0,{bullets:{[key]:text},contact:{...s0.contact,email:'x@example.com'}});
+  assert.equal(s1.decisions[key].decision,'accepted');
+  assert.equal(core.cvFingerprint(core.buildCv(s1,copy)),core.cvFingerprint(core.buildCv(s0,copy)),'a contact change keeps the QR');
+});
+test('applyCvEdits keeps an unchanged profile decision and a second save of the same edit stays edited',()=>{
+  const s0=sampleState();
+  const same=core.applyCvEdits(s0,{profile:s0.profile.text});
+  assert.deepEqual(same.state.decisions.profile,{decision:'accepted'});
+  const edited=core.applyCvEdits(s0,{bullets:{'0:0':'Braided hair for women in my street a few times a week.'}}).state;
+  const again=core.applyCvEdits(edited,{bullets:{'0:0':'Braided hair for women in my street a few times a week.'}}).state;
+  assert.deepEqual(again.decisions['0:0'],{decision:'edited',text:'Braided hair for women in my street a few times a week.'});
+});
+// Spec 2026-12-01 section 6: Try another version (plan Task 3, Review Focus 4).
+const REWRITE={key:'0:0',text:'Braid hair at home for women in my street, mostly box braids and cornrows since March 2025, about 40 customers a week.',origin:'template',checks:['numbers','names','overstatement','opening','length','quote'],sourceQuote:'I braid hair at home',sourceFields:['what','months','number'],usedNumbers:['2025','40'],highlight:[92,100]};
+const GEN={mode:'sample',provider:'local',model:null,kind:'shorter',skill:null,atIso:'2026-12-01T10:00:00.000Z',proposed:1,refused:0};
+test('acceptRewrite leaves the old line out, accepts the new one and the record lists both',()=>{
+  const s0=sampleState(),old=core.buildCv(s0,copy).experience[0].bullets[0];
+  const s1=core.acceptRewrite(s0,'0:0',REWRITE,{kind:'shorter'},GEN);
+  assert.equal(s1.decisions['0:0'].decision,'left_out');assert.equal(s1.decisions['0:1'].decision,'accepted');
+  assert.equal(s0.review.entries[0].proposals.length,1,'the input state is untouched');
+  const cv=core.buildCv(s1,copy);
+  assert.deepEqual(cv.experience[0].bullets,[REWRITE.text]);assert.ok(!cv.experience[0].bullets.includes(old));
+  assert.ok(core.readyForCv(s1));
+  const r=core.buildCvRecord(s1,copy),ps=r.entries[0].proposals;
+  assert.equal(ps.length,2);
+  assert.equal(ps[0].decision,'left_out');assert.equal(ps[0].rewriteOf,undefined);
+  assert.equal(ps[1].decision,'accepted');assert.equal(ps[1].rewriteOf,'0:0');assert.equal(ps[1].origin,'template');assert.deepEqual(ps[1].instruction,{kind:'shorter'});
+  assert.equal(r.rewrites.length,1);assert.equal(r.rewrites[0].kind,'shorter');assert.equal(r.rewrites[0].provider,'local');
+  const html=core.renderRecordHtml(r,copy);
+  assert.ok(typeof copy.recordRewrites==='string'&&html.includes(core.escapeHTML(copy.recordRewrites)));
+  assert.ok(html.includes(core.escapeHTML(copy.tryShorter)));
+  // The same generation accepted for a second line is recorded once.
+  const s2=core.acceptRewrite(s1,'0:1',{...REWRITE,text:'Braid hair at home for women in my street, about 40 customers a week.'},{kind:'shorter'},GEN);
+  assert.equal(s2.generation.rewrites.length,1);
+});
+test('Review Focus 4: a rewrite of an edited line leaves the edit out, accepts the new line, and the record shows both',()=>{
+  const edited='Braided hair for women in my street a few times a week.';
+  const s0=core.decide(sampleState(),'0:0','edited',edited);
+  const s1=core.acceptRewrite(s0,'0:0',{...REWRITE,origin:'model'},{kind:'skill',skill:'Customer Service'},{...GEN,mode:'live',provider:'stub',model:'stub-1',kind:'skill',skill:'Customer Service'});
+  assert.equal(s1.decisions['0:0'].decision,'left_out');assert.equal(s1.decisions['0:1'].decision,'accepted');
+  const cv=core.buildCv(s1,copy);
+  assert.deepEqual(cv.experience[0].bullets,[REWRITE.text]);
+  const r=core.buildCvRecord(s1,copy),ps=r.entries[0].proposals;
+  assert.equal(ps[0].decision,'left_out');assert.equal(ps[0].editedText,edited,'the edited wording stays in the record');assert.equal(ps[0].finalText,null);
+  assert.equal(ps[1].origin,'model');assert.equal(ps[1].rewriteOf,'0:0');assert.deepEqual(ps[1].instruction,{kind:'skill',skill:'Customer Service'});
+  assert.deepEqual(r.rewrites[0],{kind:'skill',skill:'Customer Service',provider:'stub',model:'stub-1',proposed:1,refused:0,atIso:GEN.atIso});
+  assert.ok(core.renderRecordHtml(r,copy).includes(core.escapeHTML(edited)));
+});
+test('a rewritten line keeps the place of the line it replaced on the paper',()=>{
+  const s=sampleState(),d=s.review.entries[0];
+  d.proposals.push({...d.proposals[0],text:'Braided box braids and cornrows at home for women in my street.',sourceFields:['what'],usedNumbers:[],highlight:null});
+  s.decisions['0:1']={decision:'accepted'};
+  const s1=core.acceptRewrite(s,'0:0',REWRITE,{kind:'shorter'},GEN);
+  assert.deepEqual(core.buildCv(s1,copy).experience[0].bullets,[REWRITE.text,'Braided box braids and cornrows at home for women in my street.']);
+  assert.deepEqual(core.printedEntries(s1)[0].lines.map(l=>l.key),['0:2','0:1']);
+});

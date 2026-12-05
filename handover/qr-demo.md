@@ -4,6 +4,10 @@ GenU asked to see an informal employer scan a QR code to check a young person's 
 
 Everything in it is sample data: Halima Yusuf is the fictional person the four BBS prototypes share. The prototype is a student concept. Not operated by Yoma or UNICEF.
 
+## The quickest way: the Yo-ID QR
+
+Thandi Mokoena is a fictional hairdresser. From her Yo-ID Overview she presses **Make my QR**. An employer scans the QR and opens a plain page with three blocks: **Confirmed from Yoma** (her courses, credentials and skills as Yoma recorded them), **Vouched for by other people** (her customers, not Yoma) and **Self-declared** (her own words, not checked). The page shows what Yoma holds; it does not vouch for her, and it never shows her phone, email or town. **Revoke** withdraws it, and the page then says she revoked it. The steps are in "Run it yourself" below, and the beat is in `presentation/demo-script.md`. The CV check path that follows is still there.
+
 ## What the demo shows
 
 1. Halima builds her CV in YoCV from her Yo-ID record. Her solar credentials, including the **Skill Credential** `cred-002` from SkillLens, are marked **Confirmed from Yoma**. Her phone repair work at her aunt's market stall is in her own words and marked **Self-declared**.
@@ -35,6 +39,8 @@ You need Node 20 or later, and a laptop and a phone on the same Wi-Fi. No keys a
 6. Scan the QR with the phone's camera and open the link.
 7. Back on the laptop, click **Withdraw this check**, then reload the page on the phone.
 
+To see the Yo-ID QR first, run `node scripts/seed-demo.js` before step 3 and, after the server starts, open `http://192.168.1.20:4173/?as=thandi`. Press **Make my QR** on the Overview, scan it, read the three blocks, then press **Revoke** and reload the phone. Make the QR after the server starts with these values, or it points at `127.0.0.1`.
+
 `presentation/demo-script.md` has the full six-minute demo, beat by beat.
 
 ## What is real and what is mocked
@@ -42,11 +48,12 @@ You need Node 20 or later, and a laptop and a phone on the same Wi-Fi. No keys a
 | Part | State |
 | --- | --- |
 | The signed check behind the QR, its end date and its withdrawal | Real, in the prototype. It is signed with the prototype's own key, not Yoma's. |
-| The phone scan | Real. Tested with a phone camera over Wi-Fi on 2026-11-25. |
+| The Yo-ID QR, its employer page, its end date and its withdrawal | Real, in the prototype. The check is built on the server from the sample person's Yoma record, her vouches and her own lines, and signed with the prototype's own key, not Yoma's. It shows what Yoma held when the QR was made. The phone scan has not been done for this QR. After a server restart an older Yo-ID QR runs to its 90 days. |
+| The phone scan (CV check) | Real. Tested with a phone camera over Wi-Fi on 2026-11-25. |
 | Halima's Yoma record | Fictional sample data in Yoma's format. Yoma's skill names are read live. |
 | The CV lines | Template wording without a model key. With a key, a model writes them, and code checks every line against her answers. |
 | The application and the Yo-ID record | Mock-ups. Nothing is sent, and nothing is written to Yoma. |
 
 ## In Yoma
 
-The check would be signed with Yoma's key, written to the person's YoID, and shared from the YoID mobile wallet's own QR screen. `docs/superpowers/specs/2026-11-27-yocv-phone-show-design.md` sets out how YoCV's pieces map onto the Liquid Thought YoID mobile prototype.
+The check would be signed with Yoma's key, written to the person's YoID, and shared from the YoID mobile wallet's own QR screen. The Yo-ID QR is the shape that wallet screen would take. `docs/superpowers/specs/2026-11-27-yocv-phone-show-design.md` sets out how YoCV's pieces map onto the Liquid Thought YoID mobile prototype.

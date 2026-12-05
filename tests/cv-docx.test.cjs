@@ -88,4 +88,5 @@ test('Step 4 offers the Word file from the catalogue, only while the server answ
   assert.equal(copy.downloadDocx,'Download Word file');
   assert.ok(s.includes('${E(copy.downloadDocx)}')&&s.includes("'/api/cv/docx'")&&!s.includes('Download Word file'));
   assert.ok(/state\.offline\?'':`<button[^`]*download-docx/.test(s),'no Word button offline');
+  assert.ok(s.includes('copy.downloadHelp')&&typeof copy.downloadHelp==='string','the help line covers the PDF and the Word file');
 });

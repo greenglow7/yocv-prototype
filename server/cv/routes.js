@@ -6,10 +6,16 @@
      POST /api/cv/review        drafts the bullets and combines the skills
      POST /api/cv/check         checks the person's own edit of a bullet or the profile line
      POST /api/cv/skills        recombines the skills with fresh vouches, no model call
+     POST /api/cv/rewrite       Try another version: one checked proposal per current line (spec 2026-12-01 section 6)
      POST /api/cv/docx          the CV the page built, as a Word file. No session, nothing stored.
+     POST /api/cv/pdf           the same CV as a PDF, with its QR check when the page sends a valid one (spec 2026-12-01 section 7)
      POST /api/cv/verify        a signed CV check for employers, with its QR (spec 2026-11-25-yocv-qr-verify-design)
      POST /api/cv/verify/:id/withdraw  ends a check early with its withdraw secret (spec 2026-11-25-yocv-journey-close-design)
      GET  /cv-check/:id         the employer's page; /cv-check/:id.json the signed record. Both only with a sign key.
+     POST /api/yoid/qr          the Yo-ID check behind the person's QR; withdraws their previous one (spec 2026-12-01-yoid-qr-design)
+     POST /api/yoid/qr/:id/withdraw  ends it early with its withdraw secret, or with a session of the person who made it
+     GET  /yoid-check/:id       the employer's page; /yoid-check/:id.json the signed record. All three only with a sign
+                                key and the Yo-ID check store. One live Yo-ID check per person, kept in memory.
      POST /api/cv/draft         the RapidPro webhook: no account, no session, S3 skills only. Mounted only with
                                 YOCV_SERVICE_SECRET, which x-yocv-service-secret must match.
      GET  /demo/cv-rejected     the prepared refused suggestion (plan Task 17), only when YOVOUCH_SIM=1 and no gateway
@@ -23,6 +29,7 @@ const path=require('node:path');
 const {copyFor,t}=require('./copy.js');
 const {RULES,checkBullet,checkProfile}=require('./validate.js');
 const {draftEntry,draftEntries}=require('./draft.js');
+const {rewriteLines}=require('./rewrite.js');
 const {buildSkillMenu,roleList}=require('./menu.js');
 const {readCvRecord}=require('./record.js');
 const {vouchSources,combineSkills}=require('./skills.js');
@@ -31,8 +38,10 @@ const {gatewaySecretOk,sendPage}=require('../card/vouch-routes.js');
 const {flowPage}=require('../card/pages.js');
 const {createLocalProvider}=require('../providers/local.js');
 const {cvToDocx}=require('./docx.js');
+const {cvToPdf}=require('./pdf.js');
 const {buildCheck,checkPage,CHECK_ID,MAX_CHECKS_PER_SESSION}=require('./verify.js');
 const {signRecord,verifyJwt}=require('../card/sign.js');
+const {buildYoidCheck,yoidCheckPage}=require('./yoid-check.js');
 const {qrSvg}=require('../qr.js');
 
 const SESSION_TTL_MS=30*60*1000;
@@ -40,8 +49,15 @@ const MAX_SESSIONS=1000;
 const SESSION_ID=/^[0-9a-f]{24}$/;
 const MAX_ENTRIES=3,MAX_NUMBER=100000,MAX_WORDS=40,MAX_WORD=60,MAX_HAND=20,MAX_CHECK_TEXT=1000,MAX_MONTHS=1200;
 const CONFIRM_KINDS=['none','person','completion','vouch'];
+const REWRITE_KINDS=['shorter','skill','custom'],MAX_INSTRUCTION=200,MAX_LINES=12;
 const COPY=copyFor();
 const DOCX_TYPE='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const PDF_TYPE='application/pdf';
+// The QR check the page sends back for the PDF: an http(s) URL and the server's own rectangles-only SVG, the same
+// pattern verifyFor applies in core.js. Anything else is dropped, never rejected.
+const VERIFY_URL=/^https?:\/\/[^\s"<>]+$/i;
+const QR_SVG=/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^<]*><rect [^<]*\/><path d="[Mhvz0-9 -]*" fill="#[0-9a-f]{6}"\/><\/svg>$/;
+const MAX_SVG=24000,MAX_CODE=40; // a server QR SVG is under 10000 characters; the body limit is 64 KB
 const DRAFT_NOTICE='Draft. Nothing is saved until the person confirms it.';
 // The listing the CV is sent to at the end of Step 4 (spec 2026-11-25-yocv-journey-close-design, section 2).
 const JOURNEY=Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname,'..','..','data','journey.json'),'utf8')));
@@ -122,8 +138,9 @@ function validateInclude(include,record){
 }
 
 // The Cv the page built (plan Task 14), for the Word file: strings and lists of strings only, the photo dropped.
-// Returns the Cv, or null when a field is not in that form.
-function validateCv(cv){
+// Returns the Cv, or null when a field is not in that form. With verify:true (the PDF), cv.verify is kept as
+// {url, code, qrSvg, expiresAt} when its URL and SVG pass the patterns above, else it is null.
+function validateCv(cv,{verify=false}={}){
   let ok=isPlainObject(cv);
   const s=v=>v==null?'':typeof v==='string'?v:(ok=false,'');
   const obj=v=>v==null?{}:isPlainObject(v)?v:(ok=false,{});
@@ -135,6 +152,10 @@ function validateCv(cv){
     skills:arr(cv.skills,k=>{const x=obj(k);return {name:s(x.name),label:s(x.label)};}),
     learning:arr(cv.learning,s),education:s(cv.education),
     optional:{photo:'',dateOfBirth:s(o.dateOfBirth),idNumber:s(o.idNumber),stateOfOrigin:s(o.stateOfOrigin)},sample:cv.sample!==false};
+  if(verify){
+    const v=isPlainObject(cv.verify)?cv.verify:null,url=str(v?.url),svg=str(v?.qrSvg);
+    out.verify=v&&VERIFY_URL.test(url)&&svg.length<=MAX_SVG&&QR_SVG.test(svg)?{url,code:str(v.code).trim().slice(0,MAX_CODE),qrSvg:svg,expiresAt:str(v.expiresAt).trim().slice(0,MAX_CODE)}:null;
+  }
   return ok?out:null;
 }
 
@@ -146,7 +167,7 @@ function sendJSON(res,status,payload){
 function sendError(res,status,code,message,retryable=false,details={}){sendJSON(res,status,{error:{code,message,retryable:Boolean(retryable),...details}});}
 const invalid=(res,fields,message)=>sendError(res,400,'invalid_input',message,false,{fields});
 
-function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,cardStore,vouchStore,chipSkills,now=Date.now,readJSONBody,maxInFlight=4,random=crypto.randomBytes,signKey=null,checkStore=null,publicUrl=''}={}){
+function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,cardStore,vouchStore,chipSkills,now=Date.now,readJSONBody,maxInFlight=4,random=crypto.randomBytes,signKey=null,checkStore=null,publicUrl='',yoidStore=null}={}){
   if(!accountSource||!core||typeof readJSONBody!=='function')throw new Error('createCvRouter needs accountSource, core and readJSONBody');
   const roleKeys=Object.keys(roleSkills||{});
   const serviceSecret=str(config?.yocv?.serviceSecret);
@@ -255,7 +276,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
         const {entries:drafts,generation}=await draftEntries({role:body.role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
         const interview=drafts.flatMap(d=>d.skills.map(k=>({entryIndex:d.index,...k})));
         const {skills,rejected}=combineSkills({record:s.record,include:inc.include,vouches:vouchesOf(s),interview,menu:items,copy:COPY});
-        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills});
+        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills,known});
         sendJSON(res,200,{entries:drafts,skills,skillsRejected:rejected,menu:items,generation});
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
@@ -308,6 +329,44 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     sendJSON(res,200,{skills:out,skillsRejected:rejected});
   }
 
+  // Try another version (spec 2026-12-01 section 6). The lines are the page's printed lines: each key is
+  // "entry:line" and must name an entry of the last review. The line number is only an echo for the page (the page
+  // appends accepted lines, and a re-opened session has no record of them), so it is bounded by its form, not by a
+  // count kept here. Nothing is stored.
+  async function rewrite(req,res){
+    const got=await withSession(req,res);
+    if(!got)return;
+    const {body,s}=got,entries=s.entries||[];
+    const ins=body.instruction;
+    if(!isPlainObject(ins)||!REWRITE_KINDS.includes(ins.kind))return invalid(res,['instruction.kind'],COPY.errBody);
+    const instruction={kind:ins.kind};
+    // The skill is one of the session's skills, as the page's select offers them: the route is the boundary, and a
+    // skill name goes to the model unmasked, so free text is refused here rather than masked.
+    if(ins.kind==='skill'){const k=text(ins.skill,1,MAX_WORD);if(!k||!(s.skills||[]).some(x=>x.name===k))return invalid(res,['instruction.skill'],COPY.errBody);instruction.skill=k;}
+    if(ins.kind==='custom'){const k=text(ins.text,1,MAX_INSTRUCTION);if(!k)return invalid(res,['instruction.text'],COPY.errBody);instruction.text=k;}
+    const lines=body.lines;
+    if(!Array.isArray(lines)||!lines.length||lines.length>MAX_LINES)return invalid(res,['lines'],COPY.errBody);
+    const seen=new Set();
+    for(const [n,l] of lines.entries()){
+      const m=isPlainObject(l)&&typeof l.key==='string'?/^(\d{1,2}):(\d{1,3})$/.exec(l.key):null,i=m?+m[1]:-1;
+      if(!m||l.entryIndex!==i||!entries[i]||seen.has(l.key)||typeof l.text!=='string'||points(l.text)>MAX_CHECK_TEXT)return invalid(res,['lines.'+n],COPY.errBody);
+      seen.add(l.key);
+    }
+    // When the page gives up (its 30 s deadline) or closes, the model calls are aborted and the slot is freed.
+    const ac=new AbortController();
+    res.on('close',()=>{if(!res.writableFinished)ac.abort();});
+    return withSlot(res,async()=>{
+      try{
+        const out=await rewriteLines({role:s.role,entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
+          instruction,provider:live?provider:getLocal(),known:s.known||[],now,signal:ac.signal});
+        sendJSON(res,200,out);
+      }catch(err){
+        if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
+        throw err;
+      }
+    });
+  }
+
   // The Word file (spec 10). Only a record read with a token can leave out the sample line: with sample accounts
   // every CV is a sample, whatever the page sent.
   async function docx(req,res){
@@ -318,6 +377,17 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     if(accountSource.kind!=='token')cv.sample=true;
     const file=cvToDocx(cv,COPY);
     res.writeHead(200,{'content-type':DOCX_TYPE,'content-disposition':'attachment; filename="cv.docx"','content-length':file.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
+    res.end(file);
+  }
+  // The PDF (spec 2026-12-01 section 7): as the Word file, plus the QR check the page sends back, re-validated.
+  async function pdf(req,res){
+    const body=await readBody(req,res);
+    if(!body)return;
+    const cv=validateCv(body.cv,{verify:true});
+    if(!cv)return invalid(res,['cv'],COPY.errBody);
+    if(accountSource.kind!=='token')cv.sample=true;
+    const file=cvToPdf(cv,COPY);
+    res.writeHead(200,{'content-type':PDF_TYPE,'content-disposition':'attachment; filename="cv.pdf"','content-length':file.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
     res.end(file);
   }
 
@@ -413,11 +483,79 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     const status={missing:404,expired:410,withdrawn:410,bad:200,ok:200}[state];
     return sendPage(res,status,checkPage({state,record,copy:COPY,withdrawnAt}));
   }
+  // The Yo-ID QR (spec 2026-12-01-yoid-qr-design, sections 5, 6 and 9). liveYoid maps a person to their live check;
+  // after a restart it is empty, and an older check runs to its expiry.
+  const liveYoid=new Map();
+  const personKey=s=>{const o=ownerOf(s);return o.source+':'+(o.personaId||o.userId||'');};
+  const yoidMonthsOf=m=>{const a=core.monthLabel(m?.start),b=core.monthLabel(m?.end);return !a?'':!b?t('cvMonthsOpen',{start:a}):a===b?a:t('cvMonthsRange',{start:a,end:b});};
+  // The CV role once reviewed, else in sample mode the role whose trade is the persona's, else none.
+  function yoidRole(s){
+    if(s.role)return s.role;
+    if(accountSource.kind!=='sample')return '';
+    const trade=accountSource.listPersonas().find(p=>p.id===s.selector?.persona)?.trade;
+    return (trade&&roleList(roleSkills).find(r=>r.tradeId===trade)?.name)||'';
+  }
+  // POST /api/yoid/qr {sessionId, cv?}: builds, signs and stores the check, and withdraws the person's previous one.
+  async function yoidQr(req,res){
+    const got=await withSession(req,res);
+    if(!got)return;
+    const {body,s}=got;
+    const checkId=random(8).toString('hex'),nowMs=now();
+    const out=buildYoidCheck({session:s,cv:body.cv??null,vouches:vouchesOf(s),role:yoidRole(s),checkBullet,copy:COPY,checkId,nowMs,monthsOf:yoidMonthsOf,hasContact:text=>core.contactsIn(text).length>0});
+    if(!out.record)return sendError(res,out.status,out.code,out.message,false,{fields:out.fields});
+    const key=personKey(s),prev=liveYoid.get(key);
+    if(prev)yoidStore.withdraw(prev.checkId,prev.withdrawSecret,new Date(nowMs).toISOString());
+    const withdrawSecret=random(16).toString('hex');
+    yoidStore.put(checkId,signRecord(signKey,out.record,{now,sub:checkId}),withdrawSecret);
+    liveYoid.set(key,{checkId,withdrawSecret});
+    const url=checkBase+'/yoid-check/'+checkId;
+    sendJSON(res,200,{checkId,code:out.record.code,url,qrSvg:qrSvg(url,{cellSize:4,margin:4,level:'M'}),expiresAt:out.record.expiresAt,withdrawSecret});
+  }
+  // POST /api/yoid/qr/:id/withdraw {withdrawSecret} or {sessionId}: the session path needs the person who made the live check.
+  async function yoidWithdraw(req,res,id){
+    const body=await readBody(req,res);
+    if(!body)return;
+    if(!CHECK_ID.test(id))return sendError(res,404,'not_found',COPY.yoidCheckMissing,false);
+    let secret=body.withdrawSecret,key=null;
+    if(typeof secret!=='string'){
+      const s=sessionOf(body.sessionId);
+      if(!s)return sendError(res,410,'session_expired',COPY.errSession,false);
+      key=personKey(s);
+      const live=liveYoid.get(key);
+      // A check a newer QR replaced (or one already revoked) answers withdrawn, so the shell drops it after a reload.
+      if(live?.checkId!==id&&typeof yoidStore.withdrawnAt(id)==='string')return sendError(res,410,'withdrawn',COPY.errWithdrawnAlready,false);
+      if(live?.checkId!==id)return yoidStore.get(id)?sendError(res,403,'forbidden',COPY.errWithdrawSecret,false):sendError(res,404,'not_found',COPY.yoidCheckMissing,false);
+      secret=live.withdrawSecret;
+    }
+    const at=new Date(now()).toISOString(),r=yoidStore.withdraw(id,secret,at);
+    if(r==='missing')return sendError(res,404,'not_found',COPY.yoidCheckMissing,false);
+    if(r==='forbidden')return sendError(res,403,'forbidden',COPY.errWithdrawSecret,false);
+    if(r==='withdrawn')return sendError(res,410,'withdrawn',COPY.errWithdrawnAlready,false);
+    for(const [k,v] of liveYoid)if(v.checkId===id)liveYoid.delete(k);
+    sendJSON(res,200,{checkId:id,withdrawnAt:at});
+  }
+  // GET /yoid-check/:id and :id.json, as checkRoute: the signature is checked on every load.
+  function yoidCheckRoute(req,res,p){
+    const m=/^\/yoid-check\/([^/.]+)(\.json)?$/.exec(p),id=m?m[1]:'';
+    if(req.method!=='GET'&&req.method!=='HEAD')return sendError(res,405,'method_not_allowed','Method not allowed.',false);
+    const jwt=CHECK_ID.test(id)?yoidStore.get(id):null,json=Boolean(m?.[2]);
+    const payload=jwt?verifyJwt(signKey,jwt):null,record=payload?.record;
+    const withdrawnAt=jwt?yoidStore.withdrawnAt(id):null;
+    const state=!jwt?'missing':!payload||payload.sub!==id||record?.kind!=='yoid'||record?.checkId!==id?'bad':withdrawnAt?'withdrawn':!(now()<Date.parse(record.expiresAt))?'expired':'ok';
+    if(json){
+      if(state==='ok')return sendJSON(res,200,{jwt,jwksUrl:'/.well-known/jwks.json'});
+      if(state==='withdrawn')return sendError(res,410,'withdrawn',COPY.yoidQrRevoked.replace('{date}',withdrawnAt.slice(0,10)),false);
+      return state==='expired'?sendError(res,410,'expired',COPY.yoidCheckExpired,false):sendError(res,404,'not_found',COPY.yoidCheckMissing,false);
+    }
+    const status={missing:404,expired:410,withdrawn:410,bad:200,ok:200}[state];
+    return sendPage(res,status,yoidCheckPage({state,record,copy:COPY,withdrawnAt}));
+  }
+  const yoidOn=Boolean(signKey&&yoidStore);
   const checkBase=str(publicUrl).replace(/\/+$/,'');
   const checksOn=Boolean(signKey&&checkStore);
   const simOn=Boolean(config?.yovouch?.sim)&&!config?.yovouch?.gatewaySecret;
 
-  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/docx':docx};
+  const POST={'/api/cv/record':record,'/api/cv/review':review,'/api/cv/check':check,'/api/cv/skills':skills,'/api/cv/rewrite':rewrite,'/api/cv/docx':docx,'/api/cv/pdf':pdf};
   if(serviceSecret)POST['/api/cv/draft']=draft;
   if(checksOn)POST['/api/cv/verify']=verify;
   function handle(req,res,url){
@@ -430,6 +568,10 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     if(checksOn&&p.startsWith('/cv-check/'))return Promise.resolve(checkRoute(req,res,p));
     const w=checksOn?/^\/api\/cv\/verify\/([^/]+)\/withdraw$/.exec(p):null;
     if(w)return m==='POST'?withdrawCheck(req,res,w[1]):notAllowed();
+    if(yoidOn&&p.startsWith('/yoid-check/'))return Promise.resolve(yoidCheckRoute(req,res,p));
+    const yw=yoidOn?/^\/api\/yoid\/qr\/([^/]+)\/withdraw$/.exec(p):null;
+    if(yw)return m==='POST'?yoidWithdraw(req,res,yw[1]):notAllowed();
+    if(yoidOn&&p==='/api/yoid/qr')return m==='POST'?yoidQr(req,res):notAllowed();
     if(p==='/demo/cv-rejected'&&simOn)return m==='GET'||m==='HEAD'?cvRejected(res):notAllowed();
     if(!Object.hasOwn(POST,p))return null;
     return m==='POST'?POST[p](req,res):notAllowed();

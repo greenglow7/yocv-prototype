@@ -35,6 +35,41 @@ test('record then review gives Thandi\'s skills with their levels and a checked 
   assert.equal(by('Cosmetics').label,'Confirmed from Yoma');
   assert.equal(by('Hairstyling').label,'Vouched by a customer, confirmed by them, not by Yoma');
   assert.equal(r.entries[0].proposals[0].origin,'template'); assert.equal(r.generation.mode,'sample');
+  for(const d of r.entries)assert.ok([null,'length','checks'].includes(d.noLineReason),String(d.noLineReason));
+});
+test('noLineReason: a long single clause is length, a model line refused for a name is checks',async()=>{
+  const fakeLive={name:'azure-openai',model:'gpt-4.1-mini',async cvBullets(){return {bullets:[{text:'Braided hair at Sunrise Salon for about 40 customers a week.',sourceQuote:'xxxxxxxxxx',usedNumbers:['40'],sourceFields:['what','number']}],skills:[]};}};
+  const huge={...entry,what:'I '+'x'.repeat(190)};
+  const sample=await thandiSession();
+  const s=await ok(await raw(sample.base,'/api/cv/review',{sessionId:sample.sessionId,role,include,entries:[entry,huge]}));
+  assert.equal(s.entries[0].noLineReason,null); assert.equal(s.entries[1].noLineReason,'length');
+  const live=await thandiSession({provider:fakeLive});
+  const l=await ok(await raw(live.base,'/api/cv/review',{sessionId:live.sessionId,role,include,entries:[huge]}));
+  assert.deepEqual(l.entries[0].proposals,[]);
+  assert.deepEqual(l.entries[0].rejected.map(x=>x.reason),['invented_name']);
+  assert.equal(l.entries[0].noLineReason,'checks');
+});
+test('sample mode keeps two template bullets for a 400-character description with a capitalised word',async()=>{
+  const what=('I braided hair for a diverse range of clients, using a variety of tools and techniques tailored to different hair types and textures.'+' I also advised clients on home care, kept my tools clean between customers, managed bookings over WhatsApp and kept a notebook of what each client liked.').slice(0,400);
+  const {base,sessionId}=await thandiSession();
+  const r=await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[{...entry,what,outcome:''}]}));
+  const d=r.entries[0];
+  assert.equal(d.proposals.length,2,JSON.stringify(d));
+  assert.deepEqual(d.rejected,[]);
+  assert.ok(d.proposals[1].text.includes('WhatsApp'),'the name comes back after masking');
+  for(const p of d.proposals)assert.equal(p.origin,'template');
+});
+test('sample mode matches offline when a name is longer than its placeholder near the 180 limit',async()=>{
+  const what='I braided hair for women from Khayelitsha and Khayelitsha friends in my street'+' x'.repeat(12)+', mostly box braids and cornrows for school and church, and kept my tools clean between customers every day.';
+  const e={...entry,what,outcome:'',frequency:'',forWhom:'customers',months:{start:'2025-09',end:'2026-10'},number:{value:10,unit:'customers a week',hedge:'about'}};
+  const core=require('../core.js'),{RULES}=require('../cv-rules.js');
+  const offline=core.offlineReview({...core.newCvState(),role,entries:[{...e,confirm:{kind:'none'},place:''}]},RULES,'2026-12-01T00:00:00Z').entries[0];
+  const {base,sessionId}=await thandiSession();
+  const d=(await ok(await raw(base,'/api/cv/review',{sessionId,role,include,entries:[e]}))).entries[0];
+  assert.equal(offline.proposals.length,2,JSON.stringify(offline));
+  assert.deepEqual(d.proposals.map(p=>p.text),offline.proposals.map(p=>p.text),JSON.stringify(d));
+  assert.ok(d.proposals[0].text.includes('about 10 customers a week'));
+  assert.deepEqual(d.rejected,[]);
 });
 test('Review Focus 3: months in the wrong order or in the future are refused with the field named',async()=>{
   const {base,sessionId}=await thandiSession();
