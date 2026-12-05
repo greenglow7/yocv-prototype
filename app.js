@@ -186,30 +186,33 @@ function placeCaret(x,y){
   const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
  }catch{}
 }
-// One plain string per named block and per list item, in the paper's order. An element typed without a name (the
-// paragraph Enter makes after the profile, a line typed under a list) belongs to the named block before it. A section
-// heading hands what was typed under it to its section (data-section): Backspace in the last empty bullet removes the
-// list and leaves a bare line under the heading, which is read as that section. Inside an entry whose list is gone, a
-// line typed after the title or the dates is a bullet.
+// One plain string per named block and per list item, in the paper's order. An element typed without a name (a line
+// typed under a list) belongs to the named block before it. Enter in the middle or at the end of a block clones it with
+// its data-cv (Chromium, Firefox, WebKit), so a kind can appear more than once: every block of a kind is read, in order,
+// and joined into one string (name, profile, education, a title, the dates) or one list (bullets, skills, learning); an
+// entry split in two is one entry. A section heading hands what was typed under it to its section (data-section):
+// Backspace in the last empty bullet removes the list and leaves a bare line under the heading, which is read as that
+// section. Inside an entry whose list is gone, a line typed after the title or the dates is a bullet.
 function readPaper(article){
  const text=el=>String(el.innerText??el.textContent??'').replace(/\s+/g,' ').trim();
  const lines=el=>{const li=el.querySelectorAll?[...el.querySelectorAll('li')]:[];return li.length?li.map(text):[text(el)];};
- const blocks=parent=>{const out=[];for(const el of parent.children){const k=el.dataset?.cv;if(k)out.push({kind:k,el,before:[],extra:[]});else if(out.length)out[out.length-1].extra.push(el);}return out;};
+ const blocks=kids=>{const out=[];for(const el of kids){const k=el.dataset?.cv;if(k)out.push({kind:k,el,before:[],extra:[]});else if(out.length)out[out.length-1].extra.push(el);}return out;};
  const joined=b=>b?[...b.before,...(b.el?[b.el]:[]),...b.extra].map(text).filter(Boolean).join(' '):'';
  const items=b=>b?[...b.before.flatMap(lines),...(b.el?[...b.el.querySelectorAll('li')].map(text):[]),...b.extra.flatMap(lines)].filter(Boolean):[];
- const top=blocks(article);
+ const top=blocks(article.children);
  for(const b of top.filter(x=>x.kind==='heading'&&x.extra.length)){
   const k=b.el.dataset.section;if(!k)continue;
   const own=top.find(x=>x.kind===k);if(own)own.before.push(...b.extra);else top.push({kind:k,el:null,before:b.extra,extra:[]});
   b.extra=[];
  }
- const first=k=>top.find(b=>b.kind===k),many=k=>top.filter(b=>b.kind===k);
- const exp=first('experience'),entries=exp?.el?blocks(exp.el).filter(b=>b.kind==='entry'):[];
- const experience=entries.map(b=>{const inner=blocks(b.el),at=k=>inner.find(x=>x.kind===k);
-  if(!at('bullets')){const last=inner[inner.length-1];if(last&&last.extra.length){inner.push({kind:'bullets',el:null,before:last.extra,extra:[]});last.extra=[];}}
-  return {index:Number(b.el.dataset.entry),title:joined(at('title')),meta:joined(at('meta')),bullets:items(at('bullets')).concat(b.extra.flatMap(lines).filter(Boolean))};});
- return {name:joined(first('name')),contact:many('contact').map(joined),optional:many('optional').map(joined),profile:joined(first('profile')),experience,
-  skills:items(first('skills')),learning:items(first('learning')),education:joined(first('education'))};
+ const many=(list,k)=>list.filter(b=>b.kind===k),allText=(list,k)=>many(list,k).map(joined).filter(Boolean).join(' '),allItems=(list,k)=>many(list,k).flatMap(items);
+ const groups=new Map();
+ for(const b of many(top,'experience').flatMap(x=>x.el?many(blocks(x.el.children),'entry'):[])){const i=b.el.dataset.entry;if(!groups.has(i))groups.set(i,[]);groups.get(i).push(b);}
+ const experience=[...groups].map(([i,group])=>{const inner=blocks(group.flatMap(b=>[...b.el.children]));
+  if(!many(inner,'bullets').length){const last=inner[inner.length-1];if(last&&last.extra.length){inner.push({kind:'bullets',el:null,before:last.extra,extra:[]});last.extra=[];}}
+  return {index:Number(i),title:allText(inner,'title'),meta:allText(inner,'meta'),bullets:allItems(inner,'bullets').concat(group.flatMap(b=>b.extra).flatMap(lines).filter(Boolean))};});
+ return {name:allText(top,'name'),contact:many(top,'contact').map(joined),optional:many(top,'optional').map(joined),profile:allText(top,'profile'),experience,
+  skills:allItems(top,'skills'),learning:allItems(top,'learning'),education:allText(top,'education')};
 }
 // Done. A typed line not among the generated ones counts as changed and is checked against its entry: the one printed
 // at its data-entry position when the titles agree, else the entry with that title, as the server matches; a line
@@ -234,6 +237,10 @@ function undoDoc(){
  state.manualCv=null;state.manualEdit=null;ui.cvDoc=false;rerender();notify(copy.editUndone);
  view.querySelector('[data-action="edit-cv"]')?.focus();
 }
+// A change to the lines on an earlier step replaces a hand-edited CV (spec 2026-12-04), with the notice once: a new
+// review (Your work or Step 1 changed, so the review key differs), a decision or a saved edit on Review. Looking at an
+// earlier step and coming back changes no line, so the edit stays. An accepted rewrite clears it in acceptRewriteKey.
+function replaceEdit(){if(!state.manualCv&&!state.manualEdit)return;state.manualCv=null;state.manualEdit=null;notify(copy.editReplaced);}
 /* Try another version (spec 2026-12-01 section 6): one proposal per printed line, beside its current wording, from the
    server (the model when one is configured, else the template) or, offline, Shorter built in this browser. Nothing
    changes until a line is accepted; Dismiss, Close, Escape, a timeout or an error leave the CV as it was. */
@@ -429,8 +436,6 @@ function render(){
 function go(step,{fromHash=false}={}){
  const first=!view.innerHTML;
  if(step<2)cancelReview();if(step!==3)ui.cvDoc=false;
- // An earlier step replaces a hand-edited CV (spec 2026-12-04), with the notice once.
- if(step<3&&(state.manualCv||state.manualEdit)){state.manualCv=null;state.manualEdit=null;notify(copy.editReplaced);}
  state.step=step;state.maxStep=Math.max(step,state.maxStep);ui.error='';render();
  if(!fromHash){const h=step?'#/cv/'+(step+1):'#/cv';if(location.hash!==h)location.hash=h;}
  if(first)return;
@@ -485,7 +490,7 @@ const reviewFresh=()=>!!state.review&&ui.reviewed===reviewKey()&&ui.reviewSessio
 async function loadReview(){
  const key=reviewKey();
  if(reviewFresh()||ui.busy&&ui.reviewed===key)return;
- cancelReview();
+ cancelReview();replaceEdit();
  const ac=new AbortController();
  Object.assign(state,{review:null,skills:[],decisions:{},handAdded:[],profile:null,generation:null,maxStep:2});
  Object.assign(ui,{reviewed:key,reviewSession:state.sessionId,reviewAbort:ac,retry:false,reviewMenu:[],editing:null,editError:'',addSkill:'',profileNote:'',busy:true});
@@ -541,7 +546,7 @@ async function saveEdit(key){
  const text=ui.editText.trim();
  const body=key==='profile'?{kind:'profile',text,months:state.profile.months,skillNames:acceptedSkillNames()}:{kind:'bullet',entryIndex:Number(key.split(':')[0]),text};
  const r=await checkText(body);
- if(r.ok){state=C.decide(state,key,'edited',text);Object.assign(ui,{editing:null,editError:''});if(key!=='profile')await refreshProfile();}
+ if(r.ok){replaceEdit();state=C.decide(state,key,'edited',text);Object.assign(ui,{editing:null,editError:''});if(key!=='profile')await refreshProfile();}
  else ui.editError=r.message;
  rerender();
  (r.ok?view.querySelector(`[data-edit="${CSS.escape(key)}"]`):document.querySelector('#edit-error'))?.focus();
@@ -716,11 +721,14 @@ view.addEventListener('paste',event=>{
 view.addEventListener('click',async event=>{
  const button=event.target.closest('button');if(!button||button.disabled)return;
  const f=ui.forms[ui.entry],d=button.dataset;
+ // Back or a step pill while the paper is being edited asks first, as Escape does: Done keeps what was typed, then
+ // the step changes; Keep editing stays. finishDoc stores the document before its first await, so the step can follow.
+ if(ui.cvDoc&&(d.step!==undefined&&Number(d.step)<3||d.action==='back')){const after=d.step!==undefined?()=>enter(Number(d.step)):()=>go(state.step-1);confirmAction(copy.editEscapeTitle,copy.editEscapeCopy,copy.editDone,()=>{finishDoc();after();},copy.editKeep);return;}
  if(d.step!==undefined){enter(Number(d.step));return;}
  if(d.chip){f[d.chip]=f[d.chip]===d.value&&d.chip!=='confirm'?'':d.value;if(d.chip==='confirm'&&d.value!=='completion')f.completionId='';sync();render();return;}
  if(d.entry!==undefined){ui.entry=Number(d.entry);ui.screen=0;ui.error='';render();return;}
  if(d.gotoEntry!==undefined){ui.entry=Number(d.gotoEntry);ui.screen=0;ui.error='';go(1);return;}
- if(d.decide){state=C.decide(state,d.decide,d.decision);if(ui.editing===d.decide)ui.editing=null;rerender();await refreshProfile();rerender();return;}
+ if(d.decide){replaceEdit();state=C.decide(state,d.decide,d.decision);if(ui.editing===d.decide)ui.editing=null;rerender();await refreshProfile();rerender();return;}
  if(d.edit){const k=d.edit,x=state.decisions[k];ui.editing=k;ui.editError='';ui.editText=x?.decision==='edited'?x.text:k==='profile'?state.profile.text:proposalOf(k).text;rerender();document.querySelector('#edit-text')?.focus();return;}
  if(d.save){await saveEdit(d.save);return;}
  if(d.withdraw){const id=d.withdraw;confirmAction(copy.withdrawTitle,copy.withdrawCopy,copy.withdrawAction,()=>withdrawQr(id));return;}

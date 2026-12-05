@@ -473,9 +473,10 @@
       learning:learningItems(state,copy),
       rewrites:(g?.rewrites||[]).map(x=>({...x})),
       // Spec 2026-12-04: the hand edit after generation, with the time, the counts and the CV as typed. The generated
-      // lines above keep their origins and decisions.
+      // lines above keep their origins and decisions. The text goes without the contact line, the optional lines and
+      // the QR, as the rest of the record and the files the page sends out (downloadMade, makeQr in app.js).
       manualEdit:state.manualCv&&state.manualEdit?{at:trim(state.manualEdit.at),changed:Number(state.manualEdit.changed)||0,failed:Number(state.manualEdit.failed)||0,
-        text:buildCvText({...buildCv(state,copy),verify:null},copy)}:null
+        text:buildCvText({...buildCv(state,copy),contact:{phone:'',email:'',town:''},optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''},verify:null},copy)}:null
     };
   }
   // 'Shorter', 'Emphasise a skill: Customer Service' or 'Your own instruction', and line '0:1' as 'Line 2'.

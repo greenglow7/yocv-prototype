@@ -264,8 +264,15 @@ test('Review Focus 1: an emptied entry and an emptied section vanish from the CV
   const cv=core.cvFromParts({name:base.name,contact:[base.contact.phone],optional:[],profile:base.profile,experience:[{title:base.experience[0].title,meta:'',bullets:[]}],skills:[],learning:base.learning,education:''},base);
   assert.deepEqual(cv.experience,[]);assert.deepEqual(cv.skills,[]);
   const rec=core.buildCvRecord({...s0,manualCv:cv,manualEdit:{at:'2026-12-04T10:00:00Z',changed:1,failed:0}},copy);
-  assert.ok(rec.entries[0].proposals.length>=1&&rec.manualEdit&&rec.manualEdit.text.length>0);
+  assert.ok(rec.entries[0].proposals.length>=1&&rec.manualEdit&&rec.manualEdit.text.includes(cv.profile),'the CV as typed is in the record');
   assert.equal(rec.manualEdit.changed,1);assert.equal(rec.manualEdit.failed,0);
+  // Final review: the record is handed on with the CV, so the CV as typed carries no contact line and no optional
+  // line, as the rest of the record never does (the page blanks them before the PDF, the Word file and the QR too).
+  const full={...cv,contact:{phone:'+27 73 555 0100',email:'t@example.org',town:'Soweto'},optional:{photo:'',dateOfBirth:'2002-03-15',idNumber:'9001015009087',stateOfOrigin:'Lagos'}};
+  const typed=core.buildCvRecord({...s0,manualCv:full,manualEdit:{at:'2026-12-04T10:00:00Z',changed:1,failed:0}},copy).manualEdit.text;
+  assert.ok(core.buildCvText(core.buildCv({...s0,manualCv:full},copy),copy).includes('+27 73 555 0100'),'control: the text export prints the contact line');
+  for(const v of ['+27 73 555 0100','t@example.org','Soweto','2002-03-15','9001015009087','Lagos',copy.cvDateOfBirth,copy.cvIdNumber])assert.ok(!typed.includes(v),'not in the record: '+v);
+  assert.ok(typed.includes(cv.name)&&typed.includes(cv.profile),'the name and the typed lines are');
   const html=core.renderRecordHtml(rec,copy);
   assert.ok(html.includes('Edited by hand after generation'));
   assert.ok(html.includes('1 line(s) changed by hand; 0 would not pass the checks.'));

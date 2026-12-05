@@ -125,7 +125,13 @@ test('plan 2026-12-04 Task 2: the finished CV is edited as a document and Done k
   assert.ok(!s.includes('window.print('),'the browser print stays gone');
   assert.ok(/renderCvHtml\([^;\n]*headingLevel:\s*2[^;\n]*editable:true/.test(s),'the editable paper keeps one h1');
   const body=(name)=>{const i=s.indexOf(name);assert.ok(i>=0,name);const rest=s.slice(i+1);return rest.slice(0,Math.min(...['\nasync function','\nfunction','\nconst '].map(x=>rest.indexOf(x)).filter(j=>j>=0)));};
-  const go=body('function go(');assert.ok(/step<3/.test(go)&&go.includes('manualCv=null')&&go.includes('manualEdit=null')&&go.includes('copy.editReplaced'),'go(step<3) clears the hand edit once, with the notice');
+  // Final review: the spec clears the hand edit on a change on an earlier step, not on a visit. A new review (Your work
+  // or Step 1 changed), a decision or a saved edit on Review replace it, with the notice once; Back alone keeps it.
+  const go=body('function go(');assert.ok(!go.includes('manualCv')&&!go.includes('editReplaced'),'visiting an earlier step keeps the hand edit');
+  const rep=body('function replaceEdit');assert.ok(rep.includes('manualCv=null')&&rep.includes('manualEdit=null')&&rep.includes('copy.editReplaced'),'replaceEdit clears the hand edit once, with the notice');
+  const lr=body('async function loadReview');assert.ok(lr.includes('replaceEdit()')&&lr.indexOf('reviewFresh()')<lr.indexOf('replaceEdit()'),'a new review replaces the hand edit; a fresh one does not');
+  assert.ok(/if\(d\.decide\)\{replaceEdit\(\);state=C\.decide\(/.test(s)&&/if\(r\.ok\)\{replaceEdit\(\);state=C\.decide\(state,key,'edited'/.test(s),'a decision or a saved edit on Review replaces it');
+  assert.ok(/ui\.cvDoc&&\(d\.step!==undefined[^\n]*confirmAction\(copy\.editEscapeTitle,copy\.editEscapeCopy,copy\.editDone/.test(s),'Back or a step pill while editing asks first, as Escape does');
   const acc=body('function acceptRewriteKey');assert.ok(acc.includes('manualCv=null')&&acc.includes('manualEdit=null'),'an accepted rewrite clears the hand edit');
   const done=body('async function finishDoc');
   assert.ok(done.includes('readPaper(')&&done.includes('cvFromParts(')&&done.includes('manualCv:null'),'Done reads the paper and rebuilds from the generated CV');
@@ -198,6 +204,26 @@ test('plan 2026-12-04 review: readPaper keeps a line typed under a heading or a 
   // A line typed above a list that is still there joins that list, first.
   const above=readPaper(fakeEl('article',{},[h(copy.cvSkills,'skills'),fakeEl('div',{},'Patience'),ulOf('skills',['Customer Service (Confirmed from Yoma)'])]));
   assert.deepEqual(above.skills,['Patience','Customer Service (Confirmed from Yoma)']);
+});
+// Enter in the middle or at the end of a <p>, a heading or an entry's bare line clones the block with its attributes
+// (Chromium, Firefox and WebKit), so a kind can appear twice. Done must keep both halves.
+test('final review: Enter inside the profile, the name, a title, the dates or the education line keeps the second block',()=>{
+  const readPaper=new Function('return '+lift(read('app.js'),'readPaper'))();
+  const h=(t,section)=>fakeEl('h3',{cv:'heading',section},t);
+  const split=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'Thandi'),fakeEl('h2',{cv:'name'},'M.'),
+    fakeEl('p',{cv:'profile'},'Hairdresser.'),fakeEl('p',{cv:'profile'},'Two years at home.'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[
+      fakeEl('div',{cv:'entry',entry:'0'},[fakeEl('h4',{cv:'title'},'Braiding'),fakeEl('h4',{cv:'title'},'and cornrows'),fakeEl('p',{cv:'meta'},'Khayelitsha'),fakeEl('p',{cv:'meta'},'2025'),ulOf('bullets',['One.'])]),
+      // The second entry's list was removed with Backspace, a line typed, then Enter split the entry itself.
+      fakeEl('div',{cv:'entry',entry:'1'},[fakeEl('h4',{cv:'title'},'Selling'),fakeEl('p',{cv:'meta'},'2024'),fakeEl('div',{},'Sold airtime.')]),
+      fakeEl('div',{cv:'entry',entry:'1'},[fakeEl('div',{},'Kept the float.')])]),
+    h(copy.cvEducation,'education'),fakeEl('p',{cv:'education'},'Matric,'),fakeEl('p',{cv:'education'},'2020')]);
+  const a=readPaper(split);
+  assert.equal(a.name,'Thandi M.');assert.equal(a.profile,'Hairdresser. Two years at home.');assert.equal(a.education,'Matric, 2020');
+  assert.deepEqual(a.experience,[{index:0,title:'Braiding and cornrows',meta:'Khayelitsha 2025',bullets:['One.']},{index:1,title:'Selling',meta:'2024',bullets:['Sold airtime.','Kept the float.']}]);
+  // Two lists of one kind are one list, in order.
+  const lists=readPaper(fakeEl('article',{},[h(copy.cvSkills,'skills'),ulOf('skills',['Patience']),ulOf('skills',['Listening'])]));
+  assert.deepEqual(lists.skills,['Patience','Listening']);
 });
 test('plan 2026-12-04 review: the paper is read as plain text and a paste goes in as text/plain',()=>{
   const s=read('app.js'),rp=lift(s,'readPaper');
