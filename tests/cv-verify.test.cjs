@@ -213,3 +213,22 @@ test('the config carries the shared journey: the listing, the handoff names and 
   assert.deepEqual(cfg.journey.outgoing,{name:'Job Application',id:'app-001'});
   assert.deepEqual(cfg.journey.person,{personaId:'halima',yoid:'yoid-ng-7f3a0123'});
 });
+
+// Plan 2026-12-04 Review Focus 4: a hand-edited CV sends its typed lines; the server's own checks decide. The verify
+// route is untouched, so a line that fails is refused by name and the check is made only from lines that pass.
+test('Review Focus 4: a hand-edited CV carries the typed lines and the server checks them itself',async()=>{
+  const core=require('../core.js'),{RULES}=require('../cv-rules.js');
+  const {base,sessionId,cv,key}=await reviewed();
+  const typed=structuredClone(cv);typed.experience[0].bullets=['Braided hair at home for women in my street.','Served 5000 customers a day.'];
+  const r=await verify(base,{sessionId,cv:typed});
+  assert.equal(r.status,400);
+  const err=(await r.json()).error;
+  assert.deepEqual(err.fields,['cv.experience.0.bullets.1'],'the invented number is named, the first line passes');
+  assert.equal(err.message,copy.errVerifyLine);
+  const {confirm,place,...fields}=entry;
+  assert.equal(core.checkCvText(typed.experience[0].bullets[1],{fields,role,kind:'bullet'},RULES).reason,'invented_number');
+  const kept=structuredClone(cv);kept.experience[0].bullets=['Braided hair at home for women in my street.'];
+  const v=await ok(await verify(base,{sessionId,cv:kept}));
+  const j=await ok(await fetch(base+'/cv-check/'+v.checkId+'.json'));
+  assert.deepEqual(verifyJwt(key,j.jwt).record.experience[0].bullets,['Braided hair at home for women in my street.'],'the record holds the typed line that passed');
+});

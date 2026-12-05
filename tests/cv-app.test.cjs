@@ -118,26 +118,25 @@ test('spec 2026-12-01 section 5: the no-line card names the entry and offers a w
   for(const k of ['needsDetailFor','needsDetailChecks','goToEntry'])assert.equal(typeof copy[k],'string',k);
   assert.ok(copy.needsDetailFor.includes('{title}')&&copy.needsDetailChecks.includes('{title}'));
 });
-test('spec 2026-12-01 section 6: Edit CV on the final screen, with the same checks and no profile rebuild',()=>{
+test('plan 2026-12-04 Task 2: the finished CV is edited as a document and Done keeps it for every export',()=>{
   const s=read('app.js');
-  for(const k of ['copy.editCv','copy.saveCv','copy.cancelEdit','copy.keepOneLine','applyCvEdits(','data-action="edit-cv"','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(s.includes(k),k);
-  const start=s.indexOf('async function saveCv');assert.ok(start>=0,'saveCv exists');
-  const rest=s.slice(start+1),ends=['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0),body=rest.slice(0,Math.min(...ends));
-  assert.ok(body.includes("checkText({kind:'bullet'")&&body.includes("checkText({kind:'profile'"),'the edit path runs both checks');
-  assert.ok(!body.includes('refreshProfile'),'the profile is frozen on the final screen');
-  // Review Focus 3: a refusal sets the errors and returns before applyCvEdits, so nothing is applied and the typed text stays.
-  assert.ok(body.indexOf('errors')<body.indexOf('applyCvEdits('),'refusals are shown before anything is applied');
-  for(const k of ['editCv','editCvLead','editCvFixed','saveCv','cancelEdit','editApplied','keepOneLine','leaveOutLine'])assert.equal(typeof copy[k],'string',k);
-  assert.equal(copy.keepOneLine,'Keep at least one line on the CV.');
-  assert.equal(copy.editCvFixed,'Titles, places and dates are changed in Your work.');
-});
-test('Edit CV draws a refused photo error, and leaving the form clears it',()=>{
-  const s=read('app.js');
-  const edit=s.split('\n').find(l=>l.includes('if(ui.cvEdit)return head(4'));
-  assert.ok(edit&&edit.includes('editCvHTML()+errorHTML()'),'the edit branch of cvStep renders errorHTML');
-  assert.ok(s.includes('o-photo')&&s.includes("showError(copy.errPhoto,'o-photo')"),'the photo refusal goes through showError');
-  const start=s.slice(s.indexOf('function startCvEdit'));assert.ok(start.slice(0,start.indexOf('\n}')).includes("ui.error=''"),'opening the form drops an old error');
-  assert.ok(/action==='cancel-cv'\)\{[^}]*ui\.error=''/.test(s),'Cancel drops the error');
+  for(const k of ["addEventListener('dblclick'",'readPaper(','cvFromParts(','state.manualCv=','copy.editDone','copy.editUndoAll','copy.editDocBar','copy.editReplaced','copy.editHint','copy.editSaved','copy.editUndone','copy.editEscapeTitle','copy.editEscapeCopy','editable:true','data-action="edit-cv"','contenteditable="true"'])assert.ok(s.includes(k),k);
+  for(const k of ['editCvHTML','saveCv(','data-cv-bullet','startCvEdit','ui.cvEdit','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(!s.includes(k),'gone: '+k);
+  assert.ok(!s.includes('window.print('),'the browser print stays gone');
+  assert.ok(/renderCvHtml\([^;\n]*headingLevel:\s*2[^;\n]*editable:true/.test(s),'the editable paper keeps one h1');
+  const body=(name)=>{const i=s.indexOf(name);assert.ok(i>=0,name);const rest=s.slice(i+1);return rest.slice(0,Math.min(...['\nasync function','\nfunction','\nconst '].map(x=>rest.indexOf(x)).filter(j=>j>=0)));};
+  const go=body('function go(');assert.ok(/step<3/.test(go)&&go.includes('manualCv=null')&&go.includes('manualEdit=null')&&go.includes('copy.editReplaced'),'go(step<3) clears the hand edit once, with the notice');
+  const acc=body('function acceptRewriteKey');assert.ok(acc.includes('manualCv=null')&&acc.includes('manualEdit=null'),'an accepted rewrite clears the hand edit');
+  const done=body('async function finishDoc');
+  assert.ok(done.includes('readPaper(')&&done.includes('cvFromParts(')&&done.includes('manualCv:null'),'Done reads the paper and rebuilds from the generated CV');
+  assert.ok(done.indexOf('rerender()')<done.indexOf("checkText({kind:'bullet'"),'the checks after Done never block the paper');
+  assert.ok(!done.includes('refreshProfile'),'the profile is frozen on the final screen');
+  assert.ok(!s.includes('applyCvEdits('),'the form path is gone from the page; core keeps applyCvEdits');
+  for(const k of ['editDocBar','editDone','editUndoAll','editSaved','editUndone','editReplaced','editHint','editEscapeTitle','editEscapeCopy','editKeep','recordManualEdit','recordManualChecks','recordManualText'])assert.equal(typeof copy[k],'string',k);
+  const css=read('styles.css');
+  assert.ok(css.includes('.edit-bar{')&&/\.edit-bar\{[^}]*position:sticky;top:80px/.test(css),'the editing bar is sticky under the top bar');
+  assert.ok(/@media print\{[^\n]*\.edit-bar/.test(css),'and hidden in print');
+  assert.ok(!css.includes('.cv-edit-line'),'the form styles are gone');
 });
 test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one route and acceptRewrite',()=>{
   const s=read('app.js');

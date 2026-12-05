@@ -79,3 +79,13 @@ test('the Yo-ID QR copy matches spec 2026-12-01 section 8',()=>{
   assert.ok(!/—|n't|'re |'ll |it's|demo/i.test(text),'no em dash, contraction or demo');
   assert.ok(!/verified by Yoma/i.test(text));
 });
+test('the edit-as-a-document copy matches plan 2026-12-04 Task 2, and the old Edit CV keys stay',()=>{
+  const c=COPY.en;
+  const want={editDocBar:'Editing your CV. What you type here is yours and is not checked.',editDone:'Done',editUndoAll:'Undo all changes',editSaved:'Your CV is saved as you typed it.',
+    editUndone:'Back to the generated CV.',editReplaced:'Your hand-edited CV was replaced because the lines changed. You can edit it again.',editHint:'Double-click the CV to edit it as a document.',
+    editEscapeTitle:'Finish editing?',editEscapeCopy:'Done keeps what you typed.',editKeep:'Keep editing',recordManualEdit:'Edited by hand after generation',
+    recordManualChecks:'{changed} line(s) changed by hand; {failed} would not pass the checks.',recordManualText:'The CV as typed'};
+  for(const [k,v] of Object.entries(want))assert.equal(c[k],v,k);
+  for(const k of ['editCv','editCvLead','editCvFixed','editCvLine','leaveOutLine','saveCv','cancelEdit','editApplied','keepOneLine'])assert.equal(typeof c[k],'string','kept: '+k);
+  assert.ok(!/—|n't|'re |'ll |it's/.test(Object.values(want).join('\n')),'no em dash or contraction');
+});
