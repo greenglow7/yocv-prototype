@@ -669,7 +669,7 @@ function readPhoto(file){
  if(!file)return;
  if(!PHOTO_TYPES.includes(file.type)||file.size>PHOTO_MAX){showError(copy.errPhoto,'o-photo');return;}
  const reader=new FileReader();
- reader.onload=()=>{state.optional.photo=String(reader.result);ui.error='';render();};
+ reader.onload=()=>{replaceEdit();state.optional.photo=String(reader.result);ui.error='';render();};
  reader.readAsDataURL(file);
 }
 /* mount(container, api): the shell hands over the CV tab's container, the config it fetched (offline: the browser
@@ -686,8 +686,8 @@ view.addEventListener('input',event=>{
  if(el.dataset.e&&f){f[el.dataset.e]=el.value;sync();
   if(el.dataset.e==='what')document.querySelector('#what-count').textContent=fill(copy.countOf,{n:len(el.value),max:400});
   if(el.dataset.e==='title')view.querySelector(`[data-entry="${ui.entry}"]`).textContent=fill(copy.entryTab,{n:ui.entry+1,title:el.value.trim()||copy.entryUntitled});}
- if(el.dataset.contact)state.contact[el.dataset.contact]=el.value;
- if(el.dataset.optional)state.optional[el.dataset.optional]=el.value;
+ if(el.dataset.contact){replaceEdit();state.contact[el.dataset.contact]=el.value;}
+ if(el.dataset.optional){replaceEdit();state.optional[el.dataset.optional]=el.value;}
  if(el.dataset.roleText!==undefined)state.role=el.value.trim();
  if(el.dataset.editText!==undefined)ui.editText=el.value;
 });
@@ -755,7 +755,7 @@ view.addEventListener('click',async event=>{
  if(action==='add-entry'){ui.forms.push(blankForm());ui.entry=ui.forms.length-1;ui.screen=0;sync();render();document.querySelector('#e-title')?.focus();}
  if(action==='remove-entry')confirmAction(copy.removeTitle,copy.removeCopy,copy.removeAction,()=>{ui.forms.splice(ui.entry,1);ui.entry=Math.max(0,ui.entry-1);ui.screen=0;sync();render();});
  if(action==='next-q'||action==='prev-q'){ui.screen=Math.min(SCREENS-1,Math.max(0,ui.screen+(action==='next-q'?1:-1)));render();view.querySelector('.q.current input,.q.current textarea,.q.current button')?.focus();}
- if(action==='remove-photo'){state.optional.photo='';render();}
+ if(action==='remove-photo'){replaceEdit();state.optional.photo='';render();}
 });
 }
 window.YoCVApp={mount,useRecord,clearDraft,draftStatus,checkCv};

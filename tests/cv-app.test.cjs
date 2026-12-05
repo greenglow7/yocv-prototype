@@ -133,6 +133,11 @@ test('plan 2026-12-04 Task 2: the finished CV is edited as a document and Done k
   assert.ok(/if\(d\.decide\)\{replaceEdit\(\);state=C\.decide\(/.test(s)&&/if\(r\.ok\)\{replaceEdit\(\);state=C\.decide\(state,key,'edited'/.test(s),'a decision or a saved edit on Review replaces it');
   assert.ok(/ui\.cvDoc&&\(d\.step!==undefined[^\n]*confirmAction\(copy\.editEscapeTitle,copy\.editEscapeCopy,copy\.editDone/.test(s),'Back or a step pill while editing asks first, as Escape does');
   const acc=body('function acceptRewriteKey');assert.ok(acc.includes('manualCv=null')&&acc.includes('manualEdit=null'),'an accepted rewrite clears the hand edit');
+  // Final re-review: a changed contact, optional detail or photo on Your work replaces the hand edit, once, with the notice.
+  const inp=s.slice(s.indexOf('if(el.dataset.contact)'),s.indexOf('if(el.id===\'o-photo\')'));
+  assert.ok(/if\(el\.dataset\.contact\)\{?replaceEdit\(\);state\.contact\[/.test(inp)&&/if\(el\.dataset\.optional\)\{?replaceEdit\(\);state\.optional\[/.test(inp),'the input handler replaces the hand edit before a contact or optional value is written');
+  assert.ok(/reader\.onload=\(\)=>\{replaceEdit\(\);state\.optional\.photo=/.test(body('function readPhoto')),'a new photo replaces the hand edit');
+  assert.ok(/action==='remove-photo'\)\{replaceEdit\(\);state\.optional\.photo=''/.test(s),'removing the photo replaces the hand edit');
   const done=body('async function finishDoc');
   assert.ok(done.includes('readPaper(')&&done.includes('cvFromParts(')&&done.includes('manualCv:null'),'Done reads the paper and rebuilds from the generated CV');
   assert.ok(done.indexOf('rerender()')<done.indexOf("checkText({kind:'bullet'"),'the checks after Done never block the paper');
