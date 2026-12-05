@@ -336,14 +336,14 @@
   }
   // Spec 2026-12-04: the edited paper read back into the CV shape. parts holds plain strings as the page read them
   // (one per block, one per list item, each entry with its data-entry index); base is the generated CV, which keeps the
-  // sample flag, the photo, a deleted name (the exports need one) and the skill labels. Markup is stripped and
-  // whitespace collapsed; empty lines, and entries without a title or a line, are dropped, so an emptied section
-  // leaves the CV. The contact line is split on its separator into the email, the phone and the rest as the town; an
+  // sample flag, the photo, a deleted name (the exports need one) and the skill labels. The page reads plain text
+  // (innerText, and a paste goes in as text/plain), so a typed < or > is the person's and is kept. Whitespace is
+  // collapsed; empty lines, and entries without a title or a line, are dropped, so an emptied section leaves the CV. The contact line is split on its separator into the email, the phone and the rest as the town; an
   // optional line is matched by its label; a skill line equal to a generated one keeps that skill's label, any other
   // is the typed text with no label. Without copy the default skill line form is assumed and optional lines are dropped.
   const SEP=/\s·\s/;
   function cvFromParts(parts={},base={},copy=null){
-    const plain=v=>trim(String(v??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '));
+    const plain=v=>trim(String(v??'').replace(/\s+/g,' '));
     const lines=a=>(Array.isArray(a)?a:[]).map(plain).filter(Boolean);
     const bits=lines(parts.contact).flatMap(s=>s.split(SEP)).map(trim).filter(Boolean);
     const isEmail=s=>/\S+@\S+\.\S+/.test(s),isPhone=s=>/^\+?[\d\s().\/-]+$/.test(s)&&s.replace(/\D/g,'').length>=6;
@@ -413,21 +413,22 @@
   // A skill typed by hand without a label prints as its name alone (plan 2026-12-04); a generated one prints with its label.
   const skillLine=(k,copy)=>trim(k.label)?fill(copy.cvSkillLine,k):trim(k.name);
   // No table, no columns: headings, paragraphs and lists, every value escaped. Every block carries data-cv, and each
-  // entry its index, so the page can read an edited paper back (readPaper in app.js). With editable the article is
+  // entry its index, so the page can read an edited paper back (readPaper in app.js). A section heading names its
+  // section (data-section), so a line typed under it after its list was emptied is read as that section. With editable the article is
   // one contenteditable document; the references line, the sample line and the QR block are taken out of it.
   function renderCvHtml(cv,copy,{headingLevel=1,editable=false}={}){
     const E=escapeHTML,fixed=editable?' contenteditable="false"':'';
-    const h=(n,t,cls,data)=>'<h'+(headingLevel+n)+(cls?' class="'+cls+'"':'')+(data?' data-cv="'+data+'"':'')+'>'+E(t)+'</h'+(headingLevel+n)+'>';
+    const h=(n,t,cls,data,section)=>'<h'+(headingLevel+n)+(cls?' class="'+cls+'"':'')+(data?' data-cv="'+data+'"':'')+(section?' data-section="'+section+'"':'')+'>'+E(t)+'</h'+(headingLevel+n)+'>';
     const ul=(items,data)=>'<ul data-cv="'+data+'">'+items.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>';
     const photo=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(cv.optional.photo)?'<img class="cv-photo" src="'+E(cv.optional.photo)+'" alt="'+E(fill(copy.cvPhotoAlt,{name:cv.name}))+'">':'';
     const contact=contactLine(cv);
     let s='<article class="cv-paper"'+(editable?' contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+E(copy.stepCv)+'"':'')+'>'+photo+h(0,cv.name,'cv-name','name')
       +(contact?'<p class="cv-contact" data-cv="contact">'+E(contact)+'</p>':'')+optionalLines(cv,copy).map(l=>'<p class="cv-contact" data-cv="optional">'+E(l)+'</p>').join('');
     if(cv.profile)s+='<p class="cv-profile" data-cv="profile">'+E(cv.profile)+'</p>';
-    if(cv.experience.length)s+=h(1,copy.cvExperience,'','heading')+'<div data-cv="experience">'+cv.experience.map((e,i)=>'<div class="cv-entry" data-cv="entry" data-entry="'+i+'">'+h(2,e.title,'','title')+(metaLine(e)?'<p class="cv-dates" data-cv="meta">'+E(metaLine(e))+'</p>':'')+ul(e.bullets,'bullets')+'</div>').join('')+'</div>';
-    if(cv.skills.length)s+=h(1,copy.cvSkills,'','heading')+ul(cv.skills.map(k=>skillLine(k,copy)),'skills');
-    if(cv.learning.length)s+=h(1,copy.learningHeading,'','heading')+ul(cv.learning,'learning');
-    if(cv.education)s+=h(1,copy.cvEducation,'','heading')+'<p data-cv="education">'+E(cv.education)+'</p>';
+    if(cv.experience.length)s+=h(1,copy.cvExperience,'','heading','experience')+'<div data-cv="experience">'+cv.experience.map((e,i)=>'<div class="cv-entry" data-cv="entry" data-entry="'+i+'">'+h(2,e.title,'','title')+(metaLine(e)?'<p class="cv-dates" data-cv="meta">'+E(metaLine(e))+'</p>':'')+ul(e.bullets,'bullets')+'</div>').join('')+'</div>';
+    if(cv.skills.length)s+=h(1,copy.cvSkills,'','heading','skills')+ul(cv.skills.map(k=>skillLine(k,copy)),'skills');
+    if(cv.learning.length)s+=h(1,copy.learningHeading,'','heading','learning')+ul(cv.learning,'learning');
+    if(cv.education)s+=h(1,copy.cvEducation,'','heading','education')+'<p data-cv="education">'+E(cv.education)+'</p>';
     s+='<p class="cv-references" data-cv="references"'+fixed+'>'+E(copy.cvReferences)+'</p>';
     if(cv.sample)s+='<p class="cv-sample-note" data-cv="sample"'+fixed+'>'+E(copy.cvSampleFooter)+'</p>';
     if(cv.verify)s+='<div class="cv-verify" data-cv="verify"'+fixed+'><img class="cv-qr" src="'+E(qrSrc(cv.verify.qrSvg))+'" alt="'+E(copy.verifyScan)+'" width="112" height="112">'

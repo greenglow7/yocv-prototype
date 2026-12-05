@@ -161,3 +161,60 @@ test('plan 2026-12-04 Task 1: suggested lines show without the number highlight,
   assert.ok(s.includes('highlight:bullet.highlight'),'proposals keep highlight');
   assert.ok(/highlight/.test(read('tests/cv-draft.test.cjs'))&&/highlight/.test(read('tests/cv-sentence.test.cjs')),'the data tests still assert highlight');
 });
+// The reader and the QR notice run in the browser; they are lifted out of app.js and run against a small fake paper.
+const lift=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);const rest=src.slice(i);return rest.slice(0,rest.indexOf('\n}\n')+2);};
+const fakeEl=(tag,attrs={},kids=[])=>{
+  const children=typeof kids==='string'?[]:kids,own=typeof kids==='string'?kids:'';
+  const el={tagName:tag.toUpperCase(),dataset:{},children};
+  for(const [k,v] of Object.entries(attrs))el.dataset[k]=v;
+  Object.defineProperty(el,'textContent',{get:()=>own+children.map(c=>c.textContent).join(' ')});
+  el.querySelectorAll=sel=>{const out=[];const walk=n=>{for(const c of n.children){if(c.tagName===sel.toUpperCase())out.push(c);walk(c);}};walk(el);return out;};
+  return el;
+};
+const ulOf=(cv,items)=>fakeEl('ul',{cv},items.map(t=>fakeEl('li',{},t)));
+test('plan 2026-12-04 review: readPaper keeps a line typed under a heading or a title after Backspace removed the list',()=>{
+  const readPaper=new Function('return '+lift(read('app.js'),'readPaper'))();
+  const entry=(i,title,meta,list)=>fakeEl('div',{cv:'entry',entry:String(i)},[fakeEl('h4',{cv:'title'},title),fakeEl('p',{cv:'meta'},meta),...list]);
+  const h=(t,section)=>fakeEl('h3',{cv:'heading',section},t);
+  // The whole paper as generated: every block is read back.
+  const full=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'T'),fakeEl('p',{cv:'profile'},'Hairdresser.'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[entry(0,'Braiding','Khayelitsha · 2025',[ulOf('bullets',['One.','Two.'])])]),
+    h(copy.cvSkills,'skills'),ulOf('skills',['Customer Service (Confirmed from Yoma)']),h(copy.learningHeading,'learning'),ulOf('learning',['A course.']),
+    h(copy.cvEducation,'education'),fakeEl('p',{cv:'education'},'Matric')]);
+  const a=readPaper(full);
+  assert.deepEqual(a.experience,[{index:0,title:'Braiding',meta:'Khayelitsha · 2025',bullets:['One.','Two.']}]);
+  assert.deepEqual([a.skills,a.learning,a.education],[['Customer Service (Confirmed from Yoma)'],['A course.'],'Matric']);
+  // Every skill and learning line deleted with Backspace (the list is gone), new lines typed under the heading;
+  // the entry's bullets deleted and a new line typed under the dates.
+  const typed=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'T'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[entry(0,'Braiding','Khayelitsha · 2025',[fakeEl('div',{},'Braided hair every week.')])]),
+    h(copy.cvSkills,'skills'),fakeEl('div',{},'Patience'),fakeEl('div',{},'Listening'),h(copy.learningHeading,'learning'),fakeEl('p',{},'A typed course.'),
+    h(copy.cvEducation,'education'),fakeEl('div',{},'Matric, 2020')]);
+  const b=readPaper(typed);
+  assert.deepEqual(b.skills,['Patience','Listening'],'the typed skills are the Skills section');
+  assert.deepEqual(b.learning,['A typed course.']);
+  assert.equal(b.education,'Matric, 2020');
+  assert.deepEqual(b.experience[0],{index:0,title:'Braiding',meta:'Khayelitsha · 2025',bullets:['Braided hair every week.']},'the typed line is a bullet, not part of the dates');
+  // A line typed above a list that is still there joins that list, first.
+  const above=readPaper(fakeEl('article',{},[h(copy.cvSkills,'skills'),fakeEl('div',{},'Patience'),ulOf('skills',['Customer Service (Confirmed from Yoma)'])]));
+  assert.deepEqual(above.skills,['Patience','Customer Service (Confirmed from Yoma)']);
+});
+test('plan 2026-12-04 review: the paper is read as plain text and a paste goes in as text/plain',()=>{
+  const s=read('app.js'),rp=lift(s,'readPaper');
+  assert.ok(/innerText\?\?el\.textContent/.test(rp)&&!rp.includes('innerHTML'),'readPaper reads text, never markup');
+  const paste=s.slice(s.indexOf("addEventListener('paste'"),s.indexOf("addEventListener('paste'")+400);
+  assert.ok(paste.includes('event.preventDefault()')&&paste.includes("getData('text/plain')")&&paste.includes("execCommand('insertText'"),'a paste inserts plain text only');
+});
+test('plan 2026-12-04 review: a refused hand-edited line is named, with the way out, not Go back to Review',()=>{
+  const s=read('app.js');
+  const named=new Function('fill','copy','return '+lift(s,'editedLineRefused'))((t,v={})=>String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]??''),copy);
+  const cv={experience:[{title:'Braiding',bullets:['Braided hair at home.','Served 5000 customers a day.']}],skills:[{name:'Customer Service'},{name:'Patience'}]};
+  assert.equal(named(cv,['cv.experience.0.bullets.1']),copy.errVerifyEdited.replace('{line}','Served 5000 customers a day.'));
+  assert.equal(named(cv,['cv.skills.1']),copy.errVerifyEdited.replace('{line}','Patience'));
+  assert.equal(named(cv,['cv.experience.0']),copy.errVerifyEdited.replace('{line}','Braiding'));
+  assert.equal(named(cv,['cv.name']),'');assert.equal(named(cv,[]),'');
+  assert.ok(!copy.errVerifyEdited.includes('Review')&&copy.errVerifyEdited.includes(copy.editUndoAll),'the way out keeps the edit');
+  const qr=lift(s,'makeQr');
+  assert.ok(/state\.manualCv&&e\.code==='invalid_input'&&editedLineRefused\(cv,e\.fields\)/.test(qr),'only a hand-edited CV gets the named line');
+  assert.ok(lift(s,'post').includes('fields:'),'the refused fields reach the page');
+});

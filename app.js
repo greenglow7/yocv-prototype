@@ -187,17 +187,27 @@ function placeCaret(x,y){
  }catch{}
 }
 // One plain string per named block and per list item, in the paper's order. An element typed without a name (the
-// paragraph Enter makes after the profile, a line typed under a list) belongs to the named block before it. Section
-// headings are named too, so what follows one is ignored rather than joined to the block above.
+// paragraph Enter makes after the profile, a line typed under a list) belongs to the named block before it. A section
+// heading hands what was typed under it to its section (data-section): Backspace in the last empty bullet removes the
+// list and leaves a bare line under the heading, which is read as that section. Inside an entry whose list is gone, a
+// line typed after the title or the dates is a bullet.
 function readPaper(article){
  const text=el=>String(el.innerText??el.textContent??'').replace(/\s+/g,' ').trim();
- const blocks=parent=>{const out=[];for(const el of parent.children){const k=el.dataset?.cv;if(k)out.push({kind:k,el,extra:[]});else if(out.length)out[out.length-1].extra.push(el);}return out;};
- const joined=b=>b?[text(b.el),...b.extra.map(text)].filter(Boolean).join(' '):'';
- const items=b=>b?[...b.el.querySelectorAll('li')].map(text).concat(b.extra.map(text)).filter(Boolean):[];
- const top=blocks(article),first=k=>top.find(b=>b.kind===k),many=k=>top.filter(b=>b.kind===k);
- const exp=first('experience'),entries=exp?blocks(exp.el).filter(b=>b.kind==='entry'):[];
+ const lines=el=>{const li=el.querySelectorAll?[...el.querySelectorAll('li')]:[];return li.length?li.map(text):[text(el)];};
+ const blocks=parent=>{const out=[];for(const el of parent.children){const k=el.dataset?.cv;if(k)out.push({kind:k,el,before:[],extra:[]});else if(out.length)out[out.length-1].extra.push(el);}return out;};
+ const joined=b=>b?[...b.before,...(b.el?[b.el]:[]),...b.extra].map(text).filter(Boolean).join(' '):'';
+ const items=b=>b?[...b.before.flatMap(lines),...(b.el?[...b.el.querySelectorAll('li')].map(text):[]),...b.extra.flatMap(lines)].filter(Boolean):[];
+ const top=blocks(article);
+ for(const b of top.filter(x=>x.kind==='heading'&&x.extra.length)){
+  const k=b.el.dataset.section;if(!k)continue;
+  const own=top.find(x=>x.kind===k);if(own)own.before.push(...b.extra);else top.push({kind:k,el:null,before:b.extra,extra:[]});
+  b.extra=[];
+ }
+ const first=k=>top.find(b=>b.kind===k),many=k=>top.filter(b=>b.kind===k);
+ const exp=first('experience'),entries=exp?.el?blocks(exp.el).filter(b=>b.kind==='entry'):[];
  const experience=entries.map(b=>{const inner=blocks(b.el),at=k=>inner.find(x=>x.kind===k);
-  return {index:Number(b.el.dataset.entry),title:joined(at('title')),meta:joined(at('meta')),bullets:items(at('bullets')).concat(b.extra.map(text).filter(Boolean))};});
+  if(!at('bullets')){const last=inner[inner.length-1];if(last&&last.extra.length){inner.push({kind:'bullets',el:null,before:last.extra,extra:[]});last.extra=[];}}
+  return {index:Number(b.el.dataset.entry),title:joined(at('title')),meta:joined(at('meta')),bullets:items(at('bullets')).concat(b.extra.flatMap(lines).filter(Boolean))};});
  return {name:joined(first('name')),contact:many('contact').map(joined),optional:many('optional').map(joined),profile:joined(first('profile')),experience,
   skills:items(first('skills')),learning:items(first('learning')),education:joined(first('education'))};
 }
@@ -446,7 +456,7 @@ async function post(path,body,{signal}={}){
  catch(e){throw fetchError(e,signal);}
  finally{d.clear();}
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw Object.assign(new Error(data.error?.message||copy.errServer),{code:data.error?.code||'',status:res.status,retryable:!!data.error?.retryable});
+ if(!res.ok)throw Object.assign(new Error(data.error?.message||copy.errServer),{code:data.error?.code||'',status:res.status,retryable:!!data.error?.retryable,fields:Array.isArray(data.error?.fields)?data.error.fields:[]});
  return data;
 }
 function goOffline(){state.offline=true;announce();}
@@ -578,13 +588,21 @@ async function downloadMade(path,name,type){
 }
 // The server gets the CV without contact or optional details: none of them go on the check. The QR is tied to the CV
 // that was sent, so a change made while the request runs leaves it stale. An ended session is re-opened as for every call.
+// A hand-edited CV whose line the server refuses gets that line named and the way out (edit it or Undo all changes),
+// not the advice to go back to Review, which would replace the edit. The server's checks are unchanged.
+function editedLineRefused(cv,fields){
+ const m=/^cv\.(experience|skills)\.(\d+)(?:\.bullets\.(\d+))?$/.exec(String(fields?.[0]??''));if(!m)return '';
+ const x=cv[m[1]]?.[Number(m[2])];
+ const line=m[1]==='skills'?x?.name:m[3]!=null?x?.bullets?.[Number(m[3])]:x?.title;
+ return line?fill(copy.errVerifyEdited,{line}):'';
+}
 async function makeQr(){
  if(ui.busy)return;
  const cv={...C.buildCv(state,copy),contact:{phone:'',email:'',town:''},optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''},verify:null};
  ui.busy=true;rerender();
  let data;
  try{data=await cvPost('/api/cv/verify',{cv});}
- catch(e){ui.busy=false;if(e.network)goOffline();rerender();notify(e.network?copy.errServer:e.message||copy.errVerify);return;}
+ catch(e){ui.busy=false;if(e.network)goOffline();rerender();notify(e.network?copy.errServer:(state.manualCv&&e.code==='invalid_input'&&editedLineRefused(cv,e.fields))||e.message||copy.errVerify);return;}
  ui.busy=false;
  if(typeof data.url!=='string'){rerender();notify(copy.errVerify);return;}
  state.verify={checkId:data.checkId,code:data.code,url:data.url,qrSvg:data.qrSvg,expiresAt:data.expiresAt,fp:C.cvFingerprint(cv)};

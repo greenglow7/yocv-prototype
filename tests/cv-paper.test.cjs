@@ -40,7 +40,7 @@ test('the CV paper has the sections in order, as real headings, and no table',()
   assert.equal(certHtml.split('Certified Customer Care').length,2,'and only in the learning line');
   assert.ok(html.includes('Khayelitsha')&&html.includes('March 2025 to now'));
   const onPage=renderCvHtml(buildCv(state,copy),copy,{headingLevel:2});
-  assert.ok(!onPage.includes('<h1')&&onPage.includes('<h2')&&onPage.includes('<h3 data-cv="heading">Experience</h3>'));
+  assert.ok(!onPage.includes('<h1')&&onPage.includes('<h2')&&onPage.includes('<h3 data-cv="heading" data-section="experience">Experience</h3>'));
 });
 test('only accepted or edited material reaches the CV, and a credential replaces its linked completion',()=>{
   const cv=buildCv(state,copy);
@@ -272,13 +272,27 @@ test('Review Focus 1: an emptied entry and an emptied section vanish from the CV
   assert.ok(html.includes('The CV as typed'));
   assert.equal(core.buildCvRecord(s0,copy).manualEdit,null,'no section without a hand edit');
   assert.ok(!core.renderRecordHtml(core.buildCvRecord(s0,copy),copy).includes('Edited by hand after generation'));
-  assert.ok(!core.renderCvHtml(core.buildCv({...s0,manualCv:cv,manualEdit:rec.manualEdit},copy),copy).includes('<h2>'+copy.cvExperience),'the emptied section is gone from the paper');
+  const heading=t=>'>'+t+'</h';
+  const generated=core.renderCvHtml(base,copy),edited=core.renderCvHtml(core.buildCv({...s0,manualCv:cv,manualEdit:rec.manualEdit},copy),copy);
+  assert.ok(generated.includes(heading(copy.cvExperience))&&generated.includes('data-cv="experience"')&&generated.includes(base.experience[0].title),'control: the generated paper has the section');
+  assert.ok(base.skills.length&&generated.includes(heading(copy.cvSkills))&&generated.includes('data-cv="skills"'),'control: and the skills');
+  assert.ok(!edited.includes(heading(copy.cvExperience))&&!edited.includes('data-cv="experience"')&&!edited.includes('data-cv="entry"'),'the emptied entry and its section are gone from the paper');
+  assert.ok(!edited.includes(heading(copy.cvSkills))&&!edited.includes('data-cv="skills"'),'the emptied skills section is gone from the paper');
+  const text=core.buildCvText(core.buildCv({...s0,manualCv:cv},copy),copy);
+  const lines=text.split('\n'),genLines=core.buildCvText(base,copy).split('\n');
+  assert.ok(genLines.includes(copy.cvExperience)&&genLines.includes(copy.cvSkills),'control: the generated text has both headings');
+  assert.ok(!lines.includes(copy.cvExperience)&&!lines.includes(copy.cvSkills),'and they are gone from the text export');
 });
-test('Review Focus 2: pasted markup and line breaks come back as plain text, one bullet per item',()=>{
+// The page reads the paper with innerText and pastes text/plain only (tests/cv-app.test.cjs), so cvFromParts gets plain
+// strings: a < or > in them is the person's own text and is kept, and the paper escapes it.
+test('Review Focus 2: line breaks come back as one line per item, and typed angle brackets are kept as text',()=>{
   const base=core.buildCv(sampleState(),copy);
-  const cv=core.cvFromParts({name:base.name,contact:[],optional:[],profile:'',experience:[{title:'T',meta:'',bullets:['<b>Bold</b> line\nsecond','',' ']}],skills:[],learning:[],education:''},base);
-  assert.deepEqual(cv.experience[0].bullets,['Bold line second']);
-  assert.equal(cv.profile,'');assert.deepEqual(cv.contact,{phone:'',email:'',town:''});
+  const cv=core.cvFromParts({name:base.name,contact:[],optional:[],profile:'I earn <R500 a day> braiding.',experience:[{title:'T',meta:'',bullets:['Bold line\nsecond','',' ','Served customers <2 minutes wait>.']}],skills:[],learning:[],education:''},base);
+  assert.deepEqual(cv.experience[0].bullets,['Bold line second','Served customers <2 minutes wait>.']);
+  assert.equal(cv.profile,'I earn <R500 a day> braiding.');
+  const html=core.renderCvHtml(cv,copy);
+  assert.ok(html.includes('I earn &lt;R500 a day&gt; braiding.')&&!html.includes('<R500'),'the paper escapes it');
+  assert.deepEqual(cv.contact,{phone:'',email:'',town:''});
   assert.equal(cv.name,base.name);
   const noName=core.cvFromParts({name:'',contact:[],optional:[],profile:'',experience:[],skills:[],learning:[],education:''},base);
   assert.equal(noName.name,base.name,'a deleted name falls back to the generated one: the exports need a name');
@@ -294,6 +308,7 @@ test('cvFromParts reads the contact line and the optional lines back by their pa
 test('renderCvHtml names its blocks and makes the paper editable on request',()=>{
   const cv=core.buildCv(sampleState(),copy),html=core.renderCvHtml(cv,copy,{headingLevel:2,editable:true});
   for(const k of ['name','contact','profile','experience','entry','title','bullets','skills','learning','references','sample'])assert.ok(html.includes('data-cv="'+k+'"'),k);
+  for(const k of ['experience','skills','learning'])assert.ok(html.includes('data-cv="heading" data-section="'+k+'"'),'the '+k+' heading names its section');
   assert.ok(html.includes('data-entry="0"'));
   assert.ok(/<article class="cv-paper"[^>]*contenteditable="true"[^>]*role="textbox"/.test(html));
   assert.ok(/aria-multiline="true"/.test(html)&&/aria-label="/.test(html.slice(0,html.indexOf('>'))));
