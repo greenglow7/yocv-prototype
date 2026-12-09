@@ -102,14 +102,15 @@ The beats, in seconds:
 
 Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The camera opens close on the header so the new line is readable at feed size, stays close while the card is up, and pulls back to the whole phone at 7.2 seconds for the reply. The draft is already typed when the clip opens and is first seen when the camera pulls back. The faint blue shape behind the header is gone, since it read as a glitch.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The thread is already there, and the capsule already reads Nathan and `Cape Town, South Africa · +10 hrs`. | Nathan is ten hours ahead. It says so under the name. |
-| 0.8 to 2.0 | The viewer types `You up? Quick question`. | |
+| 0.0 | The clip opens close on the header. The thread is already there, and the capsule already reads Nathan and `Cape Town, South Africa · +10 hrs`. | Nathan is ten hours ahead. It says so under the name. |
 | 2.6 | A finger lands on the capsule. It presses and lightens. | Hold their location for their time and weather. |
 | 2.95 | The card springs down: `11:47 PM`, the zone, `10 hours ahead of you`, `63°` Clear, `H:77° L:59°`, `It's late there`. The conversation dims and blurs. | |
-| 7.3 | The finger lifts. The card goes away. | |
-| 7.9 | The draft is deleted letter by letter. The cursor blinks over the empty field. | It's 11:47 PM there. So you wait until morning. |
+| 7.3 | The finger lifts. The card goes away. The camera pulls back and shows the draft `You up? Quick question` waiting in the field. | |
+| 8.5 | The draft is deleted letter by letter. The cursor blinks over the empty field. | It's 11:47 PM there. So you wait until morning. |
 | 11.5 | Fade to black, ready to loop. | |
 
 How it is made: `mockups/imessage-time-zone/animation.html` draws the whole scene in HTML and CSS. Every visual state is a pure function of a time value, `seek(t)`, so frames can be rendered in any order and the result is identical on every run. Opened in a browser with no query string it plays live; with `?t=6.5` it shows that instant. `scripts/render-imessage-video.js` starts headless Chrome, drives it over the DevTools protocol with Node's built-in WebSocket, captures one PNG per frame, and encodes them with ffmpeg (libx264, crf 18). A full render takes about two minutes on a laptop.

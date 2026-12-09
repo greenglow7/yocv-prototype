@@ -68,9 +68,11 @@ Identical to the time-zone concept: iOS 26 dark Messages, the glass capsule at 5
 
 Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The camera opens close on the header so the new line is readable at feed size, stays close while the card is up, and pulls back to the whole phone at 7.2 seconds for the reply. The faint blue shape behind the header is gone, since it read as a glitch.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The boarding text is in the thread and the capsule already reads `In the air · lands 6:40 PM`. | Nathan's on a flight. The landing time is right there. |
+| 0.0 | The clip opens close on the header. The boarding text is in the thread and the capsule already reads `In the air · lands 6:40 PM`. | Nathan's on a flight. The landing time is right there. |
 | 2.6 | A finger lands on the capsule. | Hold it to see where the plane is. |
 | 2.95 | The card springs down and the route line draws itself to the plane's position. | |
 | 7.3 | The finger lifts. | |

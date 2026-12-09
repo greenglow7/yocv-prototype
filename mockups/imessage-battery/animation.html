@@ -24,7 +24,6 @@
   html.still #kicker { display: none; }
   #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
   #status-right { position: absolute; left: 290px; top: 20px; }
-  #behind { position: absolute; left: 190px; top: 48px; width: 187px; height: 40px; border-radius: 20px; background: #1E8CFF; opacity: .2; }
   /* floating glass header */
   .glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
   #back { left: 15.5px; top: 59.5px; width: 43px; height: 43px; border-radius: 22px; }
@@ -93,7 +92,6 @@
   <div id="phone">
     <div id="frame"></div>
     <div id="screen">
-      <div id="behind"></div>
       <div id="messages">
         <div id="timestamp"><b>Today</b> 4:41 PM</div>
         <div class="row sent"><div class="bubble" id="m1">Still on for 6?<svg class="tail" viewBox="0 0 16 12"><path d="M1 1 Q4 12 16 12 Q7 10 1 1 Z" fill="#1E8CFF"/></svg></div></div>
@@ -143,6 +141,7 @@
   <div id="disclaimer">Concept, not an Apple feature. People and messages are fictional.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script>
 // Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
 const DURATION = 12.5;
@@ -156,12 +155,12 @@ const q = new URLSearchParams(location.search);
 if (q.has("still")) document.documentElement.classList.add("still");
 
 // The unanswered text and the battery line under the name are on screen from the first frame.
-const CAPTIONS = [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 12.1]];
-const T_TYPE1 = 0.7, TYPE1_DUR = 0.8, D1 = "Hello???";         // the impatient draft
+const CAPTIONS = [["cap1", -1, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 12.1]];
+const T_TYPE1 = -2, TYPE1_DUR = 0.8, D1 = "Hello???";          // the impatient draft, already typed when the clip opens
 const T_DOWN = 2.6, T_POP = 2.95, T_UP = 7.3;                  // finger down, popover, finger up
-const T_DELETE = 7.6, DELETE_DUR = 0.5;                        // the draft goes
-const T_TYPE2 = 8.4, TYPE2_DUR = 1.2, D2 = "No stress, see you there";
-const T_SEND = 10.0;                                            // and the kinder one is sent
+const T_DELETE = 8.3, DELETE_DUR = 0.5;                        // the draft goes
+const T_TYPE2 = 9.0, TYPE2_DUR = 1.2, D2 = "No stress, see you there";
+const T_SEND = 10.6;                                            // and the kinder one is sent
 // capsule geometry, measured from the rendered text at load
 // capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
 const NAME_W = $("name").offsetWidth + 16;        // name, gap, chevron and the row's 4 pt left pad
@@ -169,10 +168,8 @@ const W_FULL = Math.max(NAME_W + 48, $("sub-inner").offsetWidth + 32, 150);
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;
-  $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, DURATION - 0.5, 0.5));
-  const rise = outCubic(P(t, 0, 0.9));
-  const zoom = 1.75 + 0.035 * (t / DURATION);
-  $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${zoom})`;
+  // camera: close on the header from the first frame, back to the whole phone for the draft and the new reply
+  ConceptCamera.frame(t, DURATION, ConceptCamera.mix(ConceptCamera.top(2.3), ConceptCamera.WIDE, ConceptCamera.inOut(P(t, T_UP - 0.15, 0.85))));
   for (const [id, s, e] of CAPTIONS) {
     const pin = outCubic(P(t, s, 0.45));
     const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;

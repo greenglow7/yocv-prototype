@@ -62,16 +62,17 @@ Same system as the other concepts. Capsule 52 pt tall with the battery glyph at 
 
 Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The camera opens close on the header so the new line is readable at feed size, stays close while the card is up, and pulls back to the whole phone at 7.2 seconds for the reply. The draft is already typed when the clip opens and is first seen when the camera pulls back. The faint blue shape behind the header is gone, since it read as a glitch.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. `Still on for 6?`, `Delivered`, and the capsule already reads `Phone at 3%`. | No reply for twenty minutes. Their phone is at 3%. |
-| 0.7 to 1.5 | The viewer types `Hello???`. | |
+| 0.0 | The clip opens close on the header. `Still on for 6?`, `Delivered`, and the capsule already reads `Phone at 3%`. | No reply for twenty minutes. Their phone is at 3%. |
 | 2.6 | A finger lands on the capsule. | Hold the name for the battery they share. |
 | 2.95 | The card springs down. | |
-| 7.3 | The finger lifts. | |
-| 7.6 | `Hello???` is deleted. | Not ghosting you. So you don't double-text. |
-| 8.4 to 9.6 | The viewer types `No stress, see you there`. | |
-| 10.0 | It sends. `Delivered` moves under it. | |
+| 7.3 | The finger lifts. The camera pulls back and shows the draft `Hello???` waiting in the field. | |
+| 8.3 | `Hello???` is deleted. | Not ghosting you. So you don't double-text. |
+| 9.0 to 10.2 | The viewer types `No stress, see you there`. | |
+| 10.6 | It sends. `Delivered` moves under it. | |
 | 12.0 | Fade to black, ready to loop. | |
 
 ```sh

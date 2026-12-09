@@ -39,9 +39,11 @@ The card:
 
 It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The clip opens on the whole phone. For the hold the camera moves in on the lower half of the screen, where the target and the card sit, and the top of the phone fades under the captions. It eases back to the whole phone over the last three seconds. The sun in the illustration is smaller and higher, since at its old size it read as a fourth head.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The camera is open, the photo has just been taken, and three avatars sit on the thumbnail. | Group photo, just taken. The camera sees who's in it. |
+| 0.0 | The clip opens on the whole phone. The camera is open, the photo has just been taken, and three avatars sit on the thumbnail. | Group photo, just taken. The camera sees who's in it. |
 | 2.6 | A finger lands on the thumbnail. | Hold the thumbnail to send it to all of them. |
 | 2.95 | The card springs up. The finger lifts at 3.7 and the card stays. | |
 | 7.3 | A tap on `Send to 3`. The card closes at 7.65. | |

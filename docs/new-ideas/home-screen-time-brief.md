@@ -39,9 +39,11 @@ The menu:
 
 It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The clip opens on the whole Home Screen, dock included. For the hold the camera moves in on the icon and its menu so the numbers are readable at feed size, and it eases back over the last three seconds.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in on a Home Screen. | That app you open without thinking. |
+| 0.0 | The clip opens on the whole Home Screen. | That app you open without thinking. |
 | 2.6 | A finger lands on the Loop icon. | Hold its icon to see today's screen time. |
 | 2.95 | The Home Screen blurs back and the menu springs out. The finger lifts at 3.7 and the menu stays. | |
 | 7.3 | A tap on `Pause until tomorrow`. The menu closes at 7.65. | |

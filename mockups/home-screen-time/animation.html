@@ -68,6 +68,7 @@
   <div id="disclaimer">Concept, not an Apple feature. The apps and the numbers are fictional.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script src="../concept-shared/stage.js"></script>
 <script>
 const { $, chrome, run } = Concept;
@@ -102,6 +103,7 @@ chrome("11:42", { home: false });
 run({
   title: "Home Screen · Time on the long press",
   duration: 12.5,
+  start: "wide",             // open on the whole Home Screen, dock included
   hold: [150, 213],          // on the app icon
   tap: [137, 368],           // on "Pause until tomorrow"
   render(t, b) {

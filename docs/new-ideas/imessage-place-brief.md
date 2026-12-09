@@ -59,9 +59,11 @@ Same system as the other two concepts. The plain name capsule is 44 pt tall and 
 
 Revised 2026-12-04 on the author's feedback: the clip is longer so the captions can be read, a title line names the concept for the whole clip, and the phone has the Dynamic Island. The new line is still on screen from the first frame.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The camera opens close on the header so the new line is readable at feed size, stays close while the card is up, and pulls back to the whole phone at 7.2 seconds for the reply. The faint blue shape behind the header is gone, since it read as a glitch.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. The suggestion is in the thread with the place name underlined. | Nathan suggests a place. Is it even open? |
+| 0.0 | The clip opens close on the header and the bubble. The suggestion is in the thread with the place name underlined. | Nathan suggests a place. Is it even open? |
 | 2.6 | A finger lands on the place name. The bubble lifts. | Hold the place name for hours and distance. |
 | 2.95 | The card springs out under the bubble. The header dims. | |
 | 7.3 | The finger lifts. | |

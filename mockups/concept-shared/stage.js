@@ -42,14 +42,18 @@
     const q = new URLSearchParams(location.search);
     if (q.has("still")) document.documentElement.classList.add("still");
     const D = scene.duration || 12.5;
-    const caps = scene.captions || [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.6], ["cap3", 8.0, D - 0.4]];
+    // the first caption is already up at t = 0: the first frame is the poster a paused post shows
+    const caps = scene.captions || [["cap1", -1, 2.7], ["cap2", 2.9, 7.6], ["cap3", 8.0, D - 0.4]];
+    // camera: a readable shot from the start, closer while the card is up, easing back out before the end
+    const Cam = window.ConceptCamera, zoomTo = scene.zoom || 2.3;
+    const from = scene.anchor === "bottom" || scene.start === "wide" ? Cam.WIDE : Cam.top(zoomTo - 0.25);
+    const to = scene.anchor === "bottom" ? Cam.bottom(zoomTo) : Cam.top(zoomTo);
     if (scene.title) $("stage").insertAdjacentHTML("afterbegin", `<div id="kicker">${scene.title}</div>`);
     const touch = $("touch"), card = $("card");
     function seek(t) {
       t = ((t % D) + D) % D;
-      $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, D - 0.5, 0.5));
-      const rise = outCubic(P(t, 0, 0.9));
-      $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${1.75 + 0.035 * (t / D)})`;
+      const close = Cam.inOut(P(t, T.DOWN - 0.35, 1.1)) * (1 - Cam.inOut(P(t, D - 3.7, 2.6)));
+      Cam.frame(t, D, Cam.mix(from, to, close));
       for (const [id, s, e] of caps) {
         const pin = outCubic(P(t, s, 0.45));
         const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;
@@ -58,7 +62,9 @@
       // one finger: first on the hold target, later on the card's button
       const second = t >= T.TAP - 0.15;
       const [x, y] = second ? scene.tap : scene.hold;
-      const press = second ? b.press2 : b.press1;
+      // a scene whose first touch is a tap, not a hold, sets firstTap
+      const quick = outCubic(P(t, T.DOWN, 0.16)) * (1 - outCubic(P(t, T.DOWN + 0.3, 0.2)));
+      const press = second ? b.press2 : (scene.firstTap ? quick : b.press1);
       touch.style.left = (x - 32) + "px"; touch.style.top = (y - 32) + "px";
       touch.style.opacity = 0.9 * press; touch.style.transform = `scale(${0.6 + 0.4 * press})`;
       card.style.opacity = b.cardOpacity; card.style.transform = `scale(${b.cardScale})`;

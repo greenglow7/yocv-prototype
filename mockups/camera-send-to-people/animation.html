@@ -34,7 +34,7 @@
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2858"/><stop offset=".45" stop-color="#8E4A7E"/><stop offset=".68" stop-color="#E77A62"/><stop offset=".8" stop-color="#F7B267"/></linearGradient>
     <g id="pic">
       <rect width="393" height="524" fill="url(#sky)"/>
-      <circle cx="330" cy="258" r="34" fill="#FFE3A0" opacity=".9"/>
+      <circle cx="322" cy="138" r="44" fill="#FFE3A0" opacity=".10"/><circle cx="322" cy="138" r="19" fill="#FFE3A0" opacity=".9"/>
       <path d="M0 392 Q70 352 150 380 T300 366 T393 384 V524 H0 Z" fill="#3B2C5C"/>
       <path d="M0 430 Q120 404 230 424 T393 416 V524 H0 Z" fill="#241B3D"/>
       <!-- three friends, drawn flat -->
@@ -86,6 +86,7 @@
   <div id="disclaimer">Concept, not an Apple feature. The people and the photo are illustrations.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script src="../concept-shared/stage.js"></script>
 <script>
 const { $, chrome, run, back, P, T } = Concept;
@@ -93,6 +94,7 @@ chrome("6:48");
 run({
   title: "Camera · Send to everyone in it",
   duration: 12.5,
+  anchor: "bottom", zoom: 2.2, // the thumbnail and the card sit low on the screen
   hold: [52, 742],           // on the thumbnail of the photo just taken
   tap: [178, 658],           // on "Send to 3"
   render(t, b) {

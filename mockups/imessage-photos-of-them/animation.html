@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages: the photo picker offers photos of the person you are texting (concept animation)</title>
+<link rel="stylesheet" href="../concept-shared/stage.css">
+<style>
+  /* Messages header, as in the other Messages concepts */
+  #back { left: 15.5px; top: 59.5px; width: 43px; height: 43px; border-radius: 22px; }
+  #back svg { position: absolute; left: 14px; top: 11px; }
+  #facetime { left: 333px; top: 63px; width: 45px; height: 36px; border-radius: 18px; }
+  #facetime svg { position: absolute; left: 11px; top: 10px; }
+  #capsule { top: 112px; height: 44px; border-radius: 22px; overflow: hidden; }
+  #name-row { position: absolute; left: 0; top: 13px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding-left: 4px; box-sizing: border-box; }
+  #name { font-size: 17px; font-weight: 600; color: #fff; line-height: 20px; white-space: nowrap; }
+  #avatar { position: absolute; left: 171.5px; top: 67px; width: 50px; height: 50px; border-radius: 25px; background: linear-gradient(#5E6BAA, #3B4477); color: #fff; font-size: 24px; font-weight: 500; text-align: center; line-height: 50px; }
+  /* thread */
+  #timestamp { position: absolute; left: 0; top: 170px; width: 393px; text-align: center; font-size: 11px; color: #8E8E93; line-height: 14px; }
+  #timestamp b { font-weight: 600; }
+  #m1 { position: absolute; left: 16px; top: 192px; padding: 9px 14px; border-radius: 20px; font-size: 17px; line-height: 22px; background: #262628; white-space: nowrap; }
+  #m1 svg { position: absolute; left: -2px; bottom: 0; }
+  #sentphoto { position: absolute; right: 16px; top: 246px; width: 136px; height: 100px; border-radius: 18px; overflow: hidden; transform-origin: 100% 100%; opacity: 0; }
+  #sentphoto svg { position: absolute; left: 0; top: -18px; width: 136px; height: 136px; }
+  #delivered { position: absolute; right: 18px; top: 349px; font-size: 11px; color: #8E8E93; line-height: 14px; opacity: 0; }
+  /* compose row, above the picker */
+  #plus { position: absolute; left: 16px; top: 380px; width: 36px; height: 36px; border-radius: 18px; background: #1C1C1E; }
+  #plus svg { position: absolute; left: 10px; top: 10px; }
+  #field { position: absolute; left: 62px; top: 378px; width: 315px; height: 40px; border-radius: 20px; border: 1px solid #3A3A3C; box-sizing: border-box; background: #101012; }
+  #placeholder { position: absolute; left: 16px; top: 8px; font-size: 17px; line-height: 22px; color: #6E6E73; }
+  #attach { position: absolute; left: 5px; top: 4px; width: 30px; height: 30px; border-radius: 8px; overflow: hidden; opacity: 0; }
+  #attach svg { width: 30px; height: 30px; }
+  #attach-label { position: absolute; left: 44px; top: 8px; font-size: 17px; line-height: 22px; color: #fff; opacity: 0; }
+  #send { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; border-radius: 15px; background: #1E8CFF; transform: scale(0); }
+  #send svg { position: absolute; left: 8px; top: 7px; }
+  /* the photo picker */
+  #sheet { position: absolute; left: 0; top: 432px; width: 393px; height: 420px; border-radius: 22px 22px 0 0; background: #1C1C1E; box-shadow: 0 -1px 0 rgba(255,255,255,.08); overflow: hidden; }
+  #grabber { position: absolute; left: 178.5px; top: 6px; width: 36px; height: 5px; border-radius: 2.5px; background: #5A5A5F; }
+  #chips { position: absolute; left: 12px; top: 22px; width: 400px; height: 34px; display: flex; gap: 8px; }
+  .chip { height: 34px; border-radius: 17px; padding: 0 12px; box-sizing: border-box; background: #2C2C2E; color: #fff; font-size: 15px; font-weight: 500; line-height: 34px; white-space: nowrap; display: flex; align-items: center; gap: 6px; flex: none; }
+  .chip .avatar { width: 20px; height: 20px; line-height: 20px; font-size: 11px; }
+  .labels { position: absolute; left: 16px; top: 66px; font-size: 13px; color: #8E8E93; line-height: 18px; white-space: nowrap; }
+  #grid { position: absolute; left: 0; top: 92px; width: 393px; height: 330px; }
+  .tile { position: absolute; left: 0; top: 0; width: 93px; height: 93px; overflow: hidden; transform-origin: 50% 50%; }
+  .tile > svg:first-child { display: block; width: 93px; height: 93px; }
+  .tile .heart { position: absolute; left: 6px; bottom: 6px; }
+  .tile .check { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 11px; background: #1E8CFF; box-shadow: 0 0 0 1.5px #fff; opacity: 0; }
+  .tile .check svg { width: 22px; height: 22px; }
+  #card { display: none; }
+  #touch2 { position: absolute; width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.16);
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,.28), 0 0 24px rgba(255,255,255,.18); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="caption" id="cap1">Nathan asks for a photo.<br><span class="dim">The picker offers photos of them.</span></div>
+  <div class="caption" id="cap2">Only the photos they're in.<br><span class="dim">Add Favorites to narrow it down.</span></div>
+  <div class="caption" id="cap3">Found in three taps.<br><span class="dim">No scrolling back through the year.</span></div>
+
+  <div id="phone">
+    <div id="frame"></div>
+    <div id="screen">
+      <div id="content">
+        <div id="timestamp"><b>Today</b> 2:14 PM</div>
+        <div id="m1">Send me one from Saturday?<svg width="16" height="12" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#262628"/></svg></div>
+        <div id="sentphoto"></div>
+        <div id="delivered">Delivered</div>
+        <div class="glass" id="back"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 1 L1 10 L10 19" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="glass" id="facetime"><svg width="24" height="15" viewBox="0 0 24 15"><rect x="1" y="1" width="15" height="13" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M16 5 L23 1 L23 14 L16 10 Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+        <div class="glass" id="capsule"><div id="name-row"><span id="name">Nathan</span><svg width="6" height="10" viewBox="0 0 6 10"><path d="M1 1 L5 5 L1 9" stroke="#8E8E93" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div id="avatar">N</div>
+        <div id="plus"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 V15 M1 8 H15" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div id="field">
+          <div id="placeholder">iMessage</div>
+          <div id="attach"></div><div id="attach-label">1 photo</div>
+          <div id="send"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 15 V2 M1.5 7.5 L7 2 L12.5 7.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+
+      <div id="sheet">
+        <div id="grabber"></div>
+        <div id="chips">
+          <div class="chip" id="chip-recents">All</div>
+          <div class="chip" id="chip-person"><span class="avatar av-n">N</span>With Nathan</div>
+          <div class="chip" id="chip-fav"><svg width="14" height="13" viewBox="0 0 14 13"><path d="M7 12 C2 8.5 .8 6.3 .8 4.2 C.8 2.3 2.2 1 3.9 1 C5.2 1 6.3 1.7 7 2.9 C7.7 1.7 8.8 1 10.1 1 C11.8 1 13.2 2.3 13.2 4.2 C13.2 6.3 12 8.5 7 12 Z" fill="#fff"/></svg>Favorites</div>
+          <div class="chip" id="chip-albums">Albums<svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1 L4.5 4.5 L8 1" stroke="#8E8E93" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="labels" id="label-a">All photos</div>
+        <div class="labels" id="label-b">27 photos with Nathan</div>
+        <div class="labels" id="label-c">8 favorites with Nathan</div>
+        <div id="grid"></div>
+      </div>
+      <div id="touch"></div>
+      <div id="touch2"></div>
+      <div id="card"></div>
+    </div>
+  </div>
+  <div id="disclaimer">Concept, not an Apple feature. The people and the photos are illustrations.</div>
+</div>
+
+<script src="../concept-shared/camera.js"></script>
+<script src="../concept-shared/stage.js"></script>
+<script>
+const { $, P, outCubic, back, lerp, T, chrome, run } = Concept;
+chrome("2:14");
+
+// the name capsule, sized by the rule every Messages scene shares
+const NAME_W = $("name").offsetWidth + 16, W_FULL = NAME_W + 48;
+$("capsule").style.width = W_FULL + "px"; $("capsule").style.left = (196.5 - W_FULL / 2) + "px";
+
+// ---------- the photos: flat illustrations, drawn here so no real photo is used ----------
+let uid = 0;
+const BG = {
+  beach:  ["#7EC8E3", "#F2D7A0", '<rect x="0" y="52" width="93" height="14" fill="#4FA3C7" opacity=".7"/>'],
+  dusk:   ["#3B2A6B", "#F08A5D", '<circle cx="70" cy="24" r="7" fill="#FFE3A0" opacity=".9"/><path d="M0 70 Q30 50 60 66 Q78 74 93 60 V93 H0 Z" fill="#2B2348"/>'],
+  park:   ["#BDE3A8", "#3E8E57", '<circle cx="18" cy="34" r="14" fill="#2F7A49"/><rect x="16" y="44" width="4" height="18" fill="#6B4A2E"/>'],
+  mount:  ["#9CC3F0", "#E6EEF8", '<path d="M0 70 L28 30 L46 56 L62 38 L93 72 V93 H0 Z" fill="#6E86A8"/><path d="M28 30 L34 39 L22 39 Z" fill="#fff"/>'],
+  cafe:   ["#5A3D26", "#C49A6C", '<rect x="0" y="66" width="93" height="27" fill="#3F2A1A"/><circle cx="74" cy="20" r="6" fill="#FFD98A" opacity=".8"/>'],
+  night:  ["#0F1838", "#2B3F7A", '<rect x="6" y="40" width="16" height="53" fill="#1A2550"/><rect x="66" y="30" width="20" height="63" fill="#1A2550"/><rect x="10" y="46" width="3" height="3" fill="#FFD98A"/><rect x="72" y="38" width="3" height="3" fill="#FFD98A"/><rect x="78" y="48" width="3" height="3" fill="#FFD98A"/>'],
+  snow:   ["#C9DCEF", "#F4F8FC", '<path d="M0 64 Q40 50 93 66 V93 H0 Z" fill="#fff"/>'],
+  wall:   ["#D9A87C", "#B5764E", ""],
+};
+const WHO = {
+  nathan: ["#E9B998", "#2A1B14", "#E3B341"],
+  friend: ["#8C5A3C", "#17110E", "#3E7CB1"],
+  other:  ["#F1CDAE", "#B5652E", "#D95B5B"],
+};
+function person(x, who, s) {
+  const [skin, hair, shirt] = WHO[who], r = 13 * (s || 1), cy = 93 - 46 * (s || 1);
+  return `<path d="M${x - r * 1.7} 93 V${cy + r * 2.2} Q${x - r * 1.7} ${cy + r * 1.1} ${x} ${cy + r * 1.1} Q${x + r * 1.7} ${cy + r * 1.1} ${x + r * 1.7} ${cy + r * 2.2} V93 Z" fill="${shirt}"/>` +
+    `<circle cx="${x}" cy="${cy}" r="${r}" fill="${skin}"/>` +
+    `<path d="M${x - r} ${cy - r * 0.1} Q${x - r} ${cy - r * 1.15} ${x} ${cy - r * 1.15} Q${x + r} ${cy - r * 1.15} ${x + r} ${cy - r * 0.1} Q${x + r * 0.45} ${cy - r * 0.7} ${x - r} ${cy - r * 0.1} Z" fill="${hair}"/>` +
+    `<path d="M${x - r * 0.4} ${cy + r * 0.35} Q${x} ${cy + r * 0.75} ${x + r * 0.4} ${cy + r * 0.35}" stroke="#fff" stroke-width="${1.6 * (s || 1)}" fill="none" stroke-linecap="round"/>`;
+}
+function photo(bg, inner) {
+  const id = "g" + (uid++), [a, b, extra] = BG[bg];
+  return `<svg viewBox="0 0 93 93"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="93" height="93" fill="url(#${id})"/>${extra}${inner}</svg>`;
+}
+const THING = {
+  coffee:  ["cafe",  '<ellipse cx="46" cy="72" rx="24" ry="6" fill="#2A1B12"/><path d="M30 44 H62 V60 Q62 72 46 72 Q30 72 30 60 Z" fill="#F4EFE8"/><path d="M62 48 Q72 48 72 55 Q72 62 62 62" stroke="#F4EFE8" stroke-width="4" fill="none"/><ellipse cx="46" cy="45" rx="15" ry="3.5" fill="#6B4A2E"/>'],
+  dog:     ["park",  '<ellipse cx="50" cy="62" rx="20" ry="18" fill="#C98A4B"/><path d="M32 50 L28 30 L42 44 Z M68 50 L72 30 L58 44 Z" fill="#8A5A2E"/><circle cx="43" cy="60" r="2.4" fill="#201510"/><circle cx="57" cy="60" r="2.4" fill="#201510"/><ellipse cx="50" cy="68" rx="4" ry="3" fill="#201510"/>'],
+  city:    ["night", '<rect x="30" y="22" width="26" height="71" fill="#22306A"/><rect x="35" y="30" width="4" height="4" fill="#FFD98A"/><rect x="45" y="30" width="4" height="4" fill="#FFD98A"/><rect x="35" y="42" width="4" height="4" fill="#FFD98A"/><rect x="45" y="54" width="4" height="4" fill="#FFD98A"/>'],
+  receipt: ["snow",  '<rect x="24" y="12" width="45" height="70" rx="3" fill="#fff"/><rect x="30" y="22" width="33" height="3" fill="#B9C2CE"/><rect x="30" y="31" width="24" height="3" fill="#D2D9E2"/><rect x="30" y="40" width="29" height="3" fill="#D2D9E2"/><rect x="30" y="49" width="20" height="3" fill="#D2D9E2"/><rect x="30" y="64" width="33" height="4" fill="#8E99A8"/>'],
+  food:    ["wall",  '<circle cx="46" cy="52" r="30" fill="#F4EFE8"/><circle cx="46" cy="52" r="21" fill="#E8DFD2"/><circle cx="40" cy="48" r="8" fill="#D95B5B"/><circle cx="54" cy="56" r="7" fill="#6FAE5B"/><circle cx="52" cy="42" r="5" fill="#E3B341"/>'],
+  peaks:   ["mount", ""],
+  plant:   ["snow",  '<path d="M36 93 L40 66 H54 L58 93 Z" fill="#B5764E"/><path d="M47 66 Q30 50 34 30 Q48 40 47 66 Z" fill="#3E8E57"/><path d="M47 66 Q64 52 62 34 Q48 44 47 66 Z" fill="#59A86F"/><path d="M47 66 Q46 44 48 22 Q54 44 47 66 Z" fill="#2F7A49"/>'],
+  stranger:["wall",  person(46, "other", 1.15)],
+  sunset:  ["dusk",  ""],
+  shore:   ["beach", '<path d="M58 66 L64 30 M44 36 Q64 18 84 36 Z" stroke="#D95B5B" stroke-width="3" fill="#D95B5B"/>'],
+  clouds:  ["mount", '<ellipse cx="30" cy="22" rx="16" ry="7" fill="#fff" opacity=".9"/><ellipse cx="62" cy="16" rx="12" ry="5" fill="#fff" opacity=".8"/>'],
+};
+const thing = k => photo(THING[k][0], THING[k][1]);
+const solo = (bg, x) => photo(bg, person(x || 46, "nathan", 1.1));
+const duo = (bg, who) => photo(bg, person(64, who || "friend", 0.95) + person(34, "nathan", 1));
+const close = bg => photo(bg, person(46, "nathan", 1.55));
+
+// Every photo with where it sits in each grid: a = All, b = With Nathan, c = With Nathan and Favorites. null = not in that grid.
+const N = (svg, a, b, c) => ({ svg, a, b, c, fav: c !== null });
+const PHOTOS = [
+  { svg: thing("coffee"), a: 0, b: null, c: null },   N(solo("beach", 40), 1, 0, 0),              { svg: thing("dog"), a: 2, b: null, c: null },      { svg: thing("city"), a: 3, b: null, c: null },
+  { svg: thing("receipt"), a: 4, b: null, c: null },  N(duo("dusk"), 5, 1, null),                 { svg: thing("food"), a: 6, b: null, c: null },     { svg: thing("peaks"), a: 7, b: null, c: null },
+  N(close("park"), 8, 2, 1),                          { svg: thing("plant"), a: 9, b: null, c: null }, { svg: thing("stranger"), a: 10, b: null, c: null }, { svg: thing("sunset"), a: 11, b: null, c: null },
+  N(solo("mount", 54), 12, 3, null),                  { svg: thing("shore"), a: 13, b: null, c: null }, { svg: thing("clouds"), a: 14, b: null, c: null },  N(duo("cafe", "other"), 15, 4, 2),
+  // older photos of Nathan that only come up once the filter is on
+  N(solo("night"), null, 5, null), N(duo("beach", "other"), null, 6, 3), N(close("dusk"), null, 7, 4), N(solo("snow", 38), null, 8, null),
+  N(duo("park"), null, 9, 5), N(solo("cafe", 52), null, 10, null), N(close("mount"), null, 11, 6), N(duo("night"), null, 12, null),
+  N(solo("wall"), null, 13, 7), N(close("beach"), null, 14, null), N(duo("snow", "other"), null, 15, null),
+];
+const HEART = '<svg class="heart" width="13" height="12" viewBox="0 0 14 13"><path d="M7 12 C2 8.5 .8 6.3 .8 4.2 C.8 2.3 2.2 1 3.9 1 C5.2 1 6.3 1.7 7 2.9 C7.7 1.7 8.8 1 10.1 1 C11.8 1 13.2 2.3 13.2 4.2 C13.2 6.3 12 8.5 7 12 Z" fill="#fff"/></svg>';
+const CHECK = '<div class="check"><svg viewBox="0 0 22 22"><path d="M6.5 11.5 L9.8 14.6 L15.5 8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+$("grid").innerHTML = PHOTOS.map((p, i) => `<div class="tile" id="p${i}">${p.svg}${p.fav ? HEART : ""}${p.c === 0 ? CHECK : ""}</div>`).join("");
+const PICK = PHOTOS.findIndex(p => p.c === 0);           // the photo that gets sent
+$("sentphoto").innerHTML = PHOTOS[PICK].svg; $("attach").innerHTML = PHOTOS[PICK].svg;
+const cell = i => [7.5 + (i % 4) * 95, Math.floor(i / 4) * 95];   // four across, 93 pt tiles, 2 pt gaps
+
+// ---------- beats: tap With Nathan, tap Favorites, tap the photo, tap send ----------
+const T_FAV = 4.9, T_SEND = 8.3;
+const SHEET_TOP = 432, CHIPS_TOP = SHEET_TOP + 22, GRID_TOP = SHEET_TOP + 92;
+const mid = id => $("chips").offsetLeft + $(id).offsetLeft + $(id).offsetWidth / 2;
+const HOLD = [mid("chip-person"), CHIPS_TOP + 17], FAV = [mid("chip-fav"), CHIPS_TOP + 17];
+const PICK_AT = [cell(0)[0] + 46.5, GRID_TOP + 46.5], SEND_AT = [62 + 315 - 4 - 15, 378 + 4 + 15];
+const quick = (t, at) => outCubic(P(t, at, 0.16)) * (1 - outCubic(P(t, at + 0.3, 0.2)));
+const chip = (id, on) => { const e = $(id); e.style.background = `rgb(${lerp(44, 30, on)},${lerp(44, 140, on)},${lerp(46, 255, on)})`; };
+
+run({
+  title: "Messages · Photos of them",
+  duration: 12.5,
+  anchor: "bottom", zoom: 2.0,   // the picker fills the lower half of the screen
+  firstTap: true,
+  hold: HOLD,                    // on "With Nathan"
+  tap: PICK_AT,                  // on the photo
+  render(t, b) {
+    const inB = outCubic(P(t, T.DOWN + 0.14, 0.3)), inC = outCubic(P(t, T_FAV + 0.14, 0.3));
+    chip("chip-recents", 1 - inB); chip("chip-person", inB); chip("chip-fav", inC);
+    $("chip-person").style.transform = `scale(${1 - 0.05 * quick(t, T.DOWN)})`;
+    $("chip-fav").style.transform = `scale(${1 - 0.05 * quick(t, T_FAV)})`;
+    $("label-a").style.opacity = 1 - inB; $("label-b").style.opacity = Math.min(inB, 1 - inC); $("label-c").style.opacity = inC;
+    // the grid: photos without Nathan drop out, photos with them close ranks, older ones arrive; Favorites narrows it again
+    PHOTOS.forEach((p, i) => {
+      const el = $("p" + i);
+      const toB = outCubic(P(t, T.DOWN + 0.14 + 0.012 * (p.b || 0), 0.55)), toC = outCubic(P(t, T_FAV + 0.14 + 0.02 * (p.c || 0), 0.5));
+      let x, y, o = 1, s = 1;
+      if (p.b === null) { [x, y] = cell(p.a); o = 1 - Math.min(1, toB * 1.6); s = 1 - 0.18 * toB; }
+      else {
+        const from = p.a !== null ? cell(p.a) : cell(p.b), at = cell(p.b);
+        x = lerp(from[0], at[0], toB); y = lerp(from[1], at[1], toB);
+        if (p.a === null) { const arrive = outCubic(P(t, T.DOWN + 0.3 + 0.02 * p.b, 0.45)); o = arrive; s = 0.85 + 0.15 * arrive; }
+        if (p.c === null) { o *= 1 - Math.min(1, toC * 1.6); s *= 1 - 0.18 * toC; }
+        else { const to = cell(p.c); x = lerp(x, to[0], toC); y = lerp(y, to[1], toC); }
+      }
+      if (i === PICK) s *= 1 - 0.05 * b.press2;
+      el.style.transform = `translate(${x}px,${y}px) scale(${s})`; el.style.opacity = o;
+      el.style.zIndex = p.b === null ? 0 : 1;
+    });
+    // the photo is picked, lands in the field, and is sent
+    const picked = P(t, T.TAP + 0.1, 0.18), sent = t >= T_SEND + 0.12;
+    $("p" + PICK).querySelector(".check").style.opacity = picked * (sent ? 1 - P(t, T_SEND + 0.12, 0.2) : 1);
+    const inField = sent ? 0 : outCubic(P(t, T.TAP + 0.2, 0.3));
+    $("attach").style.opacity = inField; $("attach").style.transform = `scale(${0.6 + 0.4 * inField})`;
+    $("attach-label").style.opacity = inField; $("placeholder").style.opacity = inField > 0 ? 0 : 1;
+    $("send").style.transform = `scale(${sent ? 0 : back(P(t, T.TAP + 0.2, 0.3)) * (1 - 0.1 * quick(t, T_SEND))})`;
+    const pop = P(t, T_SEND + 0.12, 0.45);
+    $("sentphoto").style.opacity = Math.min(1, pop * 3); $("sentphoto").style.transform = `scale(${0.55 + 0.45 * back(pop)})`;
+    $("delivered").style.opacity = P(t, T_SEND + 0.65, 0.3);
+    // the second finger: Favorites, then send
+    const late = t >= T_SEND - 0.3, [fx, fy] = late ? SEND_AT : FAV, press = quick(t, late ? T_SEND : T_FAV);
+    const f = $("touch2"); f.style.left = (fx - 32) + "px"; f.style.top = (fy - 32) + "px";
+    f.style.opacity = 0.9 * press; f.style.transform = `scale(${0.6 + 0.4 * press})`;
+  }
+});
+</script>
+</body>
+</html>

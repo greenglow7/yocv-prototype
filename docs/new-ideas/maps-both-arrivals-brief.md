@@ -42,9 +42,11 @@ The card:
 
 It is cut to be read: a title line names the concept for the whole clip, each caption stays up for at least two seconds, and the card stays open for more than four. The phone has the Dynamic Island.
 
+Revised 2026-12-08 after a critical review: the first frame is a finished poster with no fade from black, since a paused post shows frame one. The clip opens on the whole phone. For the hold the camera moves in on the lower half of the screen, where the target and the card sit, and the top of the phone fades under the captions. It eases back to the whole phone over the last three seconds.
+
 | Time | What happens | Caption |
 |---|---|---|
-| 0.0 | The phone rises in. Navigation is running and the bar already reads `Nathan arrives 6:04`. His pin closes in on the destination. | Meeting Nathan. Their arrival sits under yours. |
+| 0.0 | The clip opens on the whole phone. Navigation is running and the bar already reads `Nathan arrives 6:04`. His pin closes in on the destination. | Meeting Nathan. Their arrival sits under yours. |
 | 2.6 | A finger lands on the arrival bar. | Hold your arrival time to compare the two. |
 | 2.95 | The card springs up and the two bars draw. The finger lifts at 3.7 and the card stays. | |
 | 7.3 | A tap on the message button. The card closes at 7.65. | |

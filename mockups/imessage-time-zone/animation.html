@@ -24,7 +24,6 @@
   html.still #kicker { display: none; }
   #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
   #status-right { position: absolute; left: 290px; top: 20px; }
-  #behind { position: absolute; left: 190px; top: 48px; width: 187px; height: 40px; border-radius: 20px; background: #1E8CFF; opacity: .2; }
   /* floating glass header */
   .glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
   #back { left: 15.5px; top: 59.5px; width: 43px; height: 43px; border-radius: 22px; }
@@ -84,7 +83,6 @@
   <div id="phone">
     <div id="frame"></div>
     <div id="screen">
-      <div id="behind"></div>
       <div id="messages">
         <div id="timestamp"><b>Today</b> 1:12 PM</div>
         <div class="row recv"><div class="bubble" id="m1">Landed in Cape Town, finally<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#262628"/></svg></div></div>
@@ -134,6 +132,7 @@
   <div id="disclaimer">Concept, not an Apple feature. People and messages are fictional.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script>
 // Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
 const DURATION = 12.0;
@@ -144,10 +143,10 @@ const outCubic = p => 1 - Math.pow(1 - p, 3);
 const back = p => { const s = 1.4; p -= 1; return p * p * ((s + 1) * p + s) + 1; };
 
 // The thread, the shared city and "+10 hrs" are all on screen from the first frame; the clip goes straight to the hold.
-const CAPTIONS = [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 11.6]];
-const T_TYPE = 0.8, TYPE_DUR = 1.2;           // a draft is typed
+const CAPTIONS = [["cap1", -1, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 11.6]];
+const T_TYPE = -2, TYPE_DUR = 1.2;            // the draft is already typed when the clip opens
 const T_DOWN = 2.6, T_POP = 2.95, T_UP = 7.3;  // finger down, popover, finger up
-const T_DELETE = 7.9, DELETE_DUR = 0.7;       // the draft is deleted
+const T_DELETE = 8.5, DELETE_DUR = 0.7;       // once the camera is back out, the draft is deleted
 const DRAFT = "You up? Quick question";
 // capsule geometry, measured from the rendered text at load
 // capsule rule for the whole series: wide enough for the name row with 24 pt either side, and for the second line with 16 pt either side
@@ -156,10 +155,8 @@ const W_FULL = Math.max(NAME_W + 48, $("city").offsetWidth + $("diff").offsetWid
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;
-  $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, DURATION - 0.5, 0.5));
-  const rise = outCubic(P(t, 0, 0.9));
-  const zoom = 1.75 + 0.035 * (t / DURATION);
-  $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${zoom})`;
+  // camera: close on the header from the first frame, back to the whole phone to show the draft being deleted
+  ConceptCamera.frame(t, DURATION, ConceptCamera.mix(ConceptCamera.top(2.3), ConceptCamera.WIDE, ConceptCamera.inOut(P(t, T_UP - 0.15, 0.85))));
   for (const [id, s, e] of CAPTIONS) {
     const pin = outCubic(P(t, s, 0.45));
     const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;

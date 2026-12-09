@@ -24,7 +24,6 @@
   html.still #kicker { display: none; }
   #status-time { position: absolute; left: 32px; top: 20px; width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
   #status-right { position: absolute; left: 290px; top: 20px; }
-  #behind { position: absolute; left: 190px; top: 48px; width: 187px; height: 40px; border-radius: 20px; background: #1E8CFF; opacity: .2; }
   /* floating glass header */
   .glass { position: absolute; background: rgba(42,42,45,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset; }
   #back { left: 15.5px; top: 59.5px; width: 43px; height: 43px; border-radius: 22px; }
@@ -91,7 +90,6 @@
   <div id="phone">
     <div id="frame"></div>
     <div id="screen">
-      <div id="behind"></div>
       <div id="messages">
         <div id="timestamp"><b>Today</b> 5:24 PM</div>
         <div class="row recv"><div class="bubble" id="m1">Meet at <span class="place" id="place">Elmwood Roasters</span> in 20?<svg class="tail" viewBox="0 0 16 12"><path d="M15 1 Q12 12 0 12 Q9 10 15 1 Z" fill="#262628"/></svg></div></div>
@@ -138,6 +136,7 @@
   <div id="disclaimer">Concept, not an Apple feature. People, messages and the place are fictional.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script>
 // Every visual state is a pure function of t (seconds), so frames can be rendered out of order.
 const DURATION = 12.0;
@@ -151,7 +150,7 @@ const q = new URLSearchParams(location.search);
 if (q.has("still")) document.documentElement.classList.add("still");
 
 // The suggestion is on screen from the first frame; the clip goes straight to the hold on the place name.
-const CAPTIONS = [["cap1", 0.3, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 11.6]];
+const CAPTIONS = [["cap1", -1, 2.7], ["cap2", 2.9, 7.4], ["cap3", 7.8, 11.6]];
 const T_DOWN = 2.6, T_POP = 2.95, T_UP = 7.3;  // finger down, popover, finger up
 const T_TYPE = 7.7, TYPE_DUR = 1.2;           // the reply is typed
 const T_SEND = 9.3;                           // and sent
@@ -163,10 +162,8 @@ const W_FULL = NAME_W + 48;                       // plain capsule: the name alo
 
 function seek(t) {
   t = ((t % DURATION) + DURATION) % DURATION;
-  $("stage").style.opacity = Math.min(outCubic(P(t, 0, 0.5)), 1 - P(t, DURATION - 0.5, 0.5));
-  const rise = outCubic(P(t, 0, 0.9));
-  const zoom = 1.75 + 0.035 * (t / DURATION);
-  $("phone").style.transform = `translateY(${(1 - rise) * 70}px) scale(${zoom})`;
+  // camera: close on the header and the suggestion from the first frame, back to the whole phone for the reply
+  ConceptCamera.frame(t, DURATION, ConceptCamera.mix(ConceptCamera.top(2.3), ConceptCamera.WIDE, ConceptCamera.inOut(P(t, T_UP - 0.15, 0.85))));
   for (const [id, s, e] of CAPTIONS) {
     const pin = outCubic(P(t, s, 0.45));
     const el = $(id); el.style.opacity = Math.min(pin, 1 - P(t, e - 0.35, 0.35)); el.style.transform = `translateY(${(1 - pin) * 14}px)`;
@@ -183,7 +180,7 @@ function seek(t) {
   $("popover").style.opacity = Math.min(1, P(t, T_POP, 0.2) * 3) * (1 - up);
   $("popover").style.transform = `scale(${0.9 + 0.1 * popIn})`;
   const dim = 1 - 0.5 * Math.min(outCubic(P(t, T_POP, 0.3)), 1 - up);
-  for (const id of ["timestamp", "capsule", "avatar", "back", "facetime", "behind"]) $(id).style.opacity = (id === "behind" ? 0.2 : 1) * dim;
+  for (const id of ["timestamp", "capsule", "avatar", "back", "facetime"]) $(id).style.opacity = dim;
   // composer: type the reply after the hold, then send it
   const typed = Math.floor(DRAFT.length * P(t, T_TYPE, TYPE_DUR) + 1e-6);
   const sent = t >= T_SEND;

@@ -79,6 +79,7 @@
   <div id="disclaimer">Concept, not an Apple feature. People, places and amounts are fictional.</div>
 </div>
 
+<script src="../concept-shared/camera.js"></script>
 <script src="../concept-shared/stage.js"></script>
 <script>
 const { $, chrome, run } = Concept;
@@ -86,6 +87,7 @@ chrome("9:12");
 run({
   title: "Wallet · Split a payment",
   duration: 12.5,
+  zoom: 2.15,                // the Request button sits lower than the other cards
   hold: [150, 407],          // on the dinner payment
   tap: [188, 618],           // on "Request $42.80"
   render(t, b) {
