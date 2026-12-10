@@ -57,7 +57,7 @@ function cvToDocx(cv,copy){
       p.push(para(e.title,'Heading2'),...(meta?[para(meta)]:[]),...e.bullets.map(bullet));
     }
   }
-  if(cv.skills.length)p.push(para(copy.cvSkills,'Heading1'),...cv.skills.map(k=>bullet(fill(copy.cvSkillLine,k))));
+  if(cv.skills.length)p.push(para(copy.cvSkills,'Heading1'),...cv.skills.map(k=>bullet(k.label?fill(copy.cvSkillLine,k):k.name)));
   if(cv.learning.length)p.push(para(copy.learningHeading,'Heading1'),...cv.learning.map(bullet));
   if(cv.education)p.push(para(copy.cvEducation,'Heading1'),para(cv.education));
   p.push(para(copy.cvReferences));

@@ -118,26 +118,36 @@ test('spec 2026-12-01 section 5: the no-line card names the entry and offers a w
   for(const k of ['needsDetailFor','needsDetailChecks','goToEntry'])assert.equal(typeof copy[k],'string',k);
   assert.ok(copy.needsDetailFor.includes('{title}')&&copy.needsDetailChecks.includes('{title}'));
 });
-test('spec 2026-12-01 section 6: Edit CV on the final screen, with the same checks and no profile rebuild',()=>{
+test('plan 2026-12-04 Task 2: the finished CV is edited as a document and Done keeps it for every export',()=>{
   const s=read('app.js');
-  for(const k of ['copy.editCv','copy.saveCv','copy.cancelEdit','copy.keepOneLine','applyCvEdits(','data-action="edit-cv"','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(s.includes(k),k);
-  const start=s.indexOf('async function saveCv');assert.ok(start>=0,'saveCv exists');
-  const rest=s.slice(start+1),ends=['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0),body=rest.slice(0,Math.min(...ends));
-  assert.ok(body.includes("checkText({kind:'bullet'")&&body.includes("checkText({kind:'profile'"),'the edit path runs both checks');
-  assert.ok(!body.includes('refreshProfile'),'the profile is frozen on the final screen');
-  // Review Focus 3: a refusal sets the errors and returns before applyCvEdits, so nothing is applied and the typed text stays.
-  assert.ok(body.indexOf('errors')<body.indexOf('applyCvEdits('),'refusals are shown before anything is applied');
-  for(const k of ['editCv','editCvLead','editCvFixed','saveCv','cancelEdit','editApplied','keepOneLine','leaveOutLine'])assert.equal(typeof copy[k],'string',k);
-  assert.equal(copy.keepOneLine,'Keep at least one line on the CV.');
-  assert.equal(copy.editCvFixed,'Titles, places and dates are changed in Your work.');
-});
-test('Edit CV draws a refused photo error, and leaving the form clears it',()=>{
-  const s=read('app.js');
-  const edit=s.split('\n').find(l=>l.includes('if(ui.cvEdit)return head(4'));
-  assert.ok(edit&&edit.includes('editCvHTML()+errorHTML()'),'the edit branch of cvStep renders errorHTML');
-  assert.ok(s.includes('o-photo')&&s.includes("showError(copy.errPhoto,'o-photo')"),'the photo refusal goes through showError');
-  const start=s.slice(s.indexOf('function startCvEdit'));assert.ok(start.slice(0,start.indexOf('\n}')).includes("ui.error=''"),'opening the form drops an old error');
-  assert.ok(/action==='cancel-cv'\)\{[^}]*ui\.error=''/.test(s),'Cancel drops the error');
+  for(const k of ["addEventListener('dblclick'",'readPaper(','cvFromParts(','state.manualCv=','copy.editDone','copy.editUndoAll','copy.editDocBar','copy.editReplaced','copy.editHint','copy.editSaved','copy.editUndone','copy.editEscapeTitle','copy.editEscapeCopy','editable:true','data-action="edit-cv"','contenteditable="true"'])assert.ok(s.includes(k),k);
+  for(const k of ['editCvHTML','saveCv(','data-cv-bullet','startCvEdit','ui.cvEdit','data-action="save-cv"','data-action="cancel-cv"'])assert.ok(!s.includes(k),'gone: '+k);
+  assert.ok(!s.includes('window.print('),'the browser print stays gone');
+  assert.ok(/renderCvHtml\([^;\n]*headingLevel:\s*2[^;\n]*editable:true/.test(s),'the editable paper keeps one h1');
+  const body=(name)=>{const i=s.indexOf(name);assert.ok(i>=0,name);const rest=s.slice(i+1);return rest.slice(0,Math.min(...['\nasync function','\nfunction','\nconst '].map(x=>rest.indexOf(x)).filter(j=>j>=0)));};
+  // Final review: the spec clears the hand edit on a change on an earlier step, not on a visit. A new review (Your work
+  // or Step 1 changed), a decision or a saved edit on Review replace it, with the notice once; Back alone keeps it.
+  const go=body('function go(');assert.ok(!go.includes('manualCv')&&!go.includes('editReplaced'),'visiting an earlier step keeps the hand edit');
+  const rep=body('function replaceEdit');assert.ok(rep.includes('manualCv=null')&&rep.includes('manualEdit=null')&&rep.includes('copy.editReplaced'),'replaceEdit clears the hand edit once, with the notice');
+  const lr=body('async function loadReview');assert.ok(lr.includes('replaceEdit()')&&lr.indexOf('reviewFresh()')<lr.indexOf('replaceEdit()'),'a new review replaces the hand edit; a fresh one does not');
+  assert.ok(/if\(d\.decide\)\{replaceEdit\(\);state=C\.decide\(/.test(s)&&/if\(r\.ok\)\{replaceEdit\(\);state=C\.decide\(state,key,'edited'/.test(s),'a decision or a saved edit on Review replaces it');
+  assert.ok(/ui\.cvDoc&&\(d\.step!==undefined[^\n]*confirmAction\(copy\.editEscapeTitle,copy\.editEscapeCopy,copy\.editDone/.test(s),'Back or a step pill while editing asks first, as Escape does');
+  const acc=body('function acceptRewriteKey');assert.ok(acc.includes('manualCv=null')&&acc.includes('manualEdit=null'),'an accepted rewrite clears the hand edit');
+  // Final re-review: a changed contact, optional detail or photo on Your work replaces the hand edit, once, with the notice.
+  const inp=s.slice(s.indexOf('if(el.dataset.contact)'),s.indexOf('if(el.id===\'o-photo\')'));
+  assert.ok(/if\(el\.dataset\.contact\)\{?replaceEdit\(\);state\.contact\[/.test(inp)&&/if\(el\.dataset\.optional\)\{?replaceEdit\(\);state\.optional\[/.test(inp),'the input handler replaces the hand edit before a contact or optional value is written');
+  assert.ok(/reader\.onload=\(\)=>\{replaceEdit\(\);state\.optional\.photo=/.test(body('function readPhoto')),'a new photo replaces the hand edit');
+  assert.ok(/action==='remove-photo'\)\{replaceEdit\(\);state\.optional\.photo=''/.test(s),'removing the photo replaces the hand edit');
+  const done=body('async function finishDoc');
+  assert.ok(done.includes('readPaper(')&&done.includes('cvFromParts(')&&done.includes('manualCv:null'),'Done reads the paper and rebuilds from the generated CV');
+  assert.ok(done.indexOf('rerender()')<done.indexOf("checkText({kind:'bullet'"),'the checks after Done never block the paper');
+  assert.ok(!done.includes('refreshProfile'),'the profile is frozen on the final screen');
+  assert.ok(!s.includes('applyCvEdits('),'the form path is gone from the page; core keeps applyCvEdits');
+  for(const k of ['editDocBar','editDone','editUndoAll','editSaved','editUndone','editReplaced','editHint','editEscapeTitle','editEscapeCopy','editKeep','recordManualEdit','recordManualChecks','recordManualText'])assert.equal(typeof copy[k],'string',k);
+  const css=read('styles.css');
+  assert.ok(css.includes('.edit-bar{')&&/\.edit-bar\{[^}]*position:sticky;top:80px/.test(css),'the editing bar is sticky under the top bar');
+  assert.ok(/@media print\{[^\n]*\.edit-bar/.test(css),'and hidden in print');
+  assert.ok(!css.includes('.cv-edit-line'),'the form styles are gone');
 });
 test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one route and acceptRewrite',()=>{
   const s=read('app.js');
@@ -152,4 +162,101 @@ test('spec 2026-12-01 section 6: Try another version, bound to copy keys, one ro
   const start=s.indexOf('function acceptRewriteKey');assert.ok(start>=0);
   const rest=s.slice(start+1),body=rest.slice(0,Math.min(...['\nasync function','\nfunction'].map(x=>rest.indexOf(x)).filter(i=>i>=0)));
   assert.ok(!body.includes('refreshProfile'));
+});
+test('plan 2026-12-04 Task 1: suggested lines show without the number highlight, the data keeps it',()=>{
+  const s=read('app.js');
+  assert.ok(!s.includes('<mark'),'no <mark> on the review page');
+  assert.ok(!s.includes('marked('),'the marked helper is gone');
+  assert.ok(s.includes('claim-text">${E(edited??p.text)}'),'the proposal renders its escaped text');
+  // Review Focus 5: the proposal data still carries highlight.
+  assert.ok(s.includes('highlight:bullet.highlight'),'proposals keep highlight');
+  assert.ok(/highlight/.test(read('tests/cv-draft.test.cjs'))&&/highlight/.test(read('tests/cv-sentence.test.cjs')),'the data tests still assert highlight');
+});
+// The reader and the QR notice run in the browser; they are lifted out of app.js and run against a small fake paper.
+const lift=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);const rest=src.slice(i);return rest.slice(0,rest.indexOf('\n}\n')+2);};
+const fakeEl=(tag,attrs={},kids=[])=>{
+  const children=typeof kids==='string'?[]:kids,own=typeof kids==='string'?kids:'';
+  const el={tagName:tag.toUpperCase(),dataset:{},children};
+  for(const [k,v] of Object.entries(attrs))el.dataset[k]=v;
+  Object.defineProperty(el,'textContent',{get:()=>own+children.map(c=>c.textContent).join(' ')});
+  el.querySelectorAll=sel=>{const out=[];const walk=n=>{for(const c of n.children){if(c.tagName===sel.toUpperCase())out.push(c);walk(c);}};walk(el);return out;};
+  return el;
+};
+const ulOf=(cv,items)=>fakeEl('ul',{cv},items.map(t=>fakeEl('li',{},t)));
+test('plan 2026-12-04 review: readPaper keeps a line typed under a heading or a title after Backspace removed the list',()=>{
+  const readPaper=new Function('return '+lift(read('app.js'),'readPaper'))();
+  const entry=(i,title,meta,list)=>fakeEl('div',{cv:'entry',entry:String(i)},[fakeEl('h4',{cv:'title'},title),fakeEl('p',{cv:'meta'},meta),...list]);
+  const h=(t,section)=>fakeEl('h3',{cv:'heading',section},t);
+  // The whole paper as generated: every block is read back.
+  const full=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'T'),fakeEl('p',{cv:'profile'},'Hairdresser.'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[entry(0,'Braiding','Khayelitsha · 2025',[ulOf('bullets',['One.','Two.'])])]),
+    h(copy.cvSkills,'skills'),ulOf('skills',['Customer Service (Confirmed from Yoma)']),h(copy.learningHeading,'learning'),ulOf('learning',['A course.']),
+    h(copy.cvEducation,'education'),fakeEl('p',{cv:'education'},'Matric')]);
+  const a=readPaper(full);
+  assert.deepEqual(a.experience,[{index:0,title:'Braiding',meta:'Khayelitsha · 2025',bullets:['One.','Two.']}]);
+  assert.deepEqual([a.skills,a.learning,a.education],[['Customer Service (Confirmed from Yoma)'],['A course.'],'Matric']);
+  // Every skill and learning line deleted with Backspace (the list is gone), new lines typed under the heading;
+  // the entry's bullets deleted and a new line typed under the dates.
+  const typed=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'T'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[entry(0,'Braiding','Khayelitsha · 2025',[fakeEl('div',{},'Braided hair every week.')])]),
+    h(copy.cvSkills,'skills'),fakeEl('div',{},'Patience'),fakeEl('div',{},'Listening'),h(copy.learningHeading,'learning'),fakeEl('p',{},'A typed course.'),
+    h(copy.cvEducation,'education'),fakeEl('div',{},'Matric, 2020')]);
+  const b=readPaper(typed);
+  assert.deepEqual(b.skills,['Patience','Listening'],'the typed skills are the Skills section');
+  assert.deepEqual(b.learning,['A typed course.']);
+  assert.equal(b.education,'Matric, 2020');
+  assert.deepEqual(b.experience[0],{index:0,title:'Braiding',meta:'Khayelitsha · 2025',bullets:['Braided hair every week.']},'the typed line is a bullet, not part of the dates');
+  // A line typed above a list that is still there joins that list, first.
+  const above=readPaper(fakeEl('article',{},[h(copy.cvSkills,'skills'),fakeEl('div',{},'Patience'),ulOf('skills',['Customer Service (Confirmed from Yoma)'])]));
+  assert.deepEqual(above.skills,['Patience','Customer Service (Confirmed from Yoma)']);
+});
+// Enter in the middle or at the end of a <p>, a heading or an entry's bare line clones the block with its attributes
+// (Chromium, Firefox and WebKit), so a kind can appear twice. Done must keep both halves.
+test('final review: Enter inside the profile, the name, a title, the dates or the education line keeps the second block',()=>{
+  const readPaper=new Function('return '+lift(read('app.js'),'readPaper'))();
+  const h=(t,section)=>fakeEl('h3',{cv:'heading',section},t);
+  const split=fakeEl('article',{},[fakeEl('h2',{cv:'name'},'Thandi'),fakeEl('h2',{cv:'name'},'M.'),
+    fakeEl('p',{cv:'profile'},'Hairdresser.'),fakeEl('p',{cv:'profile'},'Two years at home.'),h(copy.cvExperience,'experience'),
+    fakeEl('div',{cv:'experience'},[
+      fakeEl('div',{cv:'entry',entry:'0'},[fakeEl('h4',{cv:'title'},'Braiding'),fakeEl('h4',{cv:'title'},'and cornrows'),fakeEl('p',{cv:'meta'},'Khayelitsha'),fakeEl('p',{cv:'meta'},'2025'),ulOf('bullets',['One.'])]),
+      // The second entry's list was removed with Backspace, a line typed, then Enter split the entry itself.
+      fakeEl('div',{cv:'entry',entry:'1'},[fakeEl('h4',{cv:'title'},'Selling'),fakeEl('p',{cv:'meta'},'2024'),fakeEl('div',{},'Sold airtime.')]),
+      fakeEl('div',{cv:'entry',entry:'1'},[fakeEl('div',{},'Kept the float.')])]),
+    h(copy.cvEducation,'education'),fakeEl('p',{cv:'education'},'Matric,'),fakeEl('p',{cv:'education'},'2020')]);
+  const a=readPaper(split);
+  assert.equal(a.name,'Thandi M.');assert.equal(a.profile,'Hairdresser. Two years at home.');assert.equal(a.education,'Matric, 2020');
+  assert.deepEqual(a.experience,[{index:0,title:'Braiding and cornrows',meta:'Khayelitsha 2025',bullets:['One.']},{index:1,title:'Selling',meta:'2024',bullets:['Sold airtime.','Kept the float.']}]);
+  // Two lists of one kind are one list, in order.
+  const lists=readPaper(fakeEl('article',{},[h(copy.cvSkills,'skills'),ulOf('skills',['Patience']),ulOf('skills',['Listening'])]));
+  assert.deepEqual(lists.skills,['Patience','Listening']);
+});
+test('plan 2026-12-04 review: the paper is read as plain text and a paste goes in as text/plain',()=>{
+  const s=read('app.js'),rp=lift(s,'readPaper');
+  assert.ok(/innerText\?\?el\.textContent/.test(rp)&&!rp.includes('innerHTML'),'readPaper reads text, never markup');
+  const paste=s.slice(s.indexOf("addEventListener('paste'"),s.indexOf("addEventListener('paste'")+400);
+  assert.ok(paste.includes('event.preventDefault()')&&paste.includes("getData('text/plain')")&&paste.includes("execCommand('insertText'"),'a paste inserts plain text only');
+});
+test('plan 2026-12-04 review: a refused hand-edited line is named, with the way out, not Go back to Review',()=>{
+  const s=read('app.js');
+  const named=new Function('fill','copy','return '+lift(s,'editedLineRefused'))((t,v={})=>String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]??''),copy);
+  const cv={experience:[{title:'Braiding',bullets:['Braided hair at home.','Served 5000 customers a day.']}],skills:[{name:'Customer Service'},{name:'Patience'}]};
+  assert.equal(named(cv,['cv.experience.0.bullets.1']),copy.errVerifyEdited.replace('{line}','Served 5000 customers a day.'));
+  assert.equal(named(cv,['cv.skills.1']),copy.errVerifyEdited.replace('{line}','Patience'));
+  assert.equal(named(cv,['cv.experience.0']),copy.errVerifyEdited.replace('{line}','Braiding'));
+  assert.equal(named(cv,['cv.name']),'');assert.equal(named(cv,[]),'');
+  assert.equal(named(cv,['cv.skills.1']),'The QR code cannot be made with this line you typed: "Patience". Edit it or choose Undo all changes, then make the QR code again.','the line sits in quotes and ends its sentence');
+  assert.ok(!/pass|check/.test(copy.errVerifyEdited.replace('{line}','')),'no reason is claimed: a typed skill is refused because the session never returned it, not because a check failed');
+  assert.ok(!copy.errVerifyEdited.includes('Review')&&copy.errVerifyEdited.includes(copy.editUndoAll),'the way out keeps the edit');
+  const qr=lift(s,'makeQr');
+  assert.ok(/state\.manualCv&&e\.code==='invalid_input'&&editedLineRefused\(cv,e\.fields\)/.test(qr),'only a hand-edited CV gets the named line');
+  assert.ok(lift(s,'post').includes('fields:'),'the refused fields reach the page');
+});
+test('the CV step and the Yo-ID shell do not share a click action',()=>{
+  const a=read('app.js'),y=read('yoid.js');
+  assert.ok(a.includes('data-action="make-cv-qr"')&&a.includes("action==='make-cv-qr'"));
+  assert.ok(!a.includes('data-action="make-qr"')&&!a.includes("action==='make-qr'"),'make-qr belongs to the shell');
+  const rendered=new Set([...a.matchAll(/data-action="([^"]+)"/g)].map(m=>m[1]));
+  const handled=new Set([...y.matchAll(/case '([^']+)'/g)].map(m=>m[1]));
+  const both=[...rendered].filter(x=>handled.has(x));
+  assert.deepEqual(both,[],'one click would run both handlers: '+both.join(', '));
 });

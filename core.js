@@ -316,7 +316,11 @@
       return {index:i,e,lines};
     }).filter(x=>x.lines.length).sort((a,b)=>endKey(b.e.months)-endKey(a.e.months)||0);
   }
+  // With a hand-edited CV (spec 2026-12-04) buildCv returns it: the paper, the text, the Word file and the PDF then
+  // print what the person typed. The sample flag is the account's, and the QR holds only while its fingerprint matches.
   function buildCv(state,copy){
+    const sample=state.record?.source!=='token';
+    if(state.manualCv){const cv={...state.manualCv,sample};cv.verify=verifyFor(state.verify,cv);return cv;}
     const c=state.contact||{},o=state.optional||{},pd=decisionOf(state,'profile');
     const experience=printedEntries(state).map(({e,lines})=>({title:trim(e.title),place:trim(e.place),months:monthsText(e.months,copy),bullets:lines.map(l=>l.text)}));
     const cv={
@@ -325,10 +329,45 @@
       skills:(state.skills||[]).filter(s=>decisionOf(state,'skill:'+s.name).decision==='accepted').map(s=>({name:s.name,label:s.label})),
       learning:learningItems(state,copy).map(l=>l.line),education:trim(c.education),
       optional:{photo:trim(o.photo),dateOfBirth:trim(o.dateOfBirth),idNumber:trim(o.idNumber),stateOfOrigin:trim(o.stateOfOrigin)},
-      sample:state.record?.source!=='token'
+      sample
     };
     cv.verify=verifyFor(state.verify,cv);
     return cv;
+  }
+  // Spec 2026-12-04: the edited paper read back into the CV shape. parts holds plain strings as the page read them
+  // (one per block, one per list item, each entry with its data-entry index); base is the generated CV, which keeps the
+  // sample flag, the photo, a deleted name (the exports need one) and the skill labels. The page reads plain text
+  // (innerText, and a paste goes in as text/plain), so a typed < or > is the person's and is kept. Whitespace is
+  // collapsed; empty lines, and entries without a title or a line, are dropped, so an emptied section leaves the CV. The contact line is split on its separator into the email, the phone and the rest as the town; an
+  // optional line is matched by its label; a skill line equal to a generated one keeps that skill's label, any other
+  // is the typed text with no label. Without copy the default skill line form is assumed and optional lines are dropped.
+  const SEP=/\s·\s/;
+  function cvFromParts(parts={},base={},copy=null){
+    const plain=v=>trim(String(v??'').replace(/\s+/g,' '));
+    const lines=a=>(Array.isArray(a)?a:[]).map(plain).filter(Boolean);
+    const bits=lines(parts.contact).flatMap(s=>s.split(SEP)).map(trim).filter(Boolean);
+    const isEmail=s=>/\S+@\S+\.\S+/.test(s),isPhone=s=>/^\+?[\d\s().\/-]+$/.test(s)&&s.replace(/\D/g,'').length>=6;
+    const email=bits.find(isEmail)||'',phone=bits.find(s=>s!==email&&isPhone(s))||'',town=bits.filter(s=>s!==email&&s!==phone).join(' · ');
+    const optional={photo:trim(base.optional?.photo),dateOfBirth:'',idNumber:'',stateOfOrigin:''};
+    const labels=[['cvDateOfBirth','dateOfBirth'],['cvIdNumber','idNumber'],['cvStateOfOrigin','stateOfOrigin']];
+    for(const line of lines(parts.optional)){
+      const m=/^([^:]+):\s*(.+)$/.exec(line),hit=m&&copy?labels.find(([l])=>trim(copy[l])===trim(m[1])):null;
+      if(hit)optional[hit[1]]=trim(m[2]);
+    }
+    const experience=(Array.isArray(parts.experience)?parts.experience:[]).map((x,k)=>{
+      const title=plain(x?.title),bullets=lines(x?.bullets),meta=plain(x?.meta).split(SEP).map(trim).filter(Boolean);
+      if(!title||!bullets.length)return null;
+      const was=(base.experience||[])[Number.isInteger(x?.index)?x.index:k]||{};
+      let place='',months='';
+      if(meta.length>=2){place=meta[0];months=meta.slice(1).join(' · ');}
+      else if(meta.length===1){if(meta[0]===trim(was.months)||!trim(was.place))months=meta[0];else place=meta[0];}
+      return {title,place,months,bullets};
+    }).filter(Boolean);
+    const skillText=k=>copy?skillLine(k,copy):trim(k.name)+' ('+trim(k.label)+')';
+    const known=new Map((base.skills||[]).map(k=>[skillText(k),{name:trim(k.name),label:trim(k.label)}]));
+    const skills=lines(parts.skills).map(l=>known.has(l)?{...known.get(l)}:{name:l,label:''});
+    return {name:plain(parts.name)||trim(base.name),contact:{phone,email,town},profile:plain(parts.profile),experience,skills,
+      learning:lines(parts.learning),education:plain(parts.education),optional,sample:base.sample===true};
   }
   // The QR check (spec 2026-11-25-yocv-qr-verify-design): only what the check holds goes in the fingerprint, so a
   // contact change keeps the QR and a changed line drops it. Only an http(s) URL and an svg the server drew print.
@@ -371,20 +410,28 @@
   const contactLine=cv=>[cv.contact.phone,cv.contact.email,cv.contact.town].filter(Boolean).join(' · ');
   const optionalLines=(cv,copy)=>[['cvDateOfBirth','dateOfBirth'],['cvIdNumber','idNumber'],['cvStateOfOrigin','stateOfOrigin']].filter(([,k])=>cv.optional[k]).map(([l,k])=>fill(copy.cvOptionalLine,{label:copy[l],value:cv.optional[k]}));
   const metaLine=e=>[e.place,e.months].filter(Boolean).join(' · ');
-  // No table, no columns: headings, paragraphs and lists, every value escaped.
-  function renderCvHtml(cv,copy,{headingLevel=1}={}){
-    const E=escapeHTML,h=(n,t,cls)=>'<h'+(headingLevel+n)+(cls?' class="'+cls+'"':'')+'>'+E(t)+'</h'+(headingLevel+n)+'>',ul=items=>'<ul>'+items.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>';
+  // A skill typed by hand without a label prints as its name alone (plan 2026-12-04); a generated one prints with its label.
+  const skillLine=(k,copy)=>trim(k.label)?fill(copy.cvSkillLine,k):trim(k.name);
+  // No table, no columns: headings, paragraphs and lists, every value escaped. Every block carries data-cv, and each
+  // entry its index, so the page can read an edited paper back (readPaper in app.js). A section heading names its
+  // section (data-section), so a line typed under it after its list was emptied is read as that section. With editable the article is
+  // one contenteditable document; the references line, the sample line and the QR block are taken out of it.
+  function renderCvHtml(cv,copy,{headingLevel=1,editable=false}={}){
+    const E=escapeHTML,fixed=editable?' contenteditable="false"':'';
+    const h=(n,t,cls,data,section)=>'<h'+(headingLevel+n)+(cls?' class="'+cls+'"':'')+(data?' data-cv="'+data+'"':'')+(section?' data-section="'+section+'"':'')+'>'+E(t)+'</h'+(headingLevel+n)+'>';
+    const ul=(items,data)=>'<ul data-cv="'+data+'">'+items.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>';
     const photo=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(cv.optional.photo)?'<img class="cv-photo" src="'+E(cv.optional.photo)+'" alt="'+E(fill(copy.cvPhotoAlt,{name:cv.name}))+'">':'';
     const contact=contactLine(cv);
-    let s='<article class="cv-paper">'+photo+h(0,cv.name,'cv-name')+(contact?'<p class="cv-contact">'+E(contact)+'</p>':'')+optionalLines(cv,copy).map(l=>'<p class="cv-contact">'+E(l)+'</p>').join('');
-    if(cv.profile)s+='<p class="cv-profile">'+E(cv.profile)+'</p>';
-    if(cv.experience.length)s+=h(1,copy.cvExperience)+cv.experience.map(e=>'<div class="cv-entry">'+h(2,e.title)+(metaLine(e)?'<p class="cv-dates">'+E(metaLine(e))+'</p>':'')+ul(e.bullets)+'</div>').join('');
-    if(cv.skills.length)s+=h(1,copy.cvSkills)+ul(cv.skills.map(k=>fill(copy.cvSkillLine,k)));
-    if(cv.learning.length)s+=h(1,copy.learningHeading)+ul(cv.learning);
-    if(cv.education)s+=h(1,copy.cvEducation)+'<p>'+E(cv.education)+'</p>';
-    s+='<p class="cv-references">'+E(copy.cvReferences)+'</p>';
-    if(cv.sample)s+='<p class="cv-sample-note">'+E(copy.cvSampleFooter)+'</p>';
-    if(cv.verify)s+='<div class="cv-verify"><img class="cv-qr" src="'+E(qrSrc(cv.verify.qrSvg))+'" alt="'+E(copy.verifyScan)+'" width="112" height="112">'
+    let s='<article class="cv-paper"'+(editable?' contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+E(copy.stepCv)+'"':'')+'>'+photo+h(0,cv.name,'cv-name','name')
+      +(contact?'<p class="cv-contact" data-cv="contact">'+E(contact)+'</p>':'')+optionalLines(cv,copy).map(l=>'<p class="cv-contact" data-cv="optional">'+E(l)+'</p>').join('');
+    if(cv.profile)s+='<p class="cv-profile" data-cv="profile">'+E(cv.profile)+'</p>';
+    if(cv.experience.length)s+=h(1,copy.cvExperience,'','heading','experience')+'<div data-cv="experience">'+cv.experience.map((e,i)=>'<div class="cv-entry" data-cv="entry" data-entry="'+i+'">'+h(2,e.title,'','title')+(metaLine(e)?'<p class="cv-dates" data-cv="meta">'+E(metaLine(e))+'</p>':'')+ul(e.bullets,'bullets')+'</div>').join('')+'</div>';
+    if(cv.skills.length)s+=h(1,copy.cvSkills,'','heading','skills')+ul(cv.skills.map(k=>skillLine(k,copy)),'skills');
+    if(cv.learning.length)s+=h(1,copy.learningHeading,'','heading','learning')+ul(cv.learning,'learning');
+    if(cv.education)s+=h(1,copy.cvEducation,'','heading','education')+'<p data-cv="education">'+E(cv.education)+'</p>';
+    s+='<p class="cv-references" data-cv="references"'+fixed+'>'+E(copy.cvReferences)+'</p>';
+    if(cv.sample)s+='<p class="cv-sample-note" data-cv="sample"'+fixed+'>'+E(copy.cvSampleFooter)+'</p>';
+    if(cv.verify)s+='<div class="cv-verify" data-cv="verify"'+fixed+'><img class="cv-qr" src="'+E(qrSrc(cv.verify.qrSvg))+'" alt="'+E(copy.verifyScan)+'" width="112" height="112">'
       +'<div><p class="cv-verify-title">'+E(copy.verifyScan)+'</p><p>'+E(fill(copy.verifyCode,{code:cv.verify.code}))+'</p><p class="cv-verify-url">'+E(cv.verify.url)+'</p></div></div>';
     return s+'</article>';
   }
@@ -392,7 +439,7 @@
     const blocks=[[cv.name,contactLine(cv),...optionalLines(cv,copy)].filter(Boolean)];
     if(cv.profile)blocks.push([cv.profile]);
     if(cv.experience.length)blocks.push([copy.cvExperience,...cv.experience.flatMap((e,k)=>[...(k?['']:[]),e.title,...(metaLine(e)?[metaLine(e)]:[]),...e.bullets.map(b=>'- '+b)])]);
-    if(cv.skills.length)blocks.push([copy.cvSkills,...cv.skills.map(k=>'- '+fill(copy.cvSkillLine,k))]);
+    if(cv.skills.length)blocks.push([copy.cvSkills,...cv.skills.map(k=>'- '+skillLine(k,copy))]);
     if(cv.learning.length)blocks.push([copy.learningHeading,...cv.learning.map(l=>'- '+l)]);
     if(cv.education)blocks.push([copy.cvEducation,cv.education]);
     blocks.push([copy.cvReferences]);
@@ -424,7 +471,12 @@
       profile:{text:pd?.text??state.profile?.text??null,decision:pd?.decision??'pending'},
       skills:(state.skills||[]).filter(s=>decisionOf(state,'skill:'+s.name).decision==='accepted').map(s=>JSON.parse(JSON.stringify(s))),
       learning:learningItems(state,copy),
-      rewrites:(g?.rewrites||[]).map(x=>({...x}))
+      rewrites:(g?.rewrites||[]).map(x=>({...x})),
+      // Spec 2026-12-04: the hand edit after generation, with the time, the counts and the CV as typed. The generated
+      // lines above keep their origins and decisions. The text goes without the contact line, the optional lines and
+      // the QR, as the rest of the record and the files the page sends out (downloadMade, makeQr in app.js).
+      manualEdit:state.manualCv&&state.manualEdit?{at:trim(state.manualEdit.at),changed:Number(state.manualEdit.changed)||0,failed:Number(state.manualEdit.failed)||0,
+        text:buildCvText({...buildCv(state,copy),contact:{phone:'',email:'',town:''},optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''},verify:null},copy)}:null
     };
   }
   // 'Shorter', 'Emphasise a skill: Customer Service' or 'Your own instruction', and line '0:1' as 'Line 2'.
@@ -457,13 +509,15 @@
     s+='<h2>'+E(copy.recordSkills)+'</h2>'+ul((record.skills||[]).map(k=>li(E(fill(copy.cvSkillLine,k))+ul((k.sources||[]).map(x=>li(E(fill(copy.recordSource,x))+(x.quote?' '+E(fill(copy.recordQuote,{quote:x.quote})):'')))))));
     s+='<h2>'+E(copy.learningHeading)+'</h2>'+ul((record.learning||[]).map(l=>li(E(l.line)+(l.skills.length?' '+E(fill(copy.recordLearningSkills,{skills:l.skills.join(', ')})):''))));
     if((record.rewrites||[]).length)s+='<h2>'+E(copy.recordRewrites)+'</h2>'+ul(record.rewrites.map(x=>li(E(fill(copy.recordRewriteLine,{kind:kindLabel(x,copy),provider:x.provider,model:x.model||copy.recordNoModel,proposed:x.proposed??0,refused:x.refused??0,date:x.atIso})))));
+    const m=record.manualEdit;
+    if(m)s+='<h2>'+E(copy.recordManualEdit)+'</h2>'+p(fill(copy.recordMade,{date:m.at}))+p(fill(copy.recordManualChecks,{changed:m.changed,failed:m.failed}))+'<h3>'+E(copy.recordManualText)+'</h3><pre class="record-text">'+E(m.text)+'</pre>';
     return s+'</article>';
   }
   // The app state (plan Shared shapes, CvState): every field empty, null or 0.
   function newCvState(){
     return {step:0,maxStep:0,sessionId:null,selector:null,record:null,role:'',include:{completions:[],credentials:[],selfAttested:[]},entries:[],
       contact:{name:'',phone:'',email:'',town:'',education:''},optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''},
-      review:null,decisions:{},handAdded:[],skills:[],profile:null,generation:null,offline:false,checks:[],application:null};
+      review:null,decisions:{},handAdded:[],skills:[],profile:null,generation:null,offline:false,checks:[],application:null,manualCv:null,manualEdit:null};
   }
   // The body of POST /api/cv/review. Each entry goes without its place; contact and optional fields never go.
   // knownWords lists the words of every place, the name and the town once each, only so the server can mask them.
@@ -553,6 +607,6 @@
     });
     return {entries,skills:[],generation:{mode:'sample-offline',provider:'browser-local',model:null,durationMs:0}};
   }
-  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,rewriteTemplate,noLineReason,profileLine,printedEntries,buildCv,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,applyCvEdits,acceptRewrite,readyForCv,profileInput,offlineReview};
+  const api={MONTHS,WEEKDAYS,escapeHTML,shortQuote,contactsIn,numbersIn,allowedNumbers,properNouns,maskNames,restoreNames,checkCvText,monthLabel,monthsBetween,templateBullet,templateBullets,rewriteTemplate,noLineReason,profileLine,printedEntries,buildCv,cvFromParts,renderCvHtml,buildCvText,buildCvRecord,cvFingerprint,renderRecordHtml,newCvState,withdrawnCheck,canApply,applied,handoffOf,yoidItems,reviewPayload,decide,applyCvEdits,acceptRewrite,readyForCv,profileInput,offlineReview};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YoCV=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

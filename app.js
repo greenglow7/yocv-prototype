@@ -14,7 +14,7 @@ let cfg=null,copy=window.YoCVCopy.en,rules=window.YoCVRules.RULES;
 let state=C.newCvState(),ui=freshUi();
 let view=null,api=null; // set by mount(): the CV tab's container and the shell's {copy, cfg, offline, confirm, notify}
 function freshUi(menus={}){return {busy:false,error:'',entry:0,screen:0,forms:[],menus,optionalOpen:false,
- reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvEdit:null,rewrite:null};}
+ reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvDoc:false,rewrite:null};}
 const blankForm=()=>({title:'',place:'',what:'',forWhomChip:'',forWhomText:'',frequency:'',start:'',end:'',value:'',unit:'',hedge:'',outcome:'',confirm:'',completionId:''});
 // An Entry (plan Shared shapes) from the form: forWhom is the free text when given, else the chip.
 const toEntry=f=>({title:f.title.trim(),place:f.place.trim(),what:f.what.trim(),forWhom:f.forWhomText.trim()||f.forWhomChip,frequency:f.frequency,
@@ -22,7 +22,7 @@ const toEntry=f=>({title:f.title.trim(),place:f.place.trim(),what:f.what.trim(),
   confirm:f.confirm==='completion'?{kind:'completion',completionId:f.completionId}:{kind:f.confirm}});
 function sync(){state.entries=ui.forms.map(toEntry);}
 const notify=text=>api.notify(text);
-const confirmAction=(title,text,label,fn)=>api.confirm(title,text,label,fn);
+const confirmAction=(title,text,label,fn,cancelLabel)=>api.confirm(title,text,label,fn,cancelLabel);
 const errorHTML=()=>ui.error?`<div class="error-message" role="alert" id="step-error" tabindex="-1">${E(ui.error)}</div>`:'';
 const opt=()=>` <span class="optional">${E(copy.optionalTag)}</span>`;
 /* The step pills above each step title: Step n of 4: name, the current one marked, those past maxStep disabled. */
@@ -98,7 +98,6 @@ const decisionOf=key=>state.decisions[key]?.decision||'pending';
 const bulletKeys=()=>(state.review?.entries||[]).flatMap(d=>d.proposals.map((p,j)=>d.index+':'+j));
 const allDecided=()=>bulletKeys().every(k=>decisionOf(k)!=='pending')&&state.skills.every(s=>decisionOf('skill:'+s.name)!=='pending');
 const acceptedSkillNames=()=>state.skills.filter(s=>decisionOf('skill:'+s.name)==='accepted').map(s=>s.name);
-const marked=(text,h)=>Array.isArray(h)&&h[1]>h[0]?E(text.slice(0,h[0]))+'<mark>'+E(text.slice(h[0],h[1]))+'</mark>'+E(text.slice(h[1])):E(text);
 function decisionButtons(key,{edit=true}={}){
  const d=decisionOf(key),b=(decision,label)=>`<button type="button" class="pill" data-decide="${E(key)}" data-decision="${decision}" aria-pressed="${d===decision}">${E(label)}</button>`;
  return `<div class="claim-actions">${b('accepted',copy.accept)}${edit?`<button type="button" class="pill" data-edit="${E(key)}" aria-pressed="${d==='edited'}">${E(copy.edit)}</button>`:''}${b('left_out',copy.leaveOut)}<span class="tag neutral">${E(copy['decision_'+d])}</span></div>`;
@@ -111,7 +110,7 @@ function editHTML(key){
 function proposalHTML(e,d,p,j){
  const key=d.index+':'+j,edited=state.decisions[key]?.decision==='edited'?state.decisions[key].text:null;
  return `<div class="record-row" id="p-${d.index}-${j}"><h3>${E(fill(copy.suggestion,{n:j+1}))}</h3><div class="fields-grid"><div><p class="field-label">${E(copy.yourWords)}</p><p class="source-quote">${E(e.what)}</p></div>`
-  +`<div><p class="claim-text">${marked(edited??p.text,edited==null?p.highlight:null)}</p>${p.templateWording?`<span class="tag neutral">${E(copy.templateWording)}</span>`:''}</div></div>`
+  +`<div><p class="claim-text">${E(edited??p.text)}</p>${p.templateWording?`<span class="tag neutral">${E(copy.templateWording)}</span>`:''}</div></div>`
   +(ui.editing===key?editHTML(key):decisionButtons(key))+'</div>';
 }
 function entryReviewHTML(d){
@@ -154,48 +153,94 @@ function oppsHTML(){
 }
 function cvStep(){
  if(!C.readyForCv(state))return head(4,copy.stepCv)+`<div class="notice">${E(copy.cvNotReady)}</div>`+footer(true);
- // errorHTML carries a refused photo (readPhoto -> showError), as on Step 2.
- if(ui.cvEdit)return head(4,copy.stepCv,copy.editCvLead)+editCvHTML()+errorHTML()+footer(true);
- const paper=C.renderCvHtml(C.buildCv(state,copy),copy,{headingLevel:2});
- return head(4,copy.stepCv,copy.cvLead)+paper
+ // Edit as a document (spec 2026-12-04): while ui.cvDoc the paper is one editable article under the editing bar and the
+ // Edit CV button reads Done; otherwise a hint under the lead says how to start.
+ const cv=C.buildCv(state,copy),editing=ui.cvDoc;
+ const paper=editing?C.renderCvHtml(cv,copy,{headingLevel:2,editable:true}):C.renderCvHtml(cv,copy,{headingLevel:2});
+ const bar=editing?`<div class="edit-bar"><p>${E(copy.editDocBar)}</p><div class="edit-bar-actions"><button class="primary" data-action="doc-done">${E(copy.editDone)}</button><button class="secondary" data-action="doc-undo">${E(copy.editUndoAll)}</button></div></div>`
+  :`<p class="field-help">${E(copy.editHint)}</p>`;
+ return head(4,copy.stepCv,copy.cvLead)+bar+paper
   // The PDF and the Word file come from the server, so their buttons hide offline (spec 2026-12-01 section 7).
-  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button>${state.offline?'':`<button class="primary" data-action="download-pdf">${E(copy.downloadPdf)}</button><button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-text">${E(copy.downloadText)}</button><button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
+  +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(editing?copy.editDone:copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button>${state.offline?'':`<button class="primary" data-action="download-pdf">${E(copy.downloadPdf)}</button><button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-text">${E(copy.downloadText)}</button><button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
   +(state.offline?'':`<p class="field-help">${E(copy.downloadHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
 }
-/* Edit CV (spec 2026-12-01 section 6): the paper as labelled fields. Titles, places and months stay read-only, as do
-   the skills and the learning lines. Nothing reaches the state until Save has checked every changed line. */
-function startCvEdit(){
- const c=state.contact,o=state.optional,bullets={};
- for(const p of C.printedEntries(state))for(const l of p.lines)bullets[l.key]=l.text;
- const profile=C.buildCv(state,copy).profile;
- ui.error='';ui.cvEdit={contact:{name:c.name,phone:c.phone,email:c.email,town:c.town},education:c.education,optional:{dateOfBirth:o.dateOfBirth,idNumber:o.idNumber,stateOfOrigin:o.stateOfOrigin},
-  profile:(state.profile||profile)?(profile??''):null,original:{profile:profile??'',bullets:{...bullets}},bullets,leftOut:new Set(),errors:{},formError:''};
+/* Edit as a document (spec 2026-12-04). The paper is one contenteditable article whose blocks carry data-cv names
+   (core renderCvHtml). Nothing is checked or saved while typing. Done reads the blocks back (readPaper), rebuilds the
+   CV from them against the generated one (core cvFromParts) and keeps it as state.manualCv, so the paper and every
+   export print what was typed. The changed lines then go through the checks in the background for the record only
+   (manualEdit.failed); the paper is never blocked by them. The references line, the sample line and the QR block are
+   outside the editable area, and the server still checks every line itself when a QR is made. */
+const paperEl=()=>view.querySelector('.cv-paper[contenteditable="true"]');
+function startDoc(){
+ if(ui.cvDoc||state.step!==3||!C.readyForCv(state))return;
+ ui.cvDoc=true;ui.error='';rerender();notify(copy.editDocBar);
+ paperEl()?.focus({preventScroll:true});
 }
-const fieldError=(ed,key,id)=>ed.errors[key]?`<div class="error-message" role="alert" id="${id}-error">${E(ed.errors[key])}</div>`:'';
-function editCvHTML(){
- const ed=ui.cvEdit,cv=C.buildCv(state,copy),c=ed.contact,o=ed.optional,inv=k=>ed.errors[k]?'aria-invalid="true"':'';
- const photo=state.optional.photo?`<img class="photo-preview" src="${E(state.optional.photo)}" alt="${E(fill(copy.cvPhotoAlt,{name:c.name}))}"><button class="text-button" data-action="remove-photo">${E(copy.photoRemove)}</button>`:'';
- const contact=`<section class="claim-card cv-edit" aria-labelledby="ce-contact-title"><h3 id="ce-contact-title">${E(copy.contactHeading)}</h3><div class="fields-grid">`
-  +`<div>${field('ce-name',E(copy.contactName),`data-cv-contact="name" maxlength="100" autocomplete="name" ${inv('name')}`,c.name)}${fieldError(ed,'name','ce-name')}</div><div>${field('ce-phone',E(copy.contactPhone)+opt(),'data-cv-contact="phone" type="tel" maxlength="30" autocomplete="tel"',c.phone)}</div>`
-  +`<div>${field('ce-email',E(copy.contactEmail)+opt(),`data-cv-contact="email" type="email" maxlength="160" autocomplete="email" ${inv('email')}`,c.email)}${fieldError(ed,'email','ce-email')}</div><div>${field('ce-town',E(copy.contactTown)+opt(),'data-cv-contact="town" maxlength="100" autocomplete="address-level2"',c.town)}</div></div>`
-  +`<div class="form-section">${field('ce-education',E(copy.education)+opt(),'data-cv-education maxlength="200"',ed.education,copy.educationHelp)}</div>`
-  +`<details class="form-section" id="optional-fields" ${ui.optionalOpen?'open':''}><summary>${E(copy.optionalHeading)}</summary><p class="field-help">${E(copy.optionalHelp)}</p>`
-  +`<label class="field-label" for="o-photo">${E(copy.photoLabel)}</label><input id="o-photo" type="file" accept="image/png,image/jpeg,image/webp"><p class="field-help">${E(copy.photoHelp)}</p>${photo}`
-  +`<div class="fields-grid form-section"><div>${field('ce-dob',E(copy.cvDateOfBirth),'data-cv-optional="dateOfBirth" type="date"',o.dateOfBirth)}</div><div>${field('ce-id',E(copy.cvIdNumber),'data-cv-optional="idNumber" maxlength="30"',o.idNumber)}</div><div>${field('ce-origin',E(copy.cvStateOfOrigin),'data-cv-optional="stateOfOrigin" maxlength="60"',o.stateOfOrigin)}</div></div></details></section>`;
- const profile=ed.profile==null?'':`<section class="claim-card cv-edit" aria-labelledby="ce-profile-title"><h3 id="ce-profile-title">${E(copy.recordProfile)}</h3><label class="field-label" for="ce-profile">${E(copy.editLabel)}</label><textarea id="ce-profile" class="short" data-cv-profile maxlength="400" ${inv('profile')}>${E(ed.profile)}</textarea>${fieldError(ed,'profile','ce-profile')}</section>`;
- const line=(key,n)=>{const id='ce-b-'+key.replace(':','-'),out=ed.leftOut.has(key);
-  return `<div class="cv-edit-line"><label class="field-label" for="${id}">${E(fill(copy.editCvLine,{n}))}</label><textarea id="${id}" class="short" data-cv-bullet="${E(key)}" maxlength="400" ${out?'disabled':''} ${inv(key)}>${E(ed.bullets[key])}</textarea>${fieldError(ed,key,id)}`
-   +`<label class="checkbox-label"><input type="checkbox" id="${id}-out" data-cv-leave="${E(key)}" ${out?'checked':''}><span class="choice-text">${E(copy.leaveOutLine)}</span></label></div>`;};
- const entries=C.printedEntries(state).map((p,k)=>{const x=cv.experience[k],meta=[x.title,x.place,x.months].filter(Boolean).join(' · ');
-  return `<div class="cv-edit-entry"><h4>${E(meta)}</h4><p class="field-help">${E(copy.editCvFixed)}</p>${p.lines.map((l,n)=>line(l.key,n+1)).join('')}</div>`;}).join('');
- const experience=`<section class="claim-card cv-edit" aria-labelledby="ce-exp-title"><h3 id="ce-exp-title">${E(copy.cvExperience)}</h3>${entries}</section>`;
- const fixed=(cv.skills.length?`<h3>${E(copy.cvSkills)}</h3><ul>${cv.skills.map(k=>`<li>${E(fill(copy.cvSkillLine,k))}</li>`).join('')}</ul>`:'')
-  +(cv.learning.length?`<h3>${E(copy.learningHeading)}</h3><ul>${cv.learning.map(l=>`<li>${E(l)}</li>`).join('')}</ul>`:'');
- const readOnly=fixed?`<section class="claim-card cv-edit cv-edit-fixed">${fixed}</section>`:'';
- return `<div class="cv-edit-form">${contact}${profile}${experience}${readOnly}`
-  +(ed.formError?`<div class="error-message" role="alert" id="ce-form-error" tabindex="-1">${E(ed.formError)}</div>`:'')
-  +`<div class="action-row"><button class="primary" data-action="save-cv" ${ui.busy?'disabled':''}>${E(copy.saveCv)}</button><button class="secondary" data-action="cancel-cv">${E(copy.cancelEdit)}</button></div></div>`;
+// The caret where the double-click landed, once the bar above the paper has moved it down by dy.
+function placeCaret(x,y){
+ try{
+  let range=null;
+  if(document.caretRangeFromPoint)range=document.caretRangeFromPoint(x,y);
+  else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){range=document.createRange();range.setStart(p.offsetNode,p.offset);range.collapse(true);}}
+  const article=paperEl();if(!range||!article||!article.contains(range.startContainer))return;
+  const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+ }catch{}
 }
+// One plain string per named block and per list item, in the paper's order. An element typed without a name (a line
+// typed under a list) belongs to the named block before it. Enter in the middle or at the end of a block clones it with
+// its data-cv (Chromium, Firefox, WebKit), so a kind can appear more than once: every block of a kind is read, in order,
+// and joined into one string (name, profile, education, a title, the dates) or one list (bullets, skills, learning); an
+// entry split in two is one entry. A section heading hands what was typed under it to its section (data-section):
+// Backspace in the last empty bullet removes the list and leaves a bare line under the heading, which is read as that
+// section. Inside an entry whose list is gone, a line typed after the title or the dates is a bullet.
+function readPaper(article){
+ const text=el=>String(el.innerText??el.textContent??'').replace(/\s+/g,' ').trim();
+ const lines=el=>{const li=el.querySelectorAll?[...el.querySelectorAll('li')]:[];return li.length?li.map(text):[text(el)];};
+ const blocks=kids=>{const out=[];for(const el of kids){const k=el.dataset?.cv;if(k)out.push({kind:k,el,before:[],extra:[]});else if(out.length)out[out.length-1].extra.push(el);}return out;};
+ const joined=b=>b?[...b.before,...(b.el?[b.el]:[]),...b.extra].map(text).filter(Boolean).join(' '):'';
+ const items=b=>b?[...b.before.flatMap(lines),...(b.el?[...b.el.querySelectorAll('li')].map(text):[]),...b.extra.flatMap(lines)].filter(Boolean):[];
+ const top=blocks(article.children);
+ for(const b of top.filter(x=>x.kind==='heading'&&x.extra.length)){
+  const k=b.el.dataset.section;if(!k)continue;
+  const own=top.find(x=>x.kind===k);if(own)own.before.push(...b.extra);else top.push({kind:k,el:null,before:b.extra,extra:[]});
+  b.extra=[];
+ }
+ const many=(list,k)=>list.filter(b=>b.kind===k),allText=(list,k)=>many(list,k).map(joined).filter(Boolean).join(' '),allItems=(list,k)=>many(list,k).flatMap(items);
+ const groups=new Map();
+ for(const b of many(top,'experience').flatMap(x=>x.el?many(blocks(x.el.children),'entry'):[])){const i=b.el.dataset.entry;if(!groups.has(i))groups.set(i,[]);groups.get(i).push(b);}
+ const experience=[...groups].map(([i,group])=>{const inner=blocks(group.flatMap(b=>[...b.el.children]));
+  if(!many(inner,'bullets').length){const last=inner[inner.length-1];if(last&&last.extra.length){inner.push({kind:'bullets',el:null,before:last.extra,extra:[]});last.extra=[];}}
+  return {index:Number(i),title:allText(inner,'title'),meta:allText(inner,'meta'),bullets:allItems(inner,'bullets').concat(group.flatMap(b=>b.extra).flatMap(lines).filter(Boolean))};});
+ return {name:allText(top,'name'),contact:many(top,'contact').map(joined),optional:many(top,'optional').map(joined),profile:allText(top,'profile'),experience,
+  skills:allItems(top,'skills'),learning:allItems(top,'learning'),education:allText(top,'education')};
+}
+// Done. A typed line not among the generated ones counts as changed and is checked against its entry: the one printed
+// at its data-entry position when the titles agree, else the entry with that title, as the server matches; a line
+// under a title no entry has counts as failed. A document that prints the same as the generated CV keeps no manualCv.
+async function finishDoc(){
+ const article=paperEl();if(!article)return;
+ const parts=readPaper(article),base=C.buildCv({...state,manualCv:null},copy),cv=C.cvFromParts(parts,base,copy);
+ const printed=C.printedEntries(state),generated=new Set(base.experience.flatMap(e=>e.bullets));
+ const entryIndex=x=>{const p=printed[x.index];return p&&p.e.title.trim()===x.title?p.index:state.entries.findIndex(e=>e.title.trim()===x.title);};
+ const changed=parts.experience.flatMap(x=>x.bullets.filter(b=>!generated.has(b)).map(text=>({entryIndex:entryIndex(x),text})));
+ const same=C.buildCvText({...cv,verify:null},copy)===C.buildCvText({...base,verify:null},copy);
+ if(same){state.manualCv=null;state.manualEdit=null;}
+ else{state.manualCv=cv;state.manualEdit={at:new Date().toISOString(),changed:changed.length,failed:0};}
+ ui.cvDoc=false;rerender();notify(copy.editSaved);
+ view.querySelector('[data-action="edit-cv"]')?.focus();
+ const edit=state.manualEdit;if(!edit)return;
+ let failed=0;
+ for(const c of changed){const r=c.entryIndex<0?{ok:false}:await checkText({kind:'bullet',entryIndex:c.entryIndex,text:c.text});if(!r.ok)failed++;}
+ if(state.manualEdit===edit)edit.failed=failed;
+}
+function undoDoc(){
+ state.manualCv=null;state.manualEdit=null;ui.cvDoc=false;rerender();notify(copy.editUndone);
+ view.querySelector('[data-action="edit-cv"]')?.focus();
+}
+// A change to the lines on an earlier step replaces a hand-edited CV (spec 2026-12-04), with the notice once: a new
+// review (Your work or Step 1 changed, so the review key differs), a decision or a saved edit on Review. Looking at an
+// earlier step and coming back changes no line, so the edit stays. An accepted rewrite clears it in acceptRewriteKey.
+function replaceEdit(){if(!state.manualCv&&!state.manualEdit)return;state.manualCv=null;state.manualEdit=null;notify(copy.editReplaced);}
 /* Try another version (spec 2026-12-01 section 6): one proposal per printed line, beside its current wording, from the
    server (the model when one is configured, else the template) or, offline, Shorter built in this browser. Nothing
    changes until a line is accepted; Dismiss, Close, Escape, a timeout or an error leave the CV as it was. */
@@ -204,7 +249,7 @@ const rewriteDialog=()=>document.getElementById('rewrite-dialog');
 function openRewrite(){
  const dlg=rewriteDialog();if(!dlg)return;
  const skills=acceptedSkillNames();
- ui.rewrite={kind:'shorter',skill:skills[0]||'',text:'',busy:false,error:'',result:null,lines:[],instruction:null,applied:new Set(),accepted:0};
+ ui.rewrite={kind:'shorter',skill:skills[0]||'',text:'',busy:false,error:'',result:null,lines:[],instruction:null,applied:new Set(),accepted:0,replaced:false};
  document.getElementById('rewrite-title').textContent=copy.tryAnother;
  renderRewrite();dlg.showModal();document.querySelector('#rw-kind-shorter')?.focus();
 }
@@ -269,10 +314,12 @@ async function generateRewrite(){
  (document.querySelector('#rewrite-body [data-accept-rewrite]')||document.querySelector('#rw-result'))?.focus();
 }
 // Accepting appends the proposal to its entry and leaves the old line out (core acceptRewrite). The profile is frozen on
-// the final screen, so it is not rebuilt here; a changed line drops the QR check, as any edit does.
+// the final screen, so it is not rebuilt here; a changed line drops the QR check, as any edit does, and replaces a
+// hand-edited CV (spec 2026-12-04), which the toast on close says once.
 function acceptRewriteKey(key){
  const rw=ui.rewrite,p=rw?.result?.proposals.find(x=>x.key===key);if(!p||rw.applied.has(key))return false;
  state=C.acceptRewrite(state,key,p,rw.instruction,rw.result.generation);
+ if(state.manualCv||state.manualEdit){state.manualCv=null;state.manualEdit=null;rw.replaced=true;}
  rw.applied.add(key);rw.accepted++;return true;
 }
 function onRewriteClick(event){
@@ -295,7 +342,7 @@ function bindRewrite(){
  // However the dialog closes, the toast says whether the CV changed, and focus goes back to the button that opened it.
  dlg.addEventListener('close',()=>{
   const rw=ui.rewrite;if(!rw)return;ui.rewrite=null;
-  notify(rw.accepted?copy.tryApplied:copy.tryUnchanged);
+  notify(rw.replaced?copy.editReplaced:rw.accepted?copy.tryApplied:copy.tryUnchanged);
   view.querySelector('[data-action="try-another"]')?.focus();
  });
 }
@@ -307,8 +354,8 @@ const longDate=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(
 function verifyHTML(){
  if(state.offline)return '';
  const v=C.buildCv(state,copy).verify,stale=Boolean(state.verify)&&!v;
- const body=v?`<div class="verify-made"><img class="verify-qr" src="${E(qrSrc(v.qrSvg))}" alt="${E(copy.verifyScan)}" width="180" height="180"><div><p class="verify-code">${E(fill(copy.verifyCode,{code:v.code}))}</p><p class="field-help">${E(fill(copy.verifyUntil,{date:longDate(v.expiresAt)}))}</p><p class="field-help verify-url">${E(v.url)}</p><div class="action-row"><a class="secondary small" id="verify-open" href="${E(v.url)}" target="_blank" rel="noopener noreferrer">${E(copy.verifyOpen)}</a><button class="secondary small" data-action="show-qr">${E(copy.verifyShow)}</button><button class="text-button" data-withdraw="${E(state.verify.checkId)}">${E(copy.verifyWithdraw)}</button></div></div></div>`
-  :`${stale?`<p class="notice">${E(copy.verifyStale)}</p>`:''}<div class="action-row"><button class="secondary" data-action="make-qr" ${ui.busy?'disabled':''}>${E(ui.busy?copy.verifyMaking:copy.verifyMake)}</button></div>`;
+ const body=v?`<div class="verify-made"><img class="verify-qr" src="${E(qrSrc(v.qrSvg))}" alt="${E(copy.verifyScan)}" width="180" height="180"><div><p class="verify-code">${E(fill(copy.verifyCode,{code:v.code}))}</p><p class="field-help">${E(fill(copy.verifyUntil,{date:longDate(v.expiresAt)}))}</p><p class="field-help verify-url">${E(v.url)}</p><div class="action-row"><a class="secondary small" id="verify-open" href="${E(v.url)}" target="_blank" rel="noopener noreferrer">${E(copy.verifyOpen)}</a><button class="secondary small" data-action="show-cv-qr">${E(copy.verifyShow)}</button><button class="text-button" data-withdraw="${E(state.verify.checkId)}">${E(copy.verifyWithdraw)}</button></div></div></div>`
+  :`${stale?`<p class="notice">${E(copy.verifyStale)}</p>`:''}<div class="action-row"><button class="secondary" data-action="make-cv-qr" ${ui.busy?'disabled':''}>${E(ui.busy?copy.verifyMaking:copy.verifyMake)}</button></div>`;
  return `<section class="claim-card verify print-hide" aria-labelledby="verify-title"><h2 id="verify-title">${E(copy.verifyHeading)}</h2><p class="field-help">${E(copy.verifyLead)}</p>${body}</section>`;
 }
 /* The close of the journey (spec 2026-11-25-yocv-journey-close-design): apply to the listing with the CV and its check,
@@ -367,6 +414,7 @@ function checkWork(){
 function focusSnapshot(){
  try{
   const a=document.activeElement;if(!a||!view.contains(a))return null;
+  if(a.matches('.cv-paper[contenteditable="true"]'))return {sel:'.cv-paper[contenteditable="true"]',range:null};
   const sel=a.id?'#'+CSS.escape(a.id):a.tagName==='BUTTON'&&Object.keys(a.dataset).length?'button'+Object.entries(a.dataset).map(([k,v])=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(v)}"]`).join(''):null;
   let range=null;try{if(typeof a.selectionStart==='number')range=[a.selectionStart,a.selectionEnd];}catch{}
   return sel?{sel,range}:null;
@@ -375,12 +423,20 @@ function focusSnapshot(){
 function focusRestore(f){if(!f)return;try{const el=view.querySelector(f.sel);if(!el||el.disabled)return;el.focus({preventScroll:true});if(f.range)el.setSelectionRange(...f.range);}catch{}}
 // Every render tells the shell where the draft stands (the Overview CV card, the hero line and the footer mode label).
 function announce(){document.dispatchEvent(new CustomEvent('yocv:draft',{detail:{...draftStatus(),offline:state.offline}}));}
-function render(){if(!cfg)return;const f=focusSnapshot();view.innerHTML=[recordStep,workStep,reviewStep,cvStep][state.step]();view.setAttribute('aria-busy',String(ui.busy));focusRestore(f);announce();}
+// A render while the paper is being edited (the opportunities arriving, a toast-only call) keeps what was typed.
+function render(){
+ if(!cfg)return;
+ const f=focusSnapshot(),typed=ui.cvDoc?paperEl()?.innerHTML:null;
+ view.innerHTML=[recordStep,workStep,reviewStep,cvStep][state.step]();
+ if(typed!=null){const a=paperEl();if(a)a.innerHTML=typed;}
+ view.setAttribute('aria-busy',String(ui.busy));focusRestore(f);announce();
+}
 // A step change writes the hash (#/cv, #/cv/2 to #/cv/4) so Back works; the shell's hashchange then finds the step
 // already shown. fromHash is the shell calling back for a hash it read, so nothing is written again.
 function go(step,{fromHash=false}={}){
  const first=!view.innerHTML;
- if(step<2)cancelReview();if(step!==3)ui.cvEdit=null;state.step=step;state.maxStep=Math.max(step,state.maxStep);ui.error='';render();
+ if(step<2)cancelReview();if(step!==3)ui.cvDoc=false;
+ state.step=step;state.maxStep=Math.max(step,state.maxStep);ui.error='';render();
  if(!fromHash){const h=step?'#/cv/'+(step+1):'#/cv';if(location.hash!==h)location.hash=h;}
  if(first)return;
  window.scrollTo({top:0,behavior:'instant'});view.querySelector('h2.step-title')?.focus({preventScroll:true});
@@ -405,7 +461,7 @@ async function post(path,body,{signal}={}){
  catch(e){throw fetchError(e,signal);}
  finally{d.clear();}
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw Object.assign(new Error(data.error?.message||copy.errServer),{code:data.error?.code||'',status:res.status,retryable:!!data.error?.retryable});
+ if(!res.ok)throw Object.assign(new Error(data.error?.message||copy.errServer),{code:data.error?.code||'',status:res.status,retryable:!!data.error?.retryable,fields:Array.isArray(data.error?.fields)?data.error.fields:[]});
  return data;
 }
 function goOffline(){state.offline=true;announce();}
@@ -434,7 +490,7 @@ const reviewFresh=()=>!!state.review&&ui.reviewed===reviewKey()&&ui.reviewSessio
 async function loadReview(){
  const key=reviewKey();
  if(reviewFresh()||ui.busy&&ui.reviewed===key)return;
- cancelReview();
+ cancelReview();replaceEdit();
  const ac=new AbortController();
  Object.assign(state,{review:null,skills:[],decisions:{},handAdded:[],profile:null,generation:null,maxStep:2});
  Object.assign(ui,{reviewed:key,reviewSession:state.sessionId,reviewAbort:ac,retry:false,reviewMenu:[],editing:null,editError:'',addSkill:'',profileNote:'',busy:true});
@@ -490,40 +546,10 @@ async function saveEdit(key){
  const text=ui.editText.trim();
  const body=key==='profile'?{kind:'profile',text,months:state.profile.months,skillNames:acceptedSkillNames()}:{kind:'bullet',entryIndex:Number(key.split(':')[0]),text};
  const r=await checkText(body);
- if(r.ok){state=C.decide(state,key,'edited',text);Object.assign(ui,{editing:null,editError:''});if(key!=='profile')await refreshProfile();}
+ if(r.ok){replaceEdit();state=C.decide(state,key,'edited',text);Object.assign(ui,{editing:null,editError:''});if(key!=='profile')await refreshProfile();}
  else ui.editError=r.message;
  rerender();
  (r.ok?view.querySelector(`[data-edit="${CSS.escape(key)}"]`):document.querySelector('#edit-error'))?.focus();
-}
-// Save on the final screen: every changed bullet through the bullet check and a changed profile through the profile
-// check, as the review step does. Any refusal keeps the form open with every typed text and applies nothing. The
-// profile stays as the person left it: this path never rebuilds it (spec 2026-12-01 section 6).
-async function saveCv(){
- const ed=ui.cvEdit;if(!ed||ui.busy)return;
- const errors={};
- if(!String(ed.contact.name??'').trim())errors.name=copy.errName;
- if(document.querySelector('#ce-email')?.checkValidity()===false)errors.email=copy.errEmail;
- ui.busy=true;rerender();
- for(const [key,raw] of Object.entries(ed.bullets)){
-  const text=raw.trim();
-  if(ed.leftOut.has(key)||text===ed.original.bullets[key])continue;
-  const r=await checkText({kind:'bullet',entryIndex:Number(key.split(':')[0]),text});
-  if(!r.ok)errors[key]=r.message;
- }
- if(ed.profile!=null&&ed.profile.trim()!==ed.original.profile){
-  const r=await checkText({kind:'profile',text:ed.profile.trim(),months:state.profile?.months??null,skillNames:acceptedSkillNames()});
-  if(!r.ok)errors.profile=r.message;
- }
- ui.busy=false;
- if(ui.cvEdit!==ed)return;
- ed.errors=errors;ed.formError='';
- const first=Object.keys(errors)[0];
- if(first){rerender();document.querySelector(first==='name'?'#ce-name':first==='email'?'#ce-email':first==='profile'?'#ce-profile':'#ce-b-'+first.replace(':','-'))?.focus();return;}
- const {state:next,error}=C.applyCvEdits(state,{contact:{...ed.contact},education:ed.education,optional:{...ed.optional},profile:ed.profile??undefined,
-  bullets:Object.fromEntries(Object.entries(ed.bullets).map(([k,t])=>[k,ed.leftOut.has(k)?null:t.trim()]))});
- if(error==='keep_one_line'){ed.formError=copy.keepOneLine;rerender();document.querySelector('#ce-form-error')?.focus();return;}
- state=next;ui.cvEdit=null;ui.error='';rerender();notify(copy.editApplied);
- view.querySelector('[data-action="edit-cv"]')?.focus();
 }
 async function addSkill(){
  const name=ui.addSkill;if(!name)return;
@@ -567,20 +593,28 @@ async function downloadMade(path,name,type){
 }
 // The server gets the CV without contact or optional details: none of them go on the check. The QR is tied to the CV
 // that was sent, so a change made while the request runs leaves it stale. An ended session is re-opened as for every call.
+// A hand-edited CV whose line the server refuses gets that line named and the way out (edit it or Undo all changes),
+// not the advice to go back to Review, which would replace the edit. The server's checks are unchanged.
+function editedLineRefused(cv,fields){
+ const m=/^cv\.(experience|skills)\.(\d+)(?:\.bullets\.(\d+))?$/.exec(String(fields?.[0]??''));if(!m)return '';
+ const x=cv[m[1]]?.[Number(m[2])];
+ const line=m[1]==='skills'?x?.name:m[3]!=null?x?.bullets?.[Number(m[3])]:x?.title;
+ return line?fill(copy.errVerifyEdited,{line}):'';
+}
 async function makeQr(){
  if(ui.busy)return;
  const cv={...C.buildCv(state,copy),contact:{phone:'',email:'',town:''},optional:{photo:'',dateOfBirth:'',idNumber:'',stateOfOrigin:''},verify:null};
  ui.busy=true;rerender();
  let data;
  try{data=await cvPost('/api/cv/verify',{cv});}
- catch(e){ui.busy=false;if(e.network)goOffline();rerender();notify(e.network?copy.errServer:e.message||copy.errVerify);return;}
+ catch(e){ui.busy=false;if(e.network)goOffline();rerender();notify(e.network?copy.errServer:(state.manualCv&&e.code==='invalid_input'&&editedLineRefused(cv,e.fields))||e.message||copy.errVerify);return;}
  ui.busy=false;
  if(typeof data.url!=='string'){rerender();notify(copy.errVerify);return;}
  state.verify={checkId:data.checkId,code:data.code,url:data.url,qrSvg:data.qrSvg,expiresAt:data.expiresAt,fp:C.cvFingerprint(cv)};
  state.checks=[...(state.checks||[]),{checkId:data.checkId,code:data.code,madeAt:new Date().toISOString(),expiresAt:data.expiresAt,withdrawSecret:String(data.withdrawSecret??'')}];
  rerender();document.querySelector('#verify-open')?.focus();
 }
-const recordPage=record=>`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(copy.recordTitle)}</title><style>body{font:16px/1.5 Arial,Helvetica,"Liberation Sans",sans-serif;max-width:720px;margin:32px auto;padding:0 16px;color:#020304}.record-row{border-top:1px solid #dce0e5;margin-top:16px;padding-top:8px}p,li,dd{overflow-wrap:anywhere}</style>${C.renderRecordHtml(record,copy)}</html>`;
+const recordPage=record=>`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(copy.recordTitle)}</title><style>body{font:16px/1.5 Arial,Helvetica,"Liberation Sans",sans-serif;max-width:720px;margin:32px auto;padding:0 16px;color:#020304}.record-row{border-top:1px solid #dce0e5;margin-top:16px;padding-top:8px}p,li,dd{overflow-wrap:anywhere}pre.record-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0}</style>${C.renderRecordHtml(record,copy)}</html>`;
 // Steps 3 and 4 need valid work answers and a fresh review; anything stale goes back through the review.
 async function enter(step){
  if(step<2)return go(step);
@@ -635,7 +669,7 @@ function readPhoto(file){
  if(!file)return;
  if(!PHOTO_TYPES.includes(file.type)||file.size>PHOTO_MAX){showError(copy.errPhoto,'o-photo');return;}
  const reader=new FileReader();
- reader.onload=()=>{state.optional.photo=String(reader.result);ui.error='';render();};
+ reader.onload=()=>{replaceEdit();state.optional.photo=String(reader.result);ui.error='';render();};
  reader.readAsDataURL(file);
 }
 /* mount(container, api): the shell hands over the CV tab's container, the config it fetched (offline: the browser
@@ -652,18 +686,10 @@ view.addEventListener('input',event=>{
  if(el.dataset.e&&f){f[el.dataset.e]=el.value;sync();
   if(el.dataset.e==='what')document.querySelector('#what-count').textContent=fill(copy.countOf,{n:len(el.value),max:400});
   if(el.dataset.e==='title')view.querySelector(`[data-entry="${ui.entry}"]`).textContent=fill(copy.entryTab,{n:ui.entry+1,title:el.value.trim()||copy.entryUntitled});}
- if(el.dataset.contact)state.contact[el.dataset.contact]=el.value;
- if(el.dataset.optional)state.optional[el.dataset.optional]=el.value;
+ if(el.dataset.contact){replaceEdit();state.contact[el.dataset.contact]=el.value;}
+ if(el.dataset.optional){replaceEdit();state.optional[el.dataset.optional]=el.value;}
  if(el.dataset.roleText!==undefined)state.role=el.value.trim();
  if(el.dataset.editText!==undefined)ui.editText=el.value;
- const ed=ui.cvEdit;
- if(ed){
-  if(el.dataset.cvContact)ed.contact[el.dataset.cvContact]=el.value;
-  if(el.dataset.cvEducation!==undefined)ed.education=el.value;
-  if(el.dataset.cvOptional)ed.optional[el.dataset.cvOptional]=el.value;
-  if(el.dataset.cvProfile!==undefined)ed.profile=el.value;
-  if(el.dataset.cvBullet)ed.bullets[el.dataset.cvBullet]=el.value;
- }
 });
 view.addEventListener('change',event=>{
  const el=event.target;
@@ -671,17 +697,38 @@ view.addEventListener('change',event=>{
  if(el.dataset.rolePick!==undefined){state.role=el.value;render();loadMenu(state.role);}
  if(el.id==='o-photo')readPhoto(el.files?.[0]);
  if(el.dataset.addSkill!==undefined){ui.addSkill=el.value;rerender();}
- if(el.dataset.cvLeave&&ui.cvEdit){const k=el.dataset.cvLeave;if(el.checked)ui.cvEdit.leftOut.add(k);else ui.cvEdit.leftOut.delete(k);rerender();}
 });
 view.addEventListener('toggle',event=>{if(event.target.id==='optional-fields')ui.optionalOpen=event.target.open;},true);
+// Edit as a document: a double-click on the paper starts editing with the caret where it landed; Escape with nothing
+// selected asks whether to finish (Done) or keep editing; a paste goes in as plain text.
+view.addEventListener('dblclick',event=>{
+ if(ui.cvDoc||state.step!==3)return;
+ const paper=event.target.closest?.('.cv-paper');if(!paper||!view.contains(paper))return;
+ const top=paper.getBoundingClientRect().top,{clientX:x,clientY:y}=event;
+ startDoc();
+ const after=paperEl();if(after)placeCaret(x,y+after.getBoundingClientRect().top-top);
+});
+view.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!ui.cvDoc)return;
+ const article=paperEl();if(!article||!article.contains(event.target))return;
+ const sel=window.getSelection();if(sel&&!sel.isCollapsed)return;
+ event.preventDefault();confirmAction(copy.editEscapeTitle,copy.editEscapeCopy,copy.editDone,finishDoc,copy.editKeep);
+});
+view.addEventListener('paste',event=>{
+ const article=paperEl();if(!article||!article.contains(event.target))return;
+ event.preventDefault();document.execCommand('insertText',false,event.clipboardData?.getData('text/plain')||'');
+});
 view.addEventListener('click',async event=>{
  const button=event.target.closest('button');if(!button||button.disabled)return;
  const f=ui.forms[ui.entry],d=button.dataset;
+ // Back or a step pill while the paper is being edited asks first, as Escape does: Done keeps what was typed, then
+ // the step changes; Keep editing stays. finishDoc stores the document before its first await, so the step can follow.
+ if(ui.cvDoc&&(d.step!==undefined&&Number(d.step)<3||d.action==='back')){const after=d.step!==undefined?()=>enter(Number(d.step)):()=>go(state.step-1);confirmAction(copy.editEscapeTitle,copy.editEscapeCopy,copy.editDone,()=>{finishDoc();after();},copy.editKeep);return;}
  if(d.step!==undefined){enter(Number(d.step));return;}
  if(d.chip){f[d.chip]=f[d.chip]===d.value&&d.chip!=='confirm'?'':d.value;if(d.chip==='confirm'&&d.value!=='completion')f.completionId='';sync();render();return;}
  if(d.entry!==undefined){ui.entry=Number(d.entry);ui.screen=0;ui.error='';render();return;}
  if(d.gotoEntry!==undefined){ui.entry=Number(d.gotoEntry);ui.screen=0;ui.error='';go(1);return;}
- if(d.decide){state=C.decide(state,d.decide,d.decision);if(ui.editing===d.decide)ui.editing=null;rerender();await refreshProfile();rerender();return;}
+ if(d.decide){replaceEdit();state=C.decide(state,d.decide,d.decision);if(ui.editing===d.decide)ui.editing=null;rerender();await refreshProfile();rerender();return;}
  if(d.edit){const k=d.edit,x=state.decisions[k];ui.editing=k;ui.editError='';ui.editText=x?.decision==='edited'?x.text:k==='profile'?state.profile.text:proposalOf(k).text;rerender();document.querySelector('#edit-text')?.focus();return;}
  if(d.save){await saveEdit(d.save);return;}
  if(d.withdraw){const id=d.withdraw;confirmAction(copy.withdrawTitle,copy.withdrawCopy,copy.withdrawAction,()=>withdrawQr(id));return;}
@@ -693,14 +740,14 @@ view.addEventListener('click',async event=>{
  if(action==='retry-review'){ui.retry=false;ui.error='';await loadReview();}
  if(action==='cancel-edit'){ui.editing=null;ui.editError='';rerender();}
  if(action==='add-skill')await addSkill();
- if(action==='edit-cv'){startCvEdit();rerender();document.querySelector('#ce-name')?.focus();}
- if(action==='save-cv')await saveCv();
+ if(action==='edit-cv'){if(ui.cvDoc)await finishDoc();else startDoc();}
+ if(action==='doc-done')await finishDoc();
+ if(action==='doc-undo')undoDoc();
  if(action==='try-another')openRewrite();
- if(action==='cancel-cv'){ui.cvEdit=null;ui.error='';rerender();view.querySelector('[data-action="edit-cv"]')?.focus();}
  if(action==='download-pdf')await downloadPdf();
  if(action==='download-docx')await downloadDocx();
- if(action==='make-qr')await makeQr();
- if(action==='show-qr')showQr();
+ if(action==='make-cv-qr')await makeQr();
+ if(action==='show-cv-qr')showQr();
  if(action==='apply'&&C.canApply(state,copy)){state=C.applied(state,cfg.journey,new Date().toISOString());rerender();document.querySelector('#apply-title')?.focus?.();}
  if(action==='download-text')download('YoCV-CV.txt',C.buildCvText(C.buildCv(state,copy),copy),'text/plain;charset=utf-8');
  if(action==='download-record-html')download('YoCV-evidence.html',recordPage(C.buildCvRecord(state,copy)),'text/html;charset=utf-8');
@@ -708,7 +755,7 @@ view.addEventListener('click',async event=>{
  if(action==='add-entry'){ui.forms.push(blankForm());ui.entry=ui.forms.length-1;ui.screen=0;sync();render();document.querySelector('#e-title')?.focus();}
  if(action==='remove-entry')confirmAction(copy.removeTitle,copy.removeCopy,copy.removeAction,()=>{ui.forms.splice(ui.entry,1);ui.entry=Math.max(0,ui.entry-1);ui.screen=0;sync();render();});
  if(action==='next-q'||action==='prev-q'){ui.screen=Math.min(SCREENS-1,Math.max(0,ui.screen+(action==='next-q'?1:-1)));render();view.querySelector('.q.current input,.q.current textarea,.q.current button')?.focus();}
- if(action==='remove-photo'){state.optional.photo='';render();}
+ if(action==='remove-photo'){replaceEdit();state.optional.photo='';render();}
 });
 }
 window.YoCVApp={mount,useRecord,clearDraft,draftStatus,checkCv};

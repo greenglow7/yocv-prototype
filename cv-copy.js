@@ -109,6 +109,12 @@
     editCv:'Edit CV',editCvLead:'Change your contact details, education, the profile line or any line. Each changed line is checked again before it goes on your CV.',
     editCvFixed:'Titles, places and dates are changed in Your work.',editCvLine:'Line {n}',leaveOutLine:'Leave out this line',
     saveCv:'Save',cancelEdit:'Cancel',editApplied:'CV updated.',keepOneLine:'Keep at least one line on the CV.',
+    // Edit as a document (spec 2026-12-04): the editing bar, Done and Undo, the notices and the record section.
+    editDocBar:'Editing your CV. What you type here is yours and is not checked.',editDone:'Done',editUndoAll:'Undo all changes',editSaved:'Your CV is saved as you typed it.',
+    editUndone:'Back to the generated CV.',editReplaced:'Your hand-edited CV was replaced because the lines changed. You can edit it again.',editHint:'Double-click the CV to edit it as a document.',
+    editEscapeTitle:'Finish editing?',editEscapeCopy:'Done keeps what you typed.',editKeep:'Keep editing',
+    recordManualEdit:'Edited by hand after generation',recordManualChecks:'{changed} line(s) changed by hand; {failed} would not pass the checks.',recordManualText:'The CV as typed',
+    errVerifyEdited:'The QR code cannot be made with this line you typed: "{line}". Edit it or choose Undo all changes, then make the QR code again.',
     // Try another version (spec 2026-12-01 sections 6 and 8). The keys after tryApplied are plan additions for the dialog.
     tryAnother:'Try another version',tryShorter:'Shorter',trySkill:'Emphasise a skill',tryCustom:'Your own instruction',
     tryCustomHelp:'It cannot add anything you did not say.',tryGenerate:'Show me',tryCurrent:'Current',tryProposed:'Proposed',
@@ -125,7 +131,7 @@
     addSkill:'Add a skill',addSkillLabel:'A skill from the list for this role',addSkillChoose:'Choose a skill',addSkillHelp:'A skill you add yourself carries the label Self-stated.',
     profileWaiting:'The profile line appears once every line and skill has a decision.',profileNone:'No profile line could be built from what you accepted.',
     reviewPending:'Decide on every line and skill, and accept at least one line, to continue.',continueCv:'Continue to your CV',
-    cvLead:'Print your CV or save the downloads.',cvNotReady:'Finish the review first. Every line needs a decision.',
+    cvLead:'Download your CV, or double-click it to edit it as a document.',cvNotReady:'Finish the review first. Every line needs a decision.',
     // printCv is off the page (spec 2026-12-01 section 7) and stays here until the README and demo script stop naming it.
     printCv:'Print or save as PDF',downloadText:'Download text',downloadRecordHtml:'Download evidence record (HTML)',downloadRecordJson:'Download evidence record (JSON)',downloadDocx:'Download Word file',
     downloadPdf:'Download PDF',downloadDone:'Download prepared. Check your browser downloads.',

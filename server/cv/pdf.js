@@ -188,7 +188,7 @@ function layoutCv(cv,copy,{pageWidth=PAGE_W,pageHeight=PAGE_H,margin=MARGIN}={})
       for(const b of e.bullets||[])bullet(b);
     }
   }
-  if(cv.skills?.length){heading(copy.cvSkills);for(const k of cv.skills)bullet(fill(copy.cvSkillLine,k));}
+  if(cv.skills?.length){heading(copy.cvSkills);for(const k of cv.skills)bullet(k.label?fill(copy.cvSkillLine,k):k.name);}
   if(cv.learning?.length){heading(copy.learningHeading);for(const l of cv.learning)bullet(l);}
   if(cv.education){heading(copy.cvEducation);para(cv.education);}
   para(copy.cvReferences,{before:10});
