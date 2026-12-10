@@ -14,7 +14,7 @@ let cfg=null,copy=window.YoCVCopy.en,rules=window.YoCVRules.RULES;
 let state=C.newCvState(),ui=freshUi();
 let view=null,api=null; // set by mount(): the CV tab's container and the shell's {copy, cfg, offline, confirm, notify}
 function freshUi(menus={}){return {busy:false,error:'',entry:0,screen:0,forms:[],menus,optionalOpen:false,
- reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvDoc:false,rewrite:null};}
+ reviewed:null,reviewSession:null,reviewAbort:null,retry:false,reviewMenu:[],editing:null,editText:'',editError:'',addSkill:'',profileNote:'',profileRun:0,opps:null,cvDoc:false,rewrite:null,roleOther:false};}
 const blankForm=()=>({title:'',place:'',what:'',forWhomChip:'',forWhomText:'',frequency:'',start:'',end:'',value:'',unit:'',hedge:'',outcome:'',confirm:'',completionId:''});
 // An Entry (plan Shared shapes) from the form: forWhom is the free text when given, else the chip.
 const toEntry=f=>({title:f.title.trim(),place:f.place.trim(),what:f.what.trim(),forWhom:f.forWhomText.trim()||f.forWhomChip,frequency:f.frequency,
@@ -45,10 +45,15 @@ function recordHTML(r){
   +`<h3>${E(copy.recordCredentials)}</h3>${credentials}`
   +(r.selfAttested.length?`<h3>${E(copy.recordSelfAttested)} <span class="tag stated">${E(copy.labelSelf)}</span></h3>${tickList(r.selfAttested.map(a=>tick('selfAttested',a.evidenceId,a.name,'',[])))}`:'')+'</section>';
 }
+// A role is listed when Yoma's role list names it; any other role is one the person typed (Other).
+const listed=role=>!!cfg&&cfg.roles.some(r=>r.name===role);
+function typedRoleOk(role){const t=String(role||'').trim(),n=len(t);return n>=2&&n<=60&&!C.contactsIn(t).length&&!C.numbersIn(t).length;}
 function roleHTML(){
- const role=cfg.roles.find(r=>r.name===state.role),m=ui.menus[state.role];
+ const other=ui.roleOther||(!!state.role&&!listed(state.role));
+ const role=other?null:cfg.roles.find(r=>r.name===state.role),m=other?null:ui.menus[state.role];
  const menu=m?`<p class="field-help">${E(m.menu.length?fill(copy.roleMenu,{skills:m.menu.map(s=>s.name).join(', ')}):copy.roleMenuNone)}</p>`:'';
- return `<section class="form-section"><h2>${E(copy.roleHeading)}</h2><label class="field-label" for="role">${E(copy.roleLabel)}</label><select id="role" data-role-pick><option value="">${E(copy.roleChoose)}</option>${cfg.roles.map(r=>`<option value="${E(r.name)}" ${r.name===state.role?'selected':''}>${E(r.name)}</option>`).join('')}</select>${role?.description?`<p class="field-help">${E(role.description)}</p>`:''}${menu}</section>`;
+ const typed=other?`<label class="field-label" for="role-other">${E(copy.roleOtherLabel)}</label><input id="role-other" data-role-text maxlength="60" value="${E(state.role)}"><p class="field-help">${E(copy.roleOtherHelp)}</p>`:'';
+ return `<section class="form-section"><h2>${E(copy.roleHeading)}</h2><label class="field-label" for="role">${E(copy.roleLabel)}</label><select id="role" data-role-pick><option value="">${E(copy.roleChoose)}</option>${cfg.roles.map(r=>`<option value="${E(r.name)}" ${!other&&r.name===state.role?'selected':''}>${E(r.name)}</option>`).join('')}<option value="__other__" ${other?'selected':''}>${E(copy.roleOther)}</option></select>${typed}${role?.description?`<p class="field-help">${E(role.description)}</p>`:''}${menu}</section>`;
 }
 function recordStep(){
  if(state.offline)return head(1,copy.stepRecord)+`<div class="notice">${E(copy.recordOffline)}</div><section class="form-section"><label class="field-label" for="role-offline">${E(copy.roleOffline)}</label><input id="role-offline" data-role-text maxlength="60" value="${E(state.role)}"></section>${errorHTML()}${footer(false,'to-work',copy.continueWork)}`;
@@ -624,7 +629,7 @@ async function enter(step){
  go(2);await loadReview();
 }
 async function loadMenu(role){
- if(state.offline||!role||ui.menus[role])return;
+ if(state.offline||!role||!listed(role)||ui.menus[role])return;
  try{const res=await fetch('/api/cv/menu?role='+encodeURIComponent(role),{cache:'no-store'});ui.menus[role]=res.ok?await res.json():{menu:[],source:'none'};}
  catch{ui.menus[role]={menu:[],source:'none'};}
  if(state.step===0&&state.role===role)render();
@@ -688,13 +693,13 @@ view.addEventListener('input',event=>{
   if(el.dataset.e==='title')view.querySelector(`[data-entry="${ui.entry}"]`).textContent=fill(copy.entryTab,{n:ui.entry+1,title:el.value.trim()||copy.entryUntitled});}
  if(el.dataset.contact){replaceEdit();state.contact[el.dataset.contact]=el.value;}
  if(el.dataset.optional){replaceEdit();state.optional[el.dataset.optional]=el.value;}
- if(el.dataset.roleText!==undefined)state.role=el.value.trim();
+ if(el.dataset.roleText!==undefined){state.role=el.value.trim();if(ui.roleOther){const btn=view.querySelector('[data-action="to-work"]');if(btn)btn.disabled=!state.role;}}
  if(el.dataset.editText!==undefined)ui.editText=el.value;
 });
 view.addEventListener('change',event=>{
  const el=event.target;
  if(el.dataset.include){const k=el.dataset.include,ids=state.record[k].map(x=>k==='credentials'?x.id:x.evidenceId),on=new Set(state.include[k]);if(el.checked)on.add(el.value);else on.delete(el.value);state.include[k]=ids.filter(id=>on.has(id));}
- if(el.dataset.rolePick!==undefined){state.role=el.value;render();loadMenu(state.role);}
+ if(el.dataset.rolePick!==undefined){if(el.value==='__other__'){ui.roleOther=true;state.role='';render();document.querySelector('#role-other')?.focus();}else{ui.roleOther=false;state.role=el.value;render();loadMenu(state.role);}}
  if(el.id==='o-photo')readPhoto(el.files?.[0]);
  if(el.dataset.addSkill!==undefined){ui.addSkill=el.value;rerender();}
 });
@@ -734,7 +739,8 @@ view.addEventListener('click',async event=>{
  if(d.withdraw){const id=d.withdraw;confirmAction(copy.withdrawTitle,copy.withdrawCopy,copy.withdrawAction,()=>withdrawQr(id));return;}
  const action=d.action;
  if(action==='back')go(state.step-1);
- if(action==='to-work'){if(state.offline?!state.role:!state.record||!cfg.roles.some(r=>r.name===state.role)){showError(state.offline?copy.errRoleOffline:copy.errRole,state.offline?'role-offline':'role');return;}go(1);}
+ if(action==='to-work'){const other=ui.roleOther||(!!state.role&&!listed(state.role)),ok=state.offline?!!state.role:!!state.record&&(listed(state.role)||typedRoleOk(state.role));
+  if(!ok){showError(state.offline?copy.errRoleOffline:other?copy.errRoleTyped:copy.errRole,state.offline?'role-offline':other?'role-other':'role');return;}go(1);}
  if(action==='to-review')await enter(2);
  if(action==='to-cv'&&C.readyForCv(state)){go(3);loadOpportunities();}
  if(action==='retry-review'){ui.retry=false;ui.error='';await loadReview();}

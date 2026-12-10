@@ -260,3 +260,12 @@ test('the CV step and the Yo-ID shell do not share a click action',()=>{
   const both=[...rendered].filter(x=>handled.has(x));
   assert.deepEqual(both,[],'one click would run both handlers: '+both.join(', '));
 });
+test('Step 1 offers Other with a typed-role box, checks it, and skips the menu for it',()=>{
+  const s=read('app.js');
+  assert.ok(s.includes('<option value="__other__"'),'the Other option');
+  assert.ok(s.includes('id="role-other"')&&s.includes('data-role-text'),'the box reuses the typed-role handler');
+  assert.ok(s.includes('copy.roleOtherHelp')&&s.includes('copy.roleOtherLabel')&&s.includes('copy.errRoleTyped'));
+  assert.ok(/function typedRoleOk\(/.test(s)&&s.includes('C.contactsIn')&&s.includes('C.numbersIn'),'the typed-role rule');
+  assert.ok(/ui\.roleOther=false;state\.role=''/.test(s.replace(/\s+/g,''))||/roleOther=false/.test(s),'a listed pick clears the typed role');
+  assert.ok(/function loadMenu\(role\)\{\s*if\([^)]*!listed\(role\)/.test(s),'no menu fetch for a typed role');
+});

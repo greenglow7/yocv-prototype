@@ -81,6 +81,7 @@
     recordCompletions:'Completed opportunities',recordCredentials:'Credentials in your wallet',recordSelfAttested:'Skills you added yourself on Yoma',
     recordEmpty:'Nothing recorded yet.',issuedBy:'Issued by {issuer}',skillsLine:'Skills: {skills}',
     roleHeading:'Which role are you working towards?',roleLabel:'Target role',roleChoose:'Choose a role',
+    roleOther:'Other (type it in)',roleOtherLabel:'Type the role you are working towards',roleOtherHelp:'Yoma has no skill list for a role you type, so the skills on your CV come from your record.',
     roleMenu:'Skills Yoma lists for this role: {skills}',roleMenuNone:'Yoma skills for this role are not available right now.',
     continueWork:'Continue to your work',continueReview:'Continue to review',
     workLead:'Describe up to three pieces of work in your own words. Only your answers are used.',
