@@ -42,7 +42,7 @@ Step 1 asks "Which role are you working towards?" and offers sixteen roles from 
 - The role `<select>` gets a last option, value `__other__`, label **Other (type it in)**.
 - Choosing it sets `ui.roleOther = true`, clears `state.role`, and reveals a text input `#role-other` with `data-role-text` (the offline handler already stores `el.value.trim()` into `state.role`), `maxlength="60"`, label **Type the role you are working towards**, and the help line **Yoma has no skill list for a role you type, so the skills on your CV come from your record.** The description line and the menu line are not shown.
 - Choosing a listed role again sets `ui.roleOther = false` and behaves as today.
-- A restored session whose `state.role` is not listed and not empty shows **Other** selected with the box filled.
+- Whenever `state.role` is not listed and not empty (a re-render within the page; no CV state survives a reload), **Other** shows selected with the box filled.
 - Continue is enabled once the typed role has 2 or more characters. The `to-work` action accepts a listed role, or a typed role that passes `typedRoleOk` (2 to 60 code points, no `core.contactsIn`, no `core.numbersIn`); otherwise it shows **Type the role you are working towards, 2 to 60 characters, with no phone number or email.** (`errRoleTyped`) under the box.
 - `loadMenu` does not fetch for a typed role.
 
@@ -75,5 +75,7 @@ New keys: `roleOther`, `roleOtherLabel`, `roleOtherHelp`, `errRoleTyped`. Existi
 - Where `typedRoleOk` lives in the browser (a small function in `app.js` next to `roleHTML`, using `core.contactsIn` and `core.numbersIn`, which `app.js` reaches as `C`).
 
 ## Known limits
+
+- Name masking before the model call keeps a listed role's words unmasked; for a typed role it keeps none, so the person's own text cannot exempt a third party's name (`maskRole` in `server/cv/draft.js` and `rewrite.js`, set by `routes.js`; added after the branch review).
 
 - A personal name typed as part of a role is not detected, as with the work title. The person sees their own text on the CV and the employer page, so it stays theirs to check.
