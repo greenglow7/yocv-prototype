@@ -276,7 +276,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     return withSlot(res,async()=>{
       try{
         const {menu:items}=await buildSkillMenu(role,{yoma,roleSkills});
-        const {entries:drafts,generation}=await draftEntries({role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
+        const {entries:drafts,generation}=await draftEntries({role,maskRole:roleKeys.includes(role)?role:'',entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
         const interview=drafts.flatMap(d=>d.skills.map(k=>({entryIndex:d.index,...k})));
         const {skills,rejected}=combineSkills({record:s.record,include:inc.include,vouches:vouchesOf(s),interview,menu:items,copy:COPY});
         if(s.reviewRun===run)Object.assign(s,{role,include:inc.include,entries:v.entries,interview,menu:items,skills,known});
@@ -360,7 +360,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     res.on('close',()=>{if(!res.writableFinished)ac.abort();});
     return withSlot(res,async()=>{
       try{
-        const out=await rewriteLines({role:s.role,entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
+        const out=await rewriteLines({role:s.role,maskRole:roleKeys.includes(s.role)?s.role:'',entries:entries.map(fieldsOf),lines:lines.map(l=>({key:l.key,entryIndex:l.entryIndex,text:l.text})),
           instruction,provider:live?provider:getLocal(),known:s.known||[],now,signal:ac.signal});
         sendJSON(res,200,out);
       }catch(err){
@@ -408,7 +408,7 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     return withSlot(res,async()=>{
       try{
         const {menu:items}=await buildSkillMenu(role,{yoma,roleSkills});
-        const {entries:drafts,generation}=await draftEntries({role,entries:v.entries,provider:live?provider:getLocal(),menu:items,learningTitles:[],known,now});
+        const {entries:drafts,generation}=await draftEntries({role,maskRole:roleKeys.includes(role)?role:'',entries:v.entries,provider:live?provider:getLocal(),menu:items,learningTitles:[],known,now});
         const seen=new Set(),skillsOut=[];
         for(const k of drafts.flatMap(d=>d.skills))if(!seen.has(k.name)){seen.add(k.name);skillsOut.push({name:k.name,yomaSkill:k.yomaSkill,level:'S3'});}
         sendJSON(res,200,{draft:true,

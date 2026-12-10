@@ -30,8 +30,8 @@ function maskMore(text,map,{role,known}){
 
 function instructionOf(i){return i.kind==='skill'?{kind:'skill',skill:str(i.skill)}:i.kind==='custom'?{kind:'custom',text:str(i.text)}:{kind:'shorter'};}
 
-async function rewriteLines({role,entries,lines,instruction,provider,known=[],now=Date.now,signal}={}){
-  const started=now(),nowIso=new Date(started).toISOString(),r0=str(role),ins=instructionOf(instruction||{});
+async function rewriteLines({role,maskRole=role,entries,lines,instruction,provider,known=[],now=Date.now,signal}={}){
+  const started=now(),nowIso=new Date(started).toISOString(),r0=str(role),m0=str(maskRole),ins=instructionOf(instruction||{});
   const useModel=Boolean(provider)&&provider.name!=='local'&&typeof provider.rewriteBullet==='function';
   const list=Array.isArray(lines)?lines:[],current=new Set(list.map(l=>normalise(l.text))),seenAt={};
   const proposals=[],refused=[];
@@ -47,11 +47,11 @@ async function rewriteLines({role,entries,lines,instruction,provider,known=[],no
     // The first call that fails aborts the others, so no slot is held for a result nobody reads.
     const ac=new AbortController(),sig=signal?AbortSignal.any([signal,ac.signal]):ac.signal;
     answers=await Promise.all(prepared.map(async p=>{
-      const {fields:masked,map}=core.maskNames(p.fields,{role:r0,verbs:RULES.verbs,known});
-      const cur=maskMore(p.text,map,{role:r0,known}),back={...map,...cur.map};
+      const {fields:masked,map}=core.maskNames(p.fields,{role:m0,verbs:RULES.verbs,known});
+      const cur=maskMore(p.text,map,{role:m0,known}),back={...map,...cur.map};
       // The instruction's own names are never restored: a line that uses one fails the name check as a placeholder.
       // A skill name reaches this point only when the route matched it to the session's skills.
-      const masked2=ins.kind==='custom'?{kind:'custom',text:maskMore(ins.text,back,{role:r0,known}).text}:ins;
+      const masked2=ins.kind==='custom'?{kind:'custom',text:maskMore(ins.text,back,{role:m0,known}).text}:ins;
       try{return {out:await provider.rewriteBullet({role:r0,entry:masked,current:cur.text,instruction:masked2,nowIso},{signal:sig}),back};}
       catch(err){if(err?.code!=='provider_bad_output'){ac.abort();throw err;}return {out:null,back};}
     }));

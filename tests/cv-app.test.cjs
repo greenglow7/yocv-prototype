@@ -266,6 +266,6 @@ test('Step 1 offers Other with a typed-role box, checks it, and skips the menu f
   assert.ok(s.includes('id="role-other"')&&s.includes('data-role-text'),'the box reuses the typed-role handler');
   assert.ok(s.includes('copy.roleOtherHelp')&&s.includes('copy.roleOtherLabel')&&s.includes('copy.errRoleTyped'));
   assert.ok(/function typedRoleOk\(/.test(s)&&s.includes('C.contactsIn')&&s.includes('C.numbersIn'),'the typed-role rule');
-  assert.ok(/ui\.roleOther=false;state\.role=''/.test(s.replace(/\s+/g,''))||/roleOther=false/.test(s),'a listed pick clears the typed role');
+  assert.ok(s.includes('ui.roleOther=false;state.role=el.value'),'a listed pick clears the Other flag and takes the listed role');
   assert.ok(/function loadMenu\(role\)\{\s*if\([^)]*!listed\(role\)/.test(s),'no menu fetch for a typed role');
 });

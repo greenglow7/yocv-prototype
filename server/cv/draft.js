@@ -32,10 +32,12 @@ function highlightOf(text,f){
 
 const proposal=(b,origin,templateWording,checks,f)=>({text:b.text,origin,templateWording,sourceQuote:b.sourceQuote,sourceFields:[...(b.sourceFields||[])],usedNumbers:[...(b.usedNumbers||[])],highlight:highlightOf(b.text,f),checks});
 
-async function draftEntry({role,entry,index,provider,menu,learningTitles=[],known=[],now=Date.now,signal}={}){
+// maskRole: the role whose words stay unmasked in the answers; routes.js passes a listed role, or '' for a typed one,
+// so a person's own text never exempts a name from masking (final review of the Other-role branch).
+async function draftEntry({role,maskRole=role,entry,index,provider,menu,learningTitles=[],known=[],now=Date.now,signal}={}){
   if(!provider||typeof provider.cvBullets!=='function')throw new ProviderError('provider_not_configured');
   const r0=str(role),fields=fieldsOf(entry),list=Array.isArray(menu)?menu:[],nowIso=new Date(now()).toISOString();
-  const {fields:masked,map}=core.maskNames(fields,{role:r0,verbs:RULES.verbs,known});
+  const {fields:masked,map}=core.maskNames(fields,{role:str(maskRole),verbs:RULES.verbs,known});
   const out=await provider.cvBullets({role:r0,entry:masked,menuNames:list.map(m=>m.name),learningTitles:[...(learningTitles||[])],nowIso},{signal});
   // The local provider's bullet is the template itself; sample mode says so in the mode label.
   const local=provider.name==='local',rejected=[],ctx={fields,role:r0};
@@ -68,10 +70,10 @@ async function draftEntry({role,entry,index,provider,menu,learningTitles=[],know
   return {index,proposals,rejected,skills,needsDetail:!proposals.length,noLineReason:core.noLineReason(proposals,rejected)};
 }
 
-async function draftEntries({role,entries,provider,menu,learningTitles,known,now=Date.now,signal}={}){
+async function draftEntries({role,maskRole=role,entries,provider,menu,learningTitles,known,now=Date.now,signal}={}){
   if(!provider||typeof provider.cvBullets!=='function')throw new ProviderError('provider_not_configured');
   const started=now();
-  const drafts=await Promise.all((Array.isArray(entries)?entries:[]).map((entry,index)=>draftEntry({role,entry,index,provider,menu,learningTitles,known,now,signal})));
+  const drafts=await Promise.all((Array.isArray(entries)?entries:[]).map((entry,index)=>draftEntry({role,maskRole,entry,index,provider,menu,learningTitles,known,now,signal})));
   const generation={mode:provider.name==='local'?'sample':'live',provider:str(provider.name)||'local',model:provider.model??null,durationMs:Math.max(0,now()-started)};
   return {entries:drafts,generation};
 }
