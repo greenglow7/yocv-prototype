@@ -28,7 +28,7 @@ test('the webhook refuses bad input and a place field never reaches the provider
   const {base}=await bootVouch({yoma:skillYoma(),provider:fakeLive,cv:{serviceSecret:'s3cret'}});
   const send=body=>fetch(base+'/api/cv/draft',{method:'POST',headers:{'content-type':'application/json','x-yocv-service-secret':'s3cret'},body:JSON.stringify(body)});
   const fields=async body=>{const res=await send(body);assert.equal(res.status,400);const e=(await res.json()).error;assert.equal(e.code,'invalid_input');return e.fields;};
-  assert.deepEqual(await fields({role:'Astronaut',entries:[hook]}),['role']);
+  assert.deepEqual(await fields({role:'Shift 2 lead',entries:[hook]}),['role']);
   assert.deepEqual(await fields({role,entries:[{...hook,months:{start:'2026-04',end:'2025-03'}}]}),['entries.0.months']);
   assert.equal(calls.length,0,'a refused body makes no model call');
   const res=await send({role,entries:[{...hook,place},{...hook,title:'Braiding at the market',place}],lang:'en'});

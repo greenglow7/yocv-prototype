@@ -198,3 +198,17 @@ test('final review 8: a review that answers after a newer one for the same sessi
   assert.equal((await check('Braided hair at home for about 30 women in my street a week.')).ok,true,'the newer review holds the session');
   assert.equal((await check('Braided hair at home for about 40 women in my street a week.')).reason,'invented_number');
 });
+
+test('a typed role is accepted on review and the menu, and refused when it carries a number',async()=>{
+  const {base,sessionId}=await thandiSession();
+  const r=await ok(await raw(base,'/api/cv/review',{sessionId,role:'Drone pilot',include,entries:[entry]}));
+  assert.equal(r.entries.length,1);
+  const menu=await (await fetch(base+'/api/cv/menu?role=Drone%20pilot')).json();
+  assert.deepEqual(menu,{menu:[],source:'none'});
+  const res=await raw(base,'/api/cv/review',{sessionId,role:'Shift 2 lead',include,entries:[entry]});
+  assert.equal(res.status,400);
+  const e=(await res.json()).error;
+  assert.deepEqual([e.fields,e.message],[['role'],'Type the role you are working towards, 2 to 60 characters, with no phone number or email.']);
+  const empty=await raw(base,'/api/cv/review',{sessionId,role:'',include,entries:[entry]});
+  assert.equal((await empty.json()).error.message,'Choose one of the listed roles.');
+});

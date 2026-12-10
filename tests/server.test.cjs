@@ -119,7 +119,7 @@ test('GET /api/yoma/opportunities returns the unavailable state when Yoma cannot
 });
 test('GET /api/yoma/opportunities rejects an unknown or missing role',async()=>{
  const {base,yoma}=await boot();
- for(const query of ['?role=Barista','?role=retail%20assistant','']){
+ for(const query of ['?role=Shift%202%20lead','?role=a','']){
   const res=await fetch(base+'/api/yoma/opportunities'+query);
   assert.equal(res.status,400,'query '+query);
   assert.equal((await res.json()).error.code,'invalid_input');
@@ -184,4 +184,13 @@ test('the old flow is gone',async()=>{
   for(const name of ['escapeHTML','shortQuote'])assert.equal(typeof require('../core.js')[name],'function',name);
   assert.doesNotThrow(()=>createLocalProvider(require('../core.js')));
   assert.equal(typeof createLocalProvider(require('../core.js')).generate,'undefined');
+});
+
+test('GET /api/yoma/opportunities searches a typed role as one phrase',async()=>{
+ const yoma=fakeYoma({opportunities:{}});
+ const {base}=await boot({yoma});
+ const json=await (await fetch(base+'/api/yoma/opportunities?role=Drone%20Pilot')).json();
+ assert.deepEqual(yoma.calls.searches,['drone pilot']);
+ assert.deepEqual([json.items,json.matchedQuery,json.unavailable],[[],null,false]);
+ assert.equal((await fetch(base+'/api/yoma/opportunities?role=Shift%202%20lead')).status,400);
 });

@@ -30,7 +30,7 @@ const {copyFor,t}=require('./copy.js');
 const {RULES,checkBullet,checkProfile}=require('./validate.js');
 const {draftEntry,draftEntries}=require('./draft.js');
 const {rewriteLines}=require('./rewrite.js');
-const {buildSkillMenu,roleList}=require('./menu.js');
+const {buildSkillMenu,roleList,roleOf}=require('./menu.js');
 const {readCvRecord}=require('./record.js');
 const {vouchSources,combineSkills}=require('./skills.js');
 const {ProviderError}=require('../providers/errors.js');
@@ -226,8 +226,10 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
   }
 
   async function menu(res,url){
-    const role=url.searchParams.get('role');
-    if(!role||!roleKeys.includes(role))return invalid(res,['role'],COPY.errRole);
+    const raw=url.searchParams.get('role');
+    const role=roleOf(raw,{roleSkills,core});
+    if(role===null)return invalid(res,['role'],raw?COPY.errRoleTyped:COPY.errRole);
+    if(!roleKeys.includes(role))return sendJSON(res,200,{menu:[],source:'none'});
     sendJSON(res,200,await buildSkillMenu(role,{yoma,roleSkills}));
   }
 
@@ -253,7 +255,8 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     const got=await withSession(req,res);
     if(!got)return;
     const {body,s}=got;
-    if(typeof body.role!=='string'||!roleKeys.includes(body.role))return invalid(res,['role'],COPY.errRole);
+    const role=roleOf(body.role,{roleSkills,core});
+    if(role===null)return invalid(res,['role'],body.role?COPY.errRoleTyped:COPY.errRole);
     const inc=validateInclude(body.include,s.record);
     if(inc.fields)return invalid(res,inc.fields,COPY.errInclude);
     const v=validateEntries(body.entries,{include:inc.include,now});
@@ -272,11 +275,11 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     const run=s.reviewRun=(s.reviewRun||0)+1;
     return withSlot(res,async()=>{
       try{
-        const {menu:items}=await buildSkillMenu(body.role,{yoma,roleSkills});
-        const {entries:drafts,generation}=await draftEntries({role:body.role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
+        const {menu:items}=await buildSkillMenu(role,{yoma,roleSkills});
+        const {entries:drafts,generation}=await draftEntries({role,entries:v.entries.map(fieldsOf),provider:chosen,menu:items,learningTitles,known,now});
         const interview=drafts.flatMap(d=>d.skills.map(k=>({entryIndex:d.index,...k})));
         const {skills,rejected}=combineSkills({record:s.record,include:inc.include,vouches:vouchesOf(s),interview,menu:items,copy:COPY});
-        if(s.reviewRun===run)Object.assign(s,{role:body.role,include:inc.include,entries:v.entries,interview,menu:items,skills,known});
+        if(s.reviewRun===run)Object.assign(s,{role,include:inc.include,entries:v.entries,interview,menu:items,skills,known});
         sendJSON(res,200,{entries:drafts,skills,skillsRejected:rejected,menu:items,generation});
       }catch(err){
         if(isProviderError(err))return sendError(res,502,err.code,err.message,err.retryable);
@@ -397,14 +400,15 @@ function createCvRouter({config,provider,core,yoma,roleSkills,accountSource,card
     if(!gatewaySecretOk(String(req.headers['x-yocv-service-secret']||''),serviceSecret))return sendError(res,403,'forbidden','Unknown service.');
     const body=await readBody(req,res);
     if(!body)return;
-    if(typeof body.role!=='string'||!roleKeys.includes(body.role))return invalid(res,['role'],COPY.errRole);
+    const role=roleOf(body.role,{roleSkills,core});
+    if(role===null)return invalid(res,['role'],body.role?COPY.errRoleTyped:COPY.errRole);
     const v=validateEntries(body.entries,{now,webhook:true});
     if(v.fields)return invalid(res,v.fields,v.message);
     const known=body.entries.flatMap(e=>words(e.place));
     return withSlot(res,async()=>{
       try{
-        const {menu:items}=await buildSkillMenu(body.role,{yoma,roleSkills});
-        const {entries:drafts,generation}=await draftEntries({role:body.role,entries:v.entries,provider:live?provider:getLocal(),menu:items,learningTitles:[],known,now});
+        const {menu:items}=await buildSkillMenu(role,{yoma,roleSkills});
+        const {entries:drafts,generation}=await draftEntries({role,entries:v.entries,provider:live?provider:getLocal(),menu:items,learningTitles:[],known,now});
         const seen=new Set(),skillsOut=[];
         for(const k of drafts.flatMap(d=>d.skills))if(!seen.has(k.name)){seen.add(k.name);skillsOut.push({name:k.name,yomaSkill:k.yomaSkill,level:'S3'});}
         sendJSON(res,200,{draft:true,

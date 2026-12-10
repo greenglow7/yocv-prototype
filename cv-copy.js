@@ -53,6 +53,7 @@
     errOutcome:'Keep what was better under 200 characters.',
     errConfirm:'Choose who could confirm this. A Yoma completion must be one you ticked.',
     errRole:'Choose one of the listed roles.',
+    errRoleTyped:'Type the role you are working towards, 2 to 60 characters, with no phone number or email.',
     errInclude:'Tick only items from your Yoma record.',
     errBody:'Some of what was sent is missing or not in the right form.',
     errPersona:'Choose one of the sample accounts.',

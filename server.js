@@ -17,6 +17,7 @@ const path=require('node:path');
 const {createCardRouter}=require('./server/card/routes.js');
 const {createAccountSource}=require('./server/card/account.js');
 const {createCvRouter}=require('./server/cv/routes.js');
+const {roleOf}=require('./server/cv/menu.js');
 const {createCheckStore}=require('./server/cv/verify.js');
 
 const MAX_BODY_BYTES=64*1024;
@@ -47,6 +48,7 @@ const CONTENT_TYPES={
 
 const MESSAGES={
   role:'Choose one of the listed roles.',
+  roleTyped:'Type the role you are working towards, 2 to 60 characters, with no phone number or email.',
   body:'Send a JSON object with role, experience, context and dates.',
   bodyTooLarge:'The request body must be under 64 KB.',
   busy:'The server is busy, try again in a moment.',
@@ -150,9 +152,10 @@ function createApp({config,provider,yoma,roleSkills,core,rootDir=__dirname,maxIn
   }
 
   async function opportunities(res,url){
-    const role=url.searchParams.get('role');
-    if(typeof role!=='string'||!roleKeys.includes(role))return sendError(res,400,'invalid_input',MESSAGES.role,false);
-    const phrases=Array.isArray(roleSkills[role].opportunityQueries)?roleSkills[role].opportunityQueries:[];
+    const raw=url.searchParams.get('role');
+    const role=roleOf(raw,{roleSkills,core});
+    if(role===null)return sendError(res,400,'invalid_input',raw?MESSAGES.roleTyped:MESSAGES.role,false);
+    const phrases=roleKeys.includes(role)?(Array.isArray(roleSkills[role].opportunityQueries)?roleSkills[role].opportunityQueries:[]):[role.toLowerCase()];
     let fromCache=false;
     try{
       for(const phrase of phrases){
