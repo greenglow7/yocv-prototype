@@ -343,3 +343,17 @@ Branch `yocv-edit-doc`, sample mode. Spec `docs/superpowers/specs/2026-12-04-yoc
 | 9 | The phone keyboard path (double-tap, type, the sticky Done above the keyboard) | Not run: needs a real phone on the same Wi-Fi. The browser pane at 375 px fires `dblclick`; iOS Safari may not, and Edit CV is the sure way in. |
 | 10 | The removed highlight on Review | Pass. The suggested line `Served about 10 customers a day ...` on Review had no `<mark>` (0 in the DOM) and no yellow in the screenshot; `highlight` is still returned by the server on each proposal. |
 | 11 | The final step lead | The lead `Print your CV or save the downloads.` named a button removed in the previous build; it now reads `Download your CV, or double-click it to edit it as a document.` (3e237ba, pinned in `tests/yocv-copy.test.cjs`). |
+
+## 2026-12-10: an Other role
+
+Branch `yocv-other-role`. Spec `docs/superpowers/specs/2026-12-10-yocv-other-role-design.md`, plan `docs/superpowers/plans/2026-12-10-yocv-other-role.md`. Result column `To run` is for the controller to fill after the browser walk at 375 px, in sample mode.
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | Other picked and a role typed at 375 px | To run |
+| 2 | A role with a phone number refused under the box | To run |
+| 3 | Reload on Step 1 keeps Other and the text | To run |
+| 4 | Switching back to a listed role clears the text | To run |
+| 5 | Review for a typed role shows skills from the record and no Add a skill | To run |
+| 6 | The CV page's opportunities block names the typed role | To run |
+| 7 | The QR employer page shows the typed role | To run |
