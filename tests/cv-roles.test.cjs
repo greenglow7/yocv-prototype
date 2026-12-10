@@ -68,3 +68,15 @@ test('buildSkillMenu lets a Yoma bad request (programming error) propagate',asyn
  const yoma={async skillByName(){const err=new Error('bad');err.code='yoma_bad_request';throw err;}};
  await assert.rejects(buildSkillMenu('Retail assistant',{yoma,roleSkills}),{code:'yoma_bad_request'});
 });
+
+const core=require('../core.js');
+test('roleOf keeps a listed role and accepts a typed one after the checks',()=>{
+  const {roleOf}=require('../server/cv/menu.js');
+  const rs=require('../data/role-skills.json'),opt={roleSkills:rs,core};
+  assert.equal(roleOf('Hairdresser',opt),'Hairdresser');
+  assert.equal(roleOf('  Drone pilot  ',opt),'Drone pilot');
+  assert.equal(roleOf('IT',opt),'IT');
+  assert.equal(roleOf('hairdresser',opt),'hairdresser','another case is typed text, not the listed role');
+  assert.equal(roleOf('A'.repeat(60),opt),'A'.repeat(60));
+  for(const bad of ['','A','A'.repeat(61),'Call me on 0712345678','agent at a@b.co','Shift 2 lead',42,null,undefined,['Tailor']])assert.equal(roleOf(bad,opt),null,String(bad));
+});
