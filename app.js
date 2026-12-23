@@ -167,7 +167,12 @@ function cvStep(){
  return head(4,copy.stepCv,copy.cvLead)+bar+paper
   // The PDF and the Word file come from the server, so their buttons hide offline (spec 2026-12-01 section 7).
   +`<div class="export-actions"><button class="secondary" data-action="edit-cv">${E(editing?copy.editDone:copy.editCv)}</button><button class="secondary" data-action="try-another">${E(copy.tryAnother)}</button>${state.offline?'':`<button class="primary" data-action="download-pdf">${E(copy.downloadPdf)}</button><button class="secondary" data-action="download-docx">${E(copy.downloadDocx)}</button>`}<button class="secondary" data-action="download-text">${E(copy.downloadText)}</button><button class="secondary" data-action="download-record-html">${E(copy.downloadRecordHtml)}</button><button class="secondary" data-action="download-record-json">${E(copy.downloadRecordJson)}</button></div>`
-  +(state.offline?'':`<p class="field-help">${E(copy.downloadHelp)}</p>`)+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
+  +(state.offline?'':`<p class="field-help">${E(copy.downloadHelp)}</p>`)+tipsHTML()+verifyHTML()+applyHTML()+yoidHTML()+oppsHTML()+footer(true);
+}
+// Tips for online applications: fixed catalogue text about employers' CV-screening software, shown in every mode
+// (sample, live and offline), after the exports and before the QR card. It is not on the paper and not in any export.
+function tipsHTML(){
+ return `<section class="claim-card tips print-hide" aria-labelledby="tips-title"><h2 id="tips-title">${E(copy.tipsHeading)}</h2><p class="field-help">${E(copy.tipsIntro)}</p><ul class="tips-list">${copy.tipsList.map(t=>`<li>${E(t)}</li>`).join('')}</ul></section>`;
 }
 /* Edit as a document (spec 2026-12-04). The paper is one contenteditable article whose blocks carry data-cv names
    (core renderCvHtml). Nothing is checked or saved while typing. Done reads the blocks back (readPaper), rebuilds the

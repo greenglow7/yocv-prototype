@@ -139,6 +139,18 @@
     downloadPdf:'Download PDF',downloadDone:'Download prepared. Check your browser downloads.',
     downloadHelp:'The PDF and the Word file are made by the YoCV server from what is on this page, without the photo and the optional details.',
     pdfPage:'Page {n} of {total}',
+    // Tips for online applications (asked for by the GenU team on the final deliverables call): fixed text on Step 4,
+    // no model call, not on the paper and not in any export.
+    tipsHeading:'Tips for online applications',
+    tipsIntro:'Some employers run CVs through screening software before a person reads them. These habits help a CV get through. They are general advice: nothing here was tested against any employer\'s software.',
+    tipsList:[
+      'Upload the Word file or paste the text file when a form asks for your CV. Screening software reads text; it cannot read a photo or a scan.',
+      'Use the job title from the listing as your target role, spelled the way the listing spells it.',
+      'Keep the skill names as Yoma lists them. Screening software matches skills by name.',
+      'Keep the layout as it is: one column, plain headings, no photo and no tables.',
+      'Rename the file to your name and the role before you upload it.',
+      'Give the form the same facts as the CV: the same dates, the same numbers, the same role.'
+    ],
     oppHeading:'Learning opportunities on Yoma for this role',oppIntro:'These come from a keyword search of the public Yoma list for {role}, not from your record.',
     oppLoading:'Looking for learning opportunities on Yoma.',oppUnavailable:'Yoma opportunities are unavailable right now.',oppEmpty:'No Yoma learning opportunities matched this role yet.',
     oppOpen:'Open on Yoma (yoma.world)',oppLive:'Live from Yoma',oppCached:'From Yoma (cached)',oppUnreachable:'Yoma unreachable',
