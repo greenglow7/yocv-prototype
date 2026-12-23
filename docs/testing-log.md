@@ -360,7 +360,7 @@ Branch `yocv-other-role`. Spec `docs/superpowers/specs/2026-12-10-yocv-other-rol
 
 ## 2026-12-22: tips for online applications
 
-Branch `genu-handover-final`. A fixed card on Step 4, `Tips for online applications`, asked for by the GenU team on the final deliverables call: six habits for getting a CV through employers' screening software, general advice only, no model call, English only.
+Branch `genu-handover-push`. A fixed card on Step 4, `Tips for online applications`, asked for by the GenU team on the final deliverables call: six habits for getting a CV through employers' screening software, general advice only, no model call, English only.
 
 | # | Scenario | Result |
 | --- | --- | --- |

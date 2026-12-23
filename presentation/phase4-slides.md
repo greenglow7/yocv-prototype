@@ -15,6 +15,13 @@ For Jongmin's "What We Changed" slide. Each row is tied to a feedback point. The
 | Show how it fits Yoma | A standalone page. | YoCV sits inside a Yo-ID dashboard, and a C# pack is laid out at the paths it would take in Yoma's code. |
 | Let an employer check the CV | Nothing to check. | A QR code on the CV opens a signed employer check, grouped by who confirmed each line. |
 
+**Feedback and Edits slide, YoCV row** (2026-12-09, three lines a box, the Ziqi row's length). The Feedback box is GenU's three YoCV points from the final-deliverable brief (priority 3, "show the credential loop with QR verification"); the Changes box is what was built for each, in the same order.
+
+- **Feedback:** LLM to strengthen the CV, verified kept apart from self-declared, YoID mobile in mind, employer QR check
+- **Changes:** LLM now drafts CV lines, labels kept, QR employer check scanned from a real phone, share screen built for YoID mobile
+
+What each change points at: the model drafts every CV line from the person's answers and each skill keeps its label (Confirmed from Yoma, Vouched, From your own account, Self-stated); the CV check and the Yo-ID QR open a signed employer page, and a scan from a real phone passed over Wi-Fi; **Show it on my phone** puts the QR full screen, and the phone design maps each piece onto a YoID mobile wallet (the Liquid Thought link is still to confirm). The QR demo has not yet been shared with GenU.
+
 **Time and cost of not having it** (the new rubric criterion): see the Cost & Handover slide below.
 
 ## Slide 1: Roadmap
@@ -32,6 +39,49 @@ For Jongmin's "What We Changed" slide. Each row is tied to a feedback point. The
 **Built for the phone, with Liquid Thought in mind:** an informal employer rarely gets a printed CV, so **Show it on my phone** puts the QR full screen on Halima's phone and the employer scans it with theirs. A real phone scan passed over Wi-Fi. Each YoCV piece maps onto a YoID mobile wallet: the CV check becomes a shared credential, and withdrawing it becomes revoking the share. **To confirm:** the Liquid Thought prototype link and its share format.
 
 ## Slide 2: Cost & Handover
+
+### Slide text, box by box (rewritten 2026-12-09)
+
+The layout stays: title, subtitle, a left column of three boxes with a bold figure and two lines, a right column of three chevrons with a heading, a sub-heading and a two-line description. The old slide spent its three left boxes on one multiplication and its three right boxes on a parts list. The new text gives each column one point: the AI is cheap to run and the model is the lever; the work left is integration, not model spend. Every figure is from `handover/cost-estimate.md`, at the budget price class recorded on 2026-11-25 ($0.10 in, $0.50 out per million tokens), the prices the deck used for GPT-6 Luna. A figure must name the prices it was computed at; a figure with no prices cannot be checked.
+
+**Title:** YoCV Prototype: Cost & Handover
+
+**Subtitle:** The AI costs under half a cent per CV. What is left is integration work, not model spend.
+
+**Left column heading:** What the AI costs to run
+
+| Box | Figure | Line 1 | Line 2 |
+| --- | --- | --- | --- |
+| 1 | **$0.0048 per CV** on Claude Haiku 5.5 | Three model calls per CV, one per piece of work, each budgeted at **6,000 input and 2,000 output tokens** | The QR check, the line checks, the Word file and the PDF make no model call |
+| 2 | **$48 a month** at 10,000 CVs | 10,000 CVs a month is a placeholder until GenU confirms its volume | Real prompts are much shorter than that budget, so the repo's own estimate is nearer **$20**. Retries, rewrites and hosting are extra |
+| 3 | **40x** depends on the model | The same budget on Opus 5.5, the prototype's default, is **$1,920 a month** | One setting switches the model, so GenU picks the model it can host and afford |
+
+**Right column heading:** What stands between the prototype and Yoma
+
+| Chevron | Heading | Sub-heading | Description |
+| --- | --- | --- | --- |
+| 1 | Plug into Yoma's API | Yoma's API owner | Compile and test the **C# pack** laid out at Yoma's own paths. It reads existing services and adds no table |
+| 2 | Sign in and write to YoID | Yoma support and the YoID team | A Yoma-issued **sign-in client** with a consent step, and the CV check **signed with Yoma's key** and written to the person's YoID |
+| 3 | One live model run | Before any pilot | Run GenU's chosen model once and **log the real token count**. Every figure on the left is an estimate until then |
+
+**Footer line (small, under both columns):** In the handover package: the code and setup instructions, the prompts, rubrics and test cases, and the integration notes. `handover/README.md`.
+
+**Chevron sub-headings for the 2026-12-09 deck version** (headings GenU Alignment, Catalog, Next Steps kept; two short lines each, matched to the description beside it):
+
+| Chevron | Heading | Two-line text | Matches |
+| --- | --- | --- | --- |
+| 1 | GenU Alignment | Set up and run / on GenU's own model | code and setup instructions, secure key storage, model switching |
+| 2 | Catalog | Prompts, rubrics and / tests saved as files | prompts and rubrics with expected outputs, tests on claims, labels and QR access |
+| 3 | Next Steps | What is live, what is / mocked, what comes next | working and simulated steps, then Yoma sign-in, YoID writes, one live model run |
+
+**Dropped from the old slide and why:**
+- "GPT-6 Luna" as the model. The arithmetic was done on Claude Haiku 5.5; no figure was priced on any other model.
+- "$0.0016 per AI draft" as its own box. It is the per-CV figure divided by three and told the reader nothing new.
+- "Operating costs are separate" as a closing line. It now sits inside box 2 as "retries, rewrites and hosting are extra", next to the figure it qualifies.
+- "Code and setup" and "Prompts and tests" as chevrons. They are contents, not steps, and moved to the footer.
+
+### Notes behind the slide
+
 
 ### Cost estimate
 
