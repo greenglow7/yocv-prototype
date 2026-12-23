@@ -28,7 +28,7 @@ test('the webhook refuses bad input and a place field never reaches the provider
   const {base}=await bootVouch({yoma:skillYoma(),provider:fakeLive,cv:{serviceSecret:'s3cret'}});
   const send=body=>fetch(base+'/api/cv/draft',{method:'POST',headers:{'content-type':'application/json','x-yocv-service-secret':'s3cret'},body:JSON.stringify(body)});
   const fields=async body=>{const res=await send(body);assert.equal(res.status,400);const e=(await res.json()).error;assert.equal(e.code,'invalid_input');return e.fields;};
-  assert.deepEqual(await fields({role:'Astronaut',entries:[hook]}),['role']);
+  assert.deepEqual(await fields({role:'Shift 2 lead',entries:[hook]}),['role']);
   assert.deepEqual(await fields({role,entries:[{...hook,months:{start:'2026-04',end:'2025-03'}}]}),['entries.0.months']);
   assert.equal(calls.length,0,'a refused body makes no model call');
   const res=await send({role,entries:[{...hook,place},{...hook,title:'Braiding at the market',place}],lang:'en'});
@@ -51,4 +51,14 @@ test('the RapidPro skeleton calls the endpoint, reads the first bullet back and 
   assert.ok(!/@contact|@urns|@fields\.(name|phone)/.test(hookAction.body),'no contact field goes to the webhook');
   assert.ok(text.includes('@webhook.json.bullets.0.text'));
   assert.ok(flow.flows[0].nodes.some(n=>n.router?.cases?.some(c=>c.arguments?.includes('1'))&&n.router.cases.some(c=>c.arguments?.includes('2'))));
+});
+
+test('a typed role on the webhook does not exempt its own words from name masking',async()=>{
+  const calls=[];
+  const fakeLive={name:'azure-openai',model:'gpt-4.1-mini',async cvBullets(input){calls.push(JSON.parse(JSON.stringify(input)));return {bullets:[],skills:[]};}};
+  const {base}=await bootVouch({yoma:skillYoma(),provider:fakeLive,cv:{serviceSecret:'s3cret'}});
+  const res=await fetch(base+'/api/cv/draft',{method:'POST',headers:{'content-type':'application/json','x-yocv-service-secret':'s3cret'},body:JSON.stringify({role:'Assistant to Nomvula',entries:[{...hook,what:'I helped Nomvula sell vegetables at the market every morning for a year'}],lang:'en'})});
+  assert.equal(res.status,200);
+  const sent=JSON.stringify(calls[0].entry);
+  assert.ok(!sent.includes('Nomvula')&&sent.includes('[name1]'),sent);
 });

@@ -343,3 +343,17 @@ Branch `yocv-edit-doc`, sample mode. Spec `docs/superpowers/specs/2026-12-04-yoc
 | 9 | The phone keyboard path (double-tap, type, the sticky Done above the keyboard) | Not run: needs a real phone on the same Wi-Fi. The browser pane at 375 px fires `dblclick`; iOS Safari may not, and Edit CV is the sure way in. |
 | 10 | The removed highlight on Review | Pass. The suggested line `Served about 10 customers a day ...` on Review had no `<mark>` (0 in the DOM) and no yellow in the screenshot; `highlight` is still returned by the server on each proposal. |
 | 11 | The final step lead | The lead `Print your CV or save the downloads.` named a button removed in the previous build; it now reads `Download your CV, or double-click it to edit it as a document.` (3e237ba, pinned in `tests/yocv-copy.test.cjs`). |
+
+## 2026-12-10: an Other role
+
+Branch `yocv-other-role`. Spec `docs/superpowers/specs/2026-12-10-yocv-other-role-design.md`, plan `docs/superpowers/plans/2026-12-10-yocv-other-role.md`. Walked 2026-12-10 in the browser pane at 375 px, sample mode, Halima, the worktree server on port 4185 (commit ba34d32).
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | Other picked and a role typed at 375 px | Pass. The dropdown ends with `Other (type it in)`; picking it shows the box `Type the role you are working towards` with the caret in it, the help line `Yoma has no skill list for a role you type, so the skills on your CV come from your record.`, no description or menu line, and Continue disabled until something is typed. `Drone pilot` enabled Continue and opened Step 2. |
+| 2 | A role with contact details refused under the box | Pass. `agent at a@b.co` then Continue: the red notice `Type the role you are working towards, 2 to 60 characters, with no phone number or email.` under the box, focus back in the box, still on Step 1. The server refuses the same on `POST /api/cv/review` (route tests). |
+| 3 | Reload on Step 1 keeps Other and the text | Not applicable: no CV state survives a reload (nothing is stored; `yoid.js` keeps only the person and the QR), so a reload drops any role, listed or typed, and Step 1 comes back with the persona's trade (`Market seller` for Halima). Within the page, Other and the text survive a re-render: going to Step 2 and back kept them. |
+| 4 | Switching back to a listed role clears the text | Pass. With `Drone pilot` typed, picking `Tailor` removed the box, showed Tailor's description `Sew, alter and repair clothes for customers.` and fetched its menu; picking Other again gave an empty box. |
+| 5 | Review for a typed role shows skills from the record and no Add a skill | Pass. One suggested line for the entry (`… about 12 trips.`), the eight skills from Halima's record with their labels, no `Add a skill` select (the menu for a typed role is empty). The template line's `Worked on flew …` opening is the sample provider's wording, the same as for a listed role. |
+| 6 | The CV page's opportunities block names the typed role | Pass. The profile line reads `Drone pilot with community outreach and customer service recorded on Yoma.`; the block says `These come from a keyword search of the public Yoma list for Drone pilot, not from your record.`, tag `Live from Yoma`, four items for the phrase `drone pilot`. |
+| 7 | The QR employer page shows the typed role | Pass. The CV check (`/cv-check/…`) heads `Halima Yusuf · Drone pilot`; the Yo-ID check (`/yoid-check/…`, made from Overview) heads `Halima · Drone pilot` with the Confirmed from Yoma block, no phone, email or town. |

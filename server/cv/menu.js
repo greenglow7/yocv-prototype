@@ -38,4 +38,14 @@ function roleList(roleSkills){
   return Object.entries(roleSkills||{}).map(([name,r])=>({name,description:str(r?.description),tradeId:r?.tradeId??null}));
 }
 
-module.exports={buildSkillMenu,roleList};
+// Typed roles are the person's own words and get the typed-answer checks.
+function roleOf(value,{roleSkills,core}={}){
+  if(typeof value!=='string')return null;
+  if(roleSkills&&Object.prototype.hasOwnProperty.call(roleSkills,value))return value;
+  const t=value.trim(),n=[...t].length;
+  if(n<2||n>60)return null;
+  if(core.contactsIn(t).length||core.numbersIn(t).length)return null;
+  return t;
+}
+
+module.exports={buildSkillMenu,roleList,roleOf};

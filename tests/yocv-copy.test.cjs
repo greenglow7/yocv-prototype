@@ -94,3 +94,7 @@ test('the final step lead describes the downloads and editing, and does not ment
   assert.ok(!/Print/.test(COPY.en.cvLead),'cvLead must not say Print');
   assert.equal(COPY.en.cvLead,'Download your CV, or double-click it to edit it as a document.');
 });
+test('the Other role keys hold their spec values',()=>{
+  const want={roleOther:'Other (type it in)',roleOtherLabel:'Type the role you are working towards',roleOtherHelp:'Yoma has no skill list for a role you type, so the skills on your CV come from your record.',errRoleTyped:'Type the role you are working towards, 2 to 60 characters, with no phone number or email.'};
+  for(const [k,v] of Object.entries(want))assert.equal(COPY.en[k],v,k);
+});
