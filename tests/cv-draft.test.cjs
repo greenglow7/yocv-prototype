@@ -81,3 +81,14 @@ test('a ProviderError propagates',async()=>{
   await assert.rejects(draftEntry({role:'Hairdresser',entry,index:0,provider:p,menu:MENU}),e=>e===err);
   await assert.rejects(draftEntries({role:'Hairdresser',entries:[entry],provider:p,menu:MENU}),e=>e===err);
 });
+
+test('maskRole decides whose words stay unmasked: a typed role gets none, a listed role keeps its own',async()=>{
+  const p=fake({bullets:[],skills:[]});
+  await draftEntry({role:'Assistant to Nomvula',maskRole:'',entry:{...entry,what:'I helped Nomvula sell vegetables at the market every morning for a year'},index:0,provider:p,menu:[]});
+  const sent=JSON.stringify(p.calls[0].entry);
+  assert.ok(!sent.includes('Nomvula')&&sent.includes('[name1]'),sent);
+  assert.equal(p.calls[0].role,'Assistant to Nomvula','the prompt still names the typed role');
+  const q=fake({bullets:[],skills:[]});
+  await draftEntry({role:'Hairdresser',entry:{...entry,what:'I worked as a Hairdresser in my street for a year'},index:0,provider:q,menu:[]});
+  assert.ok(JSON.stringify(q.calls[0].entry).includes('Hairdresser'),'a listed role word stays');
+});

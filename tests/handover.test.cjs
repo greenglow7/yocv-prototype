@@ -14,6 +14,8 @@ test('the exported prompts and the cost estimate match the code',()=>{
   assert.deepEqual(stale,[],'run node scripts/export-handover.js');
   assert.ok(read('handover/prompts/yocv-cv-bullets.md').includes(CV_SYSTEM_PROMPT));
   assert.ok(PROMPTS.length>=6);
+  // The cost file names price classes, not vendors or models: the deck's own model name and the adapters' default ids stay out of it.
+  assert.ok(!/GPT|Luna|gpt-|claude-|o[0-9]-mini/i.test(read('handover/cost-estimate.md')),'the cost estimate names no vendor model');
 });
 
 test('every CV line test case gives the outcome it names',()=>{

@@ -6,7 +6,7 @@ Two slides for the New Ideas section. Source: `docs/new-ideas/talent-finder-brie
 
 ## Slide 1. Problem & Concept
 
-**Title:** Talent Finder: let partners find verified young people
+**Title:** Talent Finder: let partners find young people whose skills Yoma confirms
 
 **Who it is for**
 - Partners who list work and placements on Yoma
@@ -14,7 +14,7 @@ Two slides for the New Ideas section. Source: `docs/new-ideas/talent-finder-brie
 
 **How it is done today**
 - Post a role, wait, screen unverified CVs by hand
-- Partners cannot search Yoma's verified records
+- Partners cannot search what Yoma records
 - A young person who fits but misses the post is never found
 
 **The time and cost of not having it**
@@ -24,7 +24,7 @@ Two slides for the New Ideas section. Source: `docs/new-ideas/talent-finder-brie
 - Not counted: missed placements and GenU staff time spent brokering introductions
 
 **The idea in one sentence**
-Partners search an anonymised, opt-in pool of verified young people and send a notice about a real Yoma opportunity; the young person decides whether to share their CV.
+Partners search an anonymised, opt-in pool of young people with skills confirmed from Yoma, vouched for, or self-declared and send a notice about a real Yoma opportunity; the young person decides whether to share their CV.
 
 ---
 
@@ -49,5 +49,44 @@ Partners search an anonymised, opt-in pool of verified young people and send a n
 **Yoma and Yo-ID data it uses**
 Skills (Lightcast), completions, wallet credentials, YoVouch tier (no counts), state or region, gender and age band as set in Yo-ID, availability, an opt-in flag, the partner's listing id, the YoCV CV check.
 
+**Safeguarding rules** (the team's proposed rules, drafted after the final deliverables call of 11 December 2026, not yet agreed by GenU or Yoma)
+- Pool holds only people aged 18 or over, as set in Yo-ID. That age is self-declared, so Yoma's decision on self-declared age comes first
+- Only partner organisations approved by Yoma hold the Talent Finder permission
+- A new partner's first notices are checked by Yoma operations before they are sent
+- A notice points only to a live listing the partner owns, passed by the Ziqi listing checker where it is in use
+- No name, photo or contact until the young person shares; only "no reply" if they decline
+- Notices carry no links, phone numbers or emails
+- Under-18s stay out of the first pilot; a guardian-consent route is an open question, not a plan
+
+Precondition: GenU and Yoma agree the safeguarding and data-protection rules before any pilot, as set on the final deliverables call of 11 December 2026.
+
 **What it would take to build**
-Search index on Yoma's backend · consent and availability fields in Yo-ID · in-app notice plus SMS or WhatsApp nudge · partner role checks, rate limits and audit log. Rough effort: 12 to 16 developer-weeks (assumption, to confirm with Yoma).
+Search index on Yoma's backend · consent and availability fields in Yo-ID · in-app notice plus SMS or WhatsApp nudge · partner role checks, hold queue for first notices, rate limits and audit log. Rough effort: 12 to 16 developer-weeks (assumption, to confirm with Yoma).
+
+---
+
+## Slide 3. Cost and Handover
+
+Added 2026-12-08. Same layout as the team's Cost and Handover slides: a Costs box with three arrows on the left, three Handover rows on the right. Talent Finder is a mock-up and makes no AI call, so there is no cost per run. Every figure is an assumption from `docs/new-ideas/talent-finder-brief.md`.
+
+**Title:** Talent Finder: Cost and Handover
+
+**Subtitle:** With no AI cost per search, Talent Finder is a mock-up ready for Yoma's developers to scope
+
+### Costs (three arrows)
+
+1. **Build:** about 12 to 16 developer-weeks for the search index, the Yo-ID opt-in setting, notices and partner screens
+2. **Run:** no AI cost per search. It queries records Yoma already holds, so the cost is hosting plus SMS or WhatsApp nudges
+3. **Without it:** about 2,400 partner hours a year, about USD 24,000, spent sourcing and screening unverified CVs by hand
+
+Small print under the box: "Assumptions, to confirm with GenU and Yoma. Not measurements."
+
+### Handover (three rows)
+
+| Heading | Line under the heading | Text on the right |
+|---|---|---|
+| GenU Alignment | Built on what Yoma already holds | Talent Finder reuses Yoma skills, completions, wallet credentials and the YoCV CV check. Only two Yo-ID settings are new: the opt-in and availability |
+| Privacy and Consent | The young person stays in control | Only young people who opt in can be found. Partners see no name, photo or contact, and fewer than 5 matches shows no list. The pool holds only people aged 18 or over, as set in Yo-ID. |
+| Next Steps | Decisions for GenU and Yoma | Confirm partner numbers with GenU, have Yoma's developers size the build, agree the safeguarding and data-protection rules with GenU and Yoma, and run a privacy review before a pilot with a few partners |
+
+Handed over today: five mock-up screens in `mockups/talent-finder/`, the design brief, and the team's shared mock data. Nothing is built.

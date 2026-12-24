@@ -1,6 +1,6 @@
 # Talent Finder: design brief
 
-Date: 2026-11-25. Status: new idea, mock-ups only. Mock-ups: `mockups/talent-finder/`, online at https://greenglow7.github.io/yocv-prototype/mockups/talent-finder/ (or open `index.html` from disk). Slide text: `presentation/talent-finder-slides.md`.
+Date: 2026-11-25, Safeguarding section and open question 8 added 2026-12-23. Status: new idea, mock-ups only. Mock-ups: `mockups/talent-finder/`, online at https://greenglow7.github.io/yocv-prototype/mockups/talent-finder/ (or open `index.html` from disk). Slide text: `presentation/talent-finder-slides.md`.
 
 This is a student proposal for GenU, not a Yoma feature. Nothing here is built. The people, partner and listing in the mock-ups come from the team's shared mock data (BBS x GenU) and are fictional. GenU's AI use-case map has not been seen yet; check this brief against it before it goes further.
 
@@ -35,7 +35,7 @@ No measured figures exist yet. The estimate below is worked from stated assumpti
 
 Costs we cannot put a number on yet:
 
-- **Young people not found.** Every verified young person who fits a role but does not see the post is a missed placement. GenU's data on completions versus placements would size this.
+- **Young people not found.** Every young person with skills confirmed from Yoma who fits a role but does not see the post is a missed placement. GenU's data on completions versus placements would size this.
 - **Wasted evidence.** Credentials and vouches earned on Yoma do no work in hiring if partners cannot see them.
 - **Operations time.** GenU and Yoma staff who forward roles and introduce candidates by hand. Ask GenU for hours per month.
 
@@ -43,7 +43,7 @@ Swap any assumption for GenU's real figure and the totals change in proportion.
 
 ## The idea in one sentence
 
-Partners search an anonymised pool of verified young people who opted in, by skills and evidence, and send a notice about a real Yoma opportunity; the young person decides whether to share their YoCV CV check.
+Partners search an anonymised pool of young people with skills confirmed from Yoma, vouched for, or self-declared who opted in, by skills and evidence, and send a notice about a real Yoma opportunity; the young person decides whether to share their YoCV CV check.
 
 ## The example in the mock-ups
 
@@ -74,7 +74,7 @@ In the shared data Halima is A12 here and in RoleMap. In a real build the code w
 - **YoVouch tiers**: for each skill, whether its best live vouch is from a customer, another worker or an organisation referral. The tier only. Never the count, never who vouched.
 - **Self-attested skills and self-declared experience**: the trade and a rounded length of informal work, labelled as the person's own words.
 - **Region**: country and state, province or region from the Yoma profile. Never the town or street.
-- **Gender and age band**: as the young person set it in Yo-ID. Shown as a band, such as 18 to 24, never a date of birth. Under-18s stay out of the pool, since they need guardian consent.
+- **Gender and age band**: as the young person set it in Yo-ID. Shown as a band, such as 18 to 24, never a date of birth. Under-18s stay out of the pool (see Safeguarding).
 - **Availability**: a new Yo-ID field the young person sets (Available now, Part-time, Weekends, From next month).
 - **Opt-in flag**: a new Yo-ID consent field, "Let partners find me", off by default, with a date and a version of the wording agreed to.
 - **Partner listing**: the opportunity id of a live listing owned by the partner's organisation.
@@ -91,6 +91,19 @@ In the shared data Halima is A12 here and in RoleMap. In a real build the code w
 - **Audit.** Every search and notice is logged against the partner account, so GenU can review misuse.
 - **Region only.** Filters stop at state, province or region level.
 
+## Safeguarding
+
+On the final deliverables call of 11 December 2026, GenU and Yoma said safeguarding comes first for any job-posting or talent-search feature, above all for under-18s. The rules below are the team's proposal and follow from that. None is agreed yet. GenU and Yoma agree the safeguarding and data-protection rules before any pilot. That is the action point recorded on the same call.
+
+- **Adults only in the pool.** The pool holds only people aged 18 or over, as the age is set in Yo-ID. That age is self-declared, so Yoma's safeguarding decision on self-declared age is a precondition for the pool.
+- **Approved partners only.** Only partner organisations Yoma has approved hold the Talent Finder permission.
+- **First notices checked.** A new partner's first notices are checked by Yoma operations before they are sent.
+- **Live, checked listings only.** A notice may point only to a live listing the partner owns. Where the Ziqi listing checker is in use, the listing must have passed it.
+- **No identity until the young person shares.** The partner sees no name, photo or contact until the young person chooses to share, and sees only "no reply" if they decline.
+- **No contact routes in a notice.** Notices carry no links, phone numbers or emails.
+
+The first pilot keeps under-18s out of the pool. Whether a guardian-consent route should ever bring them in is an open question (see below), not a plan.
+
 ## What it would take to build
 
 Rough effort, assuming a small team that already knows the Yoma codebase. Assumption, to confirm with Yoma's developers.
@@ -100,10 +113,12 @@ Rough effort, assuming a small team that already knows the Yoma codebase. Assump
 | Search index | A Yoma backend index over opted-in users: skills, evidence level, completions, region, availability. Group-size guard in the query layer | 3 to 4 developer-weeks |
 | Consent field | "Let partners find me" and availability on Yo-ID, with settings screen and audit of consent | 1 to 2 developer-weeks |
 | Notification channel | In-app notice in Yo-ID, an SMS or WhatsApp nudge with no partner details, reply states | 2 to 3 developer-weeks |
-| Partner role checks | A Talent Finder permission on partner organisations, listing ownership check, rate limits, search log | 2 developer-weeks |
+| Partner role checks | A Talent Finder permission on partner organisations, listing ownership check, an 18-or-over gate in the query, a hold queue for a new partner's first notices, a hook to the Ziqi listing check where it is in use, rate limits, search log | 2 to 3 developer-weeks |
 | Partner screens | Search, results, profile, notify in the partner portal | 2 to 3 developer-weeks |
 | Privacy review and testing | Data protection impact assessment, re-identification tests, accessibility | 2 weeks, plus legal time |
 | **Total** | | **about 12 to 16 developer-weeks** |
+
+The safeguarding rules add the age gate, the hold queue and the Ziqi hook. The total has not been re-sized for them; Yoma's developers should.
 
 YoCV's evidence levels and CV check already exist in the prototype, so the profile grouping and the share step reuse work that is done.
 
@@ -122,6 +137,7 @@ YoCV's evidence levels and CV check already exist in the prototype, so the profi
 2. Which partners would pilot it, and how many hours do they spend sourcing a role today?
 3. Is 5 the right minimum group size, or should it be higher in rural regions?
 4. Should partners pay for Talent Finder, or is it part of being a Yoma partner?
-5. Who vets partner organisations before they get the Talent Finder permission?
+5. Who vets partner organisations before they get the Talent Finder permission? The safeguarding rule now requires Yoma's approval, so the question is who inside Yoma or GenU does the vetting, and against which checks.
 6. Should sharing also offer the young person's phone number, or keep all contact inside Yo-ID?
 7. Can Yoma send SMS or WhatsApp nudges today, and at what cost per message?
+8. Should under-18s ever join the pool through a guardian-consent route, with age-appropriate listings only? The first pilot keeps them out. This is a question for GenU and Yoma, not a plan.
